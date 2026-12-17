@@ -507,10 +507,15 @@ function goToMenu() {
   ui.recordDirty = false;
   synth.setFrenzy(false);
   synth.setPaused(false);
+  synth.setTrack('menu', true);
   E.app.classList.remove('frenzy-active');
   applyBiome(game.getBiome());
   setOverlay('menu');
   updateHUD(true);
+  if (!synth.muted) {
+    synth.ensure();
+    if (!synth.musicOn) synth.startMusic('menu');
+  }
   announce('Menu główne.');
 }
 
@@ -697,6 +702,12 @@ function setFrenzyVisual(active) {
 }
 
 // ---------------------------------------------------------------------------
+function musicTrackForGame() {
+  if (game.mode === 'bossrush') return 'boss';
+  const lvl = game.level || 1;
+  return lvl % 4 === 0 ? 'boss' : game.getBiome().id;
+}
+
 // Engine events → FX / audio / UI
 // ---------------------------------------------------------------------------
 function processEvents(events) {
@@ -708,7 +719,8 @@ function processEvents(events) {
         synth.ensure();
         synth.setFrenzy(false);
         synth.setPaused(false);
-        if (!synth.musicOn) synth.startMusic();
+        synth.setTrack(musicTrackForGame(), true);
+        if (!synth.musicOn) synth.startMusic(musicTrackForGame());
         setFrenzyVisual(false);
         ui.picking = false;
         ui.pendingUpgradeAt = 0;
@@ -722,6 +734,7 @@ function processEvents(events) {
       case 'levelStart': {
         ui.fruitOutcome = null;
         applyBiome(game.getBiome());
+        synth.setTrack(musicTrackForGame(), true);
         const nextBiome = game.getBiome();
         const bits = [`Fala ${e.level}: ${nextBiome.name}`, `cykl ${game.cycle || getCycle(e.level)}`];
         if (e.mutator && game.mutator) bits.push(`zakłócenie: ${game.mutator.name}`);
@@ -1263,6 +1276,7 @@ function processEvents(events) {
       case 'gameOver': {
         synth.setFrenzy(false);
         synth.setPaused(false);
+        synth.setTrack('menu');
         setFrenzyVisual(false);
         synth.sfxGameOver();
         ui.picking = false;
@@ -1730,6 +1744,19 @@ function pulseDpad(dir) {
 }
 
 function bindEvents() {
+  // First user gesture: unlock Web Audio and start the menu theme.
+  const unlockAudio = () => {
+    window.removeEventListener('pointerdown', unlockAudio, true);
+    window.removeEventListener('keydown', unlockAudio, true);
+    synth.ensure();
+    if (!synth.muted && !synth.musicOn && (game.state === 'menu' || game.state === 'gameover')) {
+      synth.setTrack('menu', true);
+      synth.startMusic('menu');
+    }
+  };
+  window.addEventListener('pointerdown', unlockAudio, true);
+  window.addEventListener('keydown', unlockAudio, true);
+
   // --- Top bar -------------------------------------------------------------
   E.btnSound.addEventListener('click', () => {
     toggleSound();

@@ -8,15 +8,16 @@
 - Faza: **1.1.0 — w trakcie implementacji**.
 - v1.0.0: commit `0973cac`, tag `v1.0.0`, release na GitHubie.
 - Repo: https://github.com/0DarKorn0/neon-chomp
-- Testy na starcie 1.1: 95/95.
-- Ostatnia aktualizacja: start 1.1.
+- Testy na starcie 1.1: 95/95; po fundamentach + audio: 108/108 (7 plików + `tests/audio.test.mjs`).
+- Zrobione w 1.1: fundamenty (AGENTS/ROADMAP, czytelne karty, wystraszony boss), audio overhaul (7 utworów + 38 SFX, przełączanie utworów w `main.js`).
+- Ostatnia aktualizacja: audio overhaul zakończony, QA w Chrome OK.
 
 ## Dodatkowe wymagania zgłoszone przez użytkownika (poza listą 29)
 
 - [ ] **Czytelność opisów augmentów** — na zrzucie z draftu opis efektu jest za mały i zbyt blady. Powiększyć, zwiększyć kontrast, poprawić hierarchię karty (nazwa → efekt → synergie → flavor → stack). Sprawdzić na desktopie i mobile.
 - [ ] **Boss wystraszony = nadal boss** — Overlord w stanie jadalnym (Moc/Szał, także flashing) ma być natychmiast rozpoznawalny: korona, własna paleta, aureola, rozmiar, oznaczenie. Nie chować ozdób bossa gdy `edible`.
-- [ ] **Audio „porządne”** — użytkownika boli generyczny synth. Przeprojektować muzykę i SFX zgodnie z sekcją 6 `AGENTS.md` (osobne utwory na biom/bossa/menu, miks, warstwy, miękkie SFX-y, testy audio).
-- [ ] **Dokumentacja dla agentów** — `AGENTS.md` (zasady) + `ROADMAP.md` (ten plik).
+- [x] **Audio „porządne”** — użytkownika boli generyczny synth. Przeprojektować muzykę i SFX zgodnie z sekcją 6 `AGENTS.md` (osobne utwory na biom/bossa/menu, miks, warstwy, miękkie SFX-y, testy audio). *(Nowy `src/audio.js`: 7 utworów — harbor/sunset/toxic/void/cathedral/boss/menu, sekcje A/B, swing, humanizacja, sidechain-pump, reverb+delay, limiter; 38 miękkich SFX-ów warstwowych; `tests/audio.test.mjs` 13 testów; QA w Chrome bez błędów. Przełączniki głośności/tylko SFX w punkcie 21.)*
+- [x] **Dokumentacja dla agentów** — `AGENTS.md` (zasady) + `ROADMAP.md` (ten plik).
 
 ## Checklista 29 funkcji v1.1
 
