@@ -1,0 +1,188 @@
+// Visual + musical identities that rotate every level. Purely presentational;
+// both engine (to expose the active biome) and renderer/UI import this.
+
+export const BIOMES = Object.freeze([
+  {
+    id: 'harbor',
+    name: 'NEON HARBOR',
+    tagline: 'Głębina, w której tańczy światło',
+    // Palette
+    accent: '#2ee9ff',
+    accent2: '#ff4fd8',
+    accentRgb: '46,233,255',
+    accent2Rgb: '255,79,216',
+    wallFillTop: '#0d1b3d',
+    wallFillBottom: '#070b21',
+    wallCore: '#bff8ff',
+    pellet: '#9ff4ff',
+    power: '#ff7be8',
+    bg: ['#07142f', '#130a33', '#04030f'],
+    orb1: 'rgba(38, 123, 255, 0.32)',
+    orb2: 'rgba(255, 63, 216, 0.2)',
+    orb3: 'rgba(46, 233, 255, 0.14)',
+    grid: 'rgba(78, 224, 255, 0.075)',
+    uiGlow: 'rgba(46, 233, 255, 0.35)',
+    fruit: ['#3ff2ff', '#7b6bff'],
+  },
+  {
+    id: 'sunset',
+    name: 'SUNSET GRID',
+    tagline: 'Ostatnia prosta przed zachodem Słońca',
+    accent: '#ffb347',
+    accent2: '#ff4f9a',
+    accentRgb: '255,179,71',
+    accent2Rgb: '255,79,154',
+    wallFillTop: '#33143a',
+    wallFillBottom: '#14081f',
+    wallCore: '#ffe9b8',
+    pellet: '#ffe3a3',
+    power: '#ff6fae',
+    bg: ['#2a0f3d', '#3d0f36', '#08030f'],
+    orb1: 'rgba(255, 107, 47, 0.3)',
+    orb2: 'rgba(255, 46, 136, 0.24)',
+    orb3: 'rgba(115, 60, 255, 0.22)',
+    grid: 'rgba(255, 160, 90, 0.08)',
+    uiGlow: 'rgba(255, 179, 71, 0.35)',
+    fruit: ['#ffcf5c', '#ff6a3d'],
+  },
+  {
+    id: 'toxic',
+    name: 'TOXIC GARDEN',
+    tagline: 'Kwiaty z danych, pyłek z promieniowania',
+    accent: '#a8ff4f',
+    accent2: '#24f5c8',
+    accentRgb: '168,255,79',
+    accent2Rgb: '36,245,200',
+    wallFillTop: '#0c2a25',
+    wallFillBottom: '#04110f',
+    wallCore: '#e7ffd0',
+    pellet: '#d9ff9e',
+    power: '#4fffe0',
+    bg: ['#061f1c', '#0c2433', '#020809'],
+    orb1: 'rgba(70, 255, 160, 0.23)',
+    orb2: 'rgba(36, 245, 200, 0.16)',
+    orb3: 'rgba(168, 255, 79, 0.12)',
+    grid: 'rgba(140, 255, 120, 0.07)',
+    uiGlow: 'rgba(168, 255, 79, 0.32)',
+    fruit: ['#b7ff4f', '#19e6b0'],
+  },
+  {
+    id: 'void',
+    name: 'VOID ROYALE',
+    tagline: 'Królestwo ciszy między wymiarami',
+    accent: '#b69bff',
+    accent2: '#7ce7ff',
+    accentRgb: '182,155,255',
+    accent2Rgb: '124,231,255',
+    wallFillTop: '#1d1547',
+    wallFillBottom: '#090620',
+    wallCore: '#f1eaff',
+    pellet: '#e6dcff',
+    power: '#9ceeff',
+    bg: ['#130b38', '#0a0a2b', '#03020c'],
+    orb1: 'rgba(124, 92, 255, 0.3)',
+    orb2: 'rgba(84, 198, 255, 0.18)',
+    orb3: 'rgba(255, 107, 255, 0.14)',
+    grid: 'rgba(180, 160, 255, 0.075)',
+    uiGlow: 'rgba(182, 155, 255, 0.35)',
+    fruit: ['#cfb8ff', '#62c8ff'],
+  },
+]);
+
+export function getBiome(level) {
+  return BIOMES[(Math.max(1, level) - 1) % BIOMES.length];
+}
+
+export function getCycle(level) {
+  return Math.floor((Math.max(1, level) - 1) / BIOMES.length) + 1;
+}
+
+// Gem tiers for fruit — matches FRUIT_VALUES order. Colours are CSS strings for
+// canvas gradients and HTML chips. Every tier also carries a gameplay effect
+// (implemented by the engine) so crystals are never just points.
+export const FRUIT_TIERS = Object.freeze([
+  {
+    name: 'Cyjanowy Kryształ',
+    short: 'CYJAN',
+    color: '#36f1ff',
+    color2: '#7b6bff',
+    shape: 6,
+    effect: 'surge',
+    effectName: 'Zryw',
+    effectText: '+20 Pulsu Szału i 1,5 s przyspieszenia.',
+  },
+  {
+    name: 'Różowy Diament',
+    short: 'RÓŻ',
+    color: '#ff5bc8',
+    color2: '#a12dff',
+    shape: 6,
+    effect: 'power',
+    effectName: 'Moc',
+    effectText: 'Włącza Moc na 4 s — duchy stają się jadalne.',
+  },
+  {
+    name: 'Złoty Brylant',
+    short: 'ZŁOTO',
+    color: '#ffd34d',
+    color2: '#ff7a1a',
+    shape: 6,
+    effect: 'fever',
+    effectName: 'Gorączka Złota',
+    effectText: '6 s gorączki: wszystkie punkty ×1,5.',
+  },
+  {
+    name: 'Szmaragdowa Łza',
+    short: 'SZMARAGD',
+    color: '#5dff9d',
+    color2: '#0bbf8a',
+    shape: 8,
+    effect: 'shield',
+    effectName: 'Tarcza',
+    effectText: '+1 tarcza na start (maks. 5).',
+  },
+  {
+    name: 'Prismatyczny Rdzeń',
+    short: 'PRYZMAT',
+    color: '#9ff7ff',
+    color2: '#ff6be6',
+    shape: 8,
+    effect: 'life',
+    effectName: 'Życie',
+    effectText: '+1 życie (przy pełnym limicie +750 pkt) i +15 Pulsu.',
+  },
+  {
+    name: 'Fioletowa Gwiazda',
+    short: 'GWIAZDA',
+    color: '#b899ff',
+    color2: '#5533ff',
+    shape: 5,
+    effect: 'magnet',
+    effectName: 'Magnes',
+    effectText: '7 s magnesu (3,5 kratki) i 2,5 s przyspieszenia.',
+  },
+  {
+    name: 'Korona Pustki',
+    short: 'KORONA',
+    color: '#ffe9a8',
+    color2: '#ff3f8f',
+    shape: 8,
+    effect: 'timebubble',
+    effectName: 'Bańka Czasu',
+    effectText: 'Duchy 45% wolniejsze przez 5 s i 3 s nietykalności.',
+  },
+  {
+    name: 'Rdzeń Nieskończoności',
+    short: 'RDZEŃ',
+    color: '#ffffff',
+    color2: '#41e7ff',
+    shape: 10,
+    effect: 'core',
+    effectName: 'Rdzeń',
+    effectText: '+30 Pulsu, 3 s Mocy, 4 s Gorączki Złota i +1 tarcza.',
+  },
+]);
+
+export function getFruitTier(level) {
+  return FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, level - 1))];
+}

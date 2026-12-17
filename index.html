@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05030f" />
+    <meta
+      name="description"
+      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, augmentami i czterema zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
+    />
+    <title>NEON CHOMP — neonowy Pac-Man roguelite</title>
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="src/styles.css" />
+  </head>
+  <body>
+    <!-- ===================================================================
+         SVG icon sprite (kept inline so the game is 100% self-contained)
+         =================================================================== -->
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="i-sound" viewBox="0 0 24 24">
+          <path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" fill="currentColor" stroke="none" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24">
+          <path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" fill="currentColor" stroke="none" />
+          <path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-help" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M9.4 9.3a2.7 2.7 0 1 1 4.3 2.3c-1 .8-1.7 1.4-1.7 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <circle cx="12" cy="17.3" r="1.15" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none" />
+          <rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-fullscreen" viewBox="0 0 24 24">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24">
+          <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-restart" viewBox="0 0 24 24">
+          <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M4 4.5v4.8h4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-home" viewBox="0 0 24 24">
+          <path d="M4 11.2 12 4l8 7.2V20h-5.6v-5.4h-4.8V20H4v-8.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-speed" viewBox="0 0 24 24">
+          <path d="m5 6 6 6-6 6M12.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M12 7.2V12l3.2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-magnet" viewBox="0 0 24 24">
+          <path d="M5 4v8a7 7 0 0 0 14 0V4h-4.4v8a2.6 2.6 0 0 1-5.2 0V4H5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M5 8h4.4M14.6 8H19" stroke="currentColor" stroke-width="2" />
+        </symbol>
+        <symbol id="i-frenzy" viewBox="0 0 24 24">
+          <path d="M13.6 2.4 4.9 13.2h5.5l-1 8.4 9-11.2h-5.6l.8-8Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-overclock" viewBox="0 0 24 24">
+          <path d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="m12 13 3.8-4.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="12" cy="13.4" r="1.6" fill="currentColor" stroke="none" />
+          <path d="M7 19.5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-chain" viewBox="0 0 24 24">
+          <path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-gem" viewBox="0 0 24 24">
+          <path d="M12 3 4.5 9.2 12 21l7.5-11.8L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M4.5 9.2h15M9.2 9.2 12 21l2.8-11.8L12 3 9.2 9.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-double" viewBox="0 0 24 24">
+          <path d="M8.5 3.5 3 8.4l5.5 10.6L14 8.4 8.5 3.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+          <path d="M15.5 3.5 10 8.4l5.5 10.6L21 8.4l-5.5-4.9Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" opacity=".65" />
+        </symbol>
+        <symbol id="i-crit" viewBox="0 0 24 24">
+          <path d="m12 2.5 2.1 6.4 6.4 2.1-6.4 2.1-2.1 6.4-2.1-6.4L3.5 11l6.4-2.1L12 2.5Z" fill="currentColor" stroke="none" />
+          <path d="m18.5 16 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="M12 3 4.8 5.8v5.7c0 4.4 3 8.1 7.2 9.5 4.2-1.4 7.2-5.1 7.2-9.5V5.8L12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="m8.8 11.8 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24">
+          <path d="M12 20.3S4 15.5 4 9.4A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 8 2.6c0 6.1-8 10.9-8 10.9Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-ghost" viewBox="0 0 24 24">
+          <path d="M5 20V10a7 7 0 0 1 14 0v10l-2.4-1.8L14.2 20 12 18.2 9.8 20 7.4 18.2 5 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="9.3" cy="10.5" r="1.3" fill="currentColor" stroke="none" />
+          <circle cx="14.7" cy="10.5" r="1.3" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-battery" viewBox="0 0 24 24">
+          <rect x="3" y="7" width="16" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M21 10.5v3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          <path d="m11.8 8.5-2.6 4h2.3l-.7 3 2.8-4h-2.3l.5-3Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-clutch" viewBox="0 0 24 24">
+          <path d="M12.5 2.7c.6 3-1.8 4.6-1.8 7.1 0 1.4 1 2.4 2.2 2.4 1.8 0 2.6-1.9 2.4-3.5 2.3 1.6 3.7 4 3.7 6.3 0 4-3.2 6.5-7 6.5s-7-2.7-7-6.7c0-4.5 4.1-7.7 7.5-12.1Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-up" viewBox="0 0 24 24">
+          <path d="m5.5 15 6.5-6.5L18.5 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-down" viewBox="0 0 24 24">
+          <path d="m5.5 9 6.5 6.5L18.5 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-left" viewBox="0 0 24 24">
+          <path d="M15 5.5 8.5 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-right" viewBox="0 0 24 24">
+          <path d="m9 5.5 6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24">
+          <path d="M7 4h10v5.2a5 5 0 0 1-10 0V4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M7 6H3.8v1.8A3.2 3.2 0 0 0 7 10.9M17 6h3.2v1.8a3.2 3.2 0 0 1-3.2 3.1M12 14.2V18M8.2 20.5h7.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24">
+          <path d="M12 2c.7 5.6 3.4 8.3 9 9-5.6.7-8.3 3.4-9 9-.7-5.6-3.4-8.3-9-9 5.6-.7 8.3-3.4 9-9Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24">
+          <path d="M13.4 2.2 5 13.4h5.3L9.2 21.8 19 10.2h-5.6l1.2-8Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-burst" viewBox="0 0 24 24">
+          <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+          <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-crown" viewBox="0 0 24 24">
+          <path d="M3.5 8.2 7.8 12 12 5l4.2 7 4.3-3.8-1.6 9.3H5.1L3.5 8.2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M5.4 18.6h13.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-diamond" viewBox="0 0 24 24">
+          <path d="M7.2 4h9.6L21 9.4 12 20.5 3 9.4 7.2 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M3.4 9.4h17.2M7.2 4l4.8 5.4L16.8 4M12 20.5 7.2 9.4M12 20.5l4.8-11.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-dice" viewBox="0 0 24 24">
+          <rect x="4" y="4" width="16" height="16" rx="3.2" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="8.8" cy="8.8" r="1.35" fill="currentColor" stroke="none" />
+          <circle cx="15.2" cy="8.8" r="1.35" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none" />
+          <circle cx="8.8" cy="15.2" r="1.35" fill="currentColor" stroke="none" />
+          <circle cx="15.2" cy="15.2" r="1.35" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24">
+          <path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="12" cy="12" r="3.1" fill="currentColor" stroke="none" />
+          <circle cx="13.2" cy="10.8" r="1" fill="#05030f" stroke="none" />
+        </symbol>
+        <symbol id="i-flame" viewBox="0 0 24 24">
+          <path d="M13 2.5c.5 3.4-1.6 5.1-1.6 7.6 0 1.4.9 2.4 2.1 2.4 1.8 0 2.6-1.9 2.4-3.6 2.2 1.7 3.6 4 3.6 6.4 0 4.1-3.3 6.7-7.2 6.7s-7.3-2.8-7.3-6.9c0-4.6 4.1-7.9 8-12.6Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-loop" viewBox="0 0 24 24">
+          <path d="M18.6 8.2A8 8 0 0 0 5 9.4M5.4 15.8A8 8 0 0 0 19 14.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+          <path d="M18.8 3.8v4.8h-4.8M5.2 20.2v-4.8h4.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-orbit" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+          <ellipse cx="12" cy="12" rx="9.3" ry="4.2" transform="rotate(-28 12 12)" fill="none" stroke="currentColor" stroke-width="1.9" />
+          <circle cx="19.2" cy="7.1" r="1.5" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-rocket" viewBox="0 0 24 24">
+          <path d="M14 4.2c3.2-1 5.4-.9 5.8-.5.4.4.5 2.6-.5 5.8-1 3.1-3.9 6.1-7.6 8.1l-4.3-4.3c2-3.7 5-6.6 6.6-9.1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <circle cx="15.3" cy="8.7" r="1.7" fill="currentColor" stroke="none" />
+          <path d="M7.4 13.3 4 13.6l2.9-3.1M10.7 16.6l-.3 3.4 3.1-2.9M6.2 17.8l-2.4 2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-snow" viewBox="0 0 24 24">
+          <path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.2 4.4 12 7.2l2.8-2.8M9.2 19.6 12 16.8l2.8 2.8M4.6 10.7l3.8-.7-.8-3.7M19.4 13.3l-3.8.7.8 3.7M19.4 10.7l-3.8-.7.8-3.7M4.6 13.3l3.8.7-.8 3.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-star" viewBox="0 0 24 24">
+          <path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.4l-5.7 3 1.1-6.4L2.8 9.5l6.4-.9L12 2.8Z" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-sword" viewBox="0 0 24 24">
+          <path d="M19.5 3.5 20.5 9l-8.8 8.8-2.5-2.5L18 6.5l1.5-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="m7.2 13.8 3 3M4.2 19.8l3.4-3.4M4 20l2-2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+        </symbol>
+        <symbol id="i-wave" viewBox="0 0 24 24">
+          <path d="M2.5 9.2c2-3.4 4.2-3.4 6.2 0s4.2 3.4 6.2 0 4.2-3.4 6.6 0M2.5 15c2-3.4 4.2-3.4 6.2 0s4.2 3.4 6.2 0 4.2-3.4 6.6 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div class="page-atmosphere" aria-hidden="true">
+      <div class="blob blob-a"></div>
+      <div class="blob blob-b"></div>
+      <div class="blob blob-c"></div>
+      <div class="page-grid"></div>
+    </div>
+
+    <div id="app" class="app">
+      <!-- ============================== TOP BAR ============================== -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <defs>
+                <radialGradient id="brandPac" cx="35%" cy="32%" r="75%">
+                  <stop offset="0" stop-color="#fffbd6" />
+                  <stop offset="0.5" stop-color="#ffe14a" />
+                  <stop offset="1" stop-color="#ff9f0a" />
+                </radialGradient>
+              </defs>
+              <circle cx="24" cy="24" r="21" fill="none" stroke="rgba(46,233,255,.35)" stroke-width="1.5" stroke-dasharray="4 5" />
+              <path d="M24 24 44.5 15.2A22 22 0 1 0 44.5 32.8L24 24Z" fill="url(#brandPac)" />
+              <circle cx="25.5" cy="14.5" r="2.6" fill="#161335" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-name">NEON <span>CHOMP</span></div>
+            <div class="brand-tag">ARCADE ROGUELITE</div>
+          </div>
+        </div>
+
+        <div class="top-stats" role="group" aria-label="Wynik i życia">
+          <div class="stat stat-score">
+            <span class="stat-label">WYNIK</span>
+            <strong id="uiScore" class="stat-value">0</strong>
+          </div>
+          <div class="stat stat-best">
+            <span class="stat-label"><svg class="icon icon-xs"><use href="#i-trophy"></use></svg> REKORD</span>
+            <strong id="uiBest" class="stat-value">0</strong>
+          </div>
+          <div class="stat stat-lives">
+            <span class="stat-label">ŻYCIA</span>
+            <div id="uiLives" class="lives" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="btnSound" class="icon-btn" type="button" aria-label="Dźwięk włączony" title="Dźwięk (M)">
+            <svg class="icon"><use id="soundIconUse" href="#i-sound"></use></svg>
+          </button>
+          <button id="btnHelp" class="icon-btn" type="button" aria-label="Jak grać" title="Jak grać (H)">
+            <svg class="icon"><use href="#i-help"></use></svg>
+          </button>
+              <button id="btnPause" class="icon-btn" type="button" aria-label="Pauza" title="Pauza (P / Esc)">
+            <svg class="icon"><use id="pauseIconUse" href="#i-pause"></use></svg>
+          </button>
+          <button id="btnFullscreen" class="icon-btn" type="button" aria-label="Pełny ekran" title="Pełny ekran (F)">
+            <svg class="icon"><use href="#i-fullscreen"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- =============================== STAGE =============================== -->
+      <main class="stage">
+        <!-- Left HUD -------------------------------------------------------- -->
+        <aside class="panel panel-left" aria-label="Puls Szału i kombinacje">
+          <section class="hud-card frenzy-card" id="frenzyCard">
+            <div class="card-head">
+              <h2 class="card-title">PULS SZAŁU</h2>
+              <span class="pill pill-hot" id="uiFrenzyMult">x2</span>
+            </div>
+            <button id="frenzyButton" class="frenzy-dial" type="button" aria-label="Aktywuj Neonowy Szał (Spacja)" disabled>
+              <svg class="dial-svg" viewBox="0 0 140 140" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dialGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffe14a" />
+                    <stop offset="0.5" stop-color="#ff8a3d" />
+                    <stop offset="1" stop-color="#ff4fd8" />
+                  </linearGradient>
+                  <linearGradient id="dialGradActive" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#3ff2ff" />
+                    <stop offset="0.55" stop-color="#ffe14a" />
+                    <stop offset="1" stop-color="#ff4fd8" />
+                  </linearGradient>
+                </defs>
+                <circle class="dial-track" cx="70" cy="70" r="58" />
+                <circle class="dial-ticks" cx="70" cy="70" r="65" />
+                <circle id="uiFrenzyRing" class="dial-progress" cx="70" cy="70" r="58" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+              </svg>
+              <span class="dial-center">
+                <span class="dial-icon"><svg class="icon"><use href="#i-frenzy"></use></svg></span>
+                <span class="dial-pct" id="uiFrenzyPct">0%</span>
+                <span class="dial-sub" id="uiFrenzySub">ŁADUJ</span>
+              </span>
+            </button>
+            <p class="card-hint" id="uiFrenzyHint">Zbieraj kropki, duchy i kryształy, aby naładować Puls.</p>
+            <div class="key-hint"><kbd>SPACJA</kbd><span id="uiFrenzyCharges">aktywuj, gdy dial płonie</span></div>
+          </section>
+
+          <section class="hud-card combo-card">
+            <div class="card-head">
+              <h2 class="card-title">KOMBO DUCHÓW</h2>
+              <span class="mini-tag">MOC</span>
+            </div>
+            <div class="combo-display">
+              <div class="combo-pips" id="uiComboPips" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <strong id="uiCombo" class="combo-value">x1</strong>
+            </div>
+            <div class="meter-block">
+              <div class="meter-head">
+                <span id="uiPowerLabel">MOC NIEAKTYWNA</span>
+                <span id="uiPowerTime">—</span>
+              </div>
+              <div class="meter meter-power" id="uiPowerBar">
+                <div class="meter-fill" id="uiPowerFill"></div>
+              </div>
+            </div>
+            <p class="card-hint" id="uiComboHint">Zjedz kulkę energii i ścigaj duchy: 200 → 400 → 800 → 1600 pkt.</p>
+          </section>
+
+          <section class="hud-card effects-card">
+            <div class="card-head">
+              <h2 class="card-title">AKTYWNE EFEKTY</h2>
+            </div>
+            <div id="uiEffects" class="effects-list"></div>
+          </section>
+
+          <div class="controls-mini" aria-label="Sterowanie">
+            <div class="keys-cluster">
+              <kbd>W</kbd>
+              <div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+            </div>
+            <div class="controls-copy">
+              <strong>Sterowanie</strong>
+              <span>Strzałki / WASD · ruch</span>
+              <span><kbd>SPACJA</kbd> szał · <kbd>P</kbd> pauza</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Centre cabinet + overlays ---------------------------------------- -->
+        <section class="play-area" aria-label="Plansza gry">
+          <div class="mobile-strip" aria-hidden="true">
+            <span class="m-chip">FALA <b id="mWave">1</b></span>
+            <span class="m-chip">PULS <b id="mFrenzy">0%</b></span>
+            <span class="m-chip">KOMBO <b id="mCombo">x1</b></span>
+          </div>
+
+          <div class="cabinet" id="cabinet">
+            <div class="cabinet-marquee" aria-hidden="true">
+              <span class="marquee-bulbs"></span>
+              <span class="marquee-title">NEON CHOMP</span>
+              <span class="marquee-sub">★ ARCADE SYSTEM 198X ★</span>
+              <span class="marquee-bulbs"></span>
+            </div>
+            <div class="cabinet-bezel">
+              <div class="cabinet-inner">
+                <canvas id="gameCanvas" width="652" height="718" aria-label="Plansza NEON CHOMP">
+                  Twoja przeglądarka nie obsługuje Canvas 2D. Uruchom nowoczesną wersję Chrome, Edge lub Firefox.
+                </canvas>
+                <div class="screen-fx" aria-hidden="true"></div>
+                <div id="uiBossHud" class="boss-hud" hidden>
+                  <span class="boss-hud-kicker">BOSS FALI</span>
+                  <strong class="boss-hud-name">OVERLORD</strong>
+                  <div id="uiBossPips" class="boss-pips" aria-hidden="true"></div>
+                </div>
+
+                <!-- MENU -->
+                <div id="menuOverlay" class="overlay overlay-menu" role="dialog" aria-label="Menu główne">
+                  <div class="menu-content">
+                    <div class="menu-kicker"><span class="pulse-dot"></span> PAC-MAN PRZEPROGRAMOWANY</div>
+                    <h1 class="menu-logo">
+                      <span class="logo-top">NEON</span>
+                      <span class="logo-bottom">CHOMP</span>
+                    </h1>
+                    <p class="menu-tagline">Zjedz kropki. Przechytrz duchy.<br /><em>Wpadnij w szał.</em></p>
+                    <div class="menu-features">
+                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 108 augmentów + 34 synergie</span>
+                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> Puls Szału</span>
+                      <span><svg class="icon icon-xs"><use href="#i-gem"></use></svg> 8 kryształów, 9 duchów, bossy</span>
+                    </div>
+                    <div class="menu-actions">
+                      <button id="btnStart" class="btn btn-primary btn-xl" type="button">
+                        <svg class="icon"><use href="#i-play"></use></svg>
+                        ROZPOCZNIJ GRĘ
+                      </button>
+                      <button id="btnHow" class="btn btn-ghost" type="button">
+                        <svg class="icon"><use href="#i-help"></use></svg>
+                        JAK GRAĆ?
+                      </button>
+                    </div>
+                    <div class="menu-best">
+                      <svg class="icon icon-xs"><use href="#i-trophy"></use></svg>
+                      NAJLEPSZY WYNIK: <strong id="uiMenuBest">0</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- PAUSE -->
+                <div id="pauseOverlay" class="overlay overlay-dim" role="dialog" aria-label="Pauza" hidden>
+                  <div class="dialog-card pause-card">
+                    <div class="dialog-kicker">ODDECH</div>
+                    <h2 class="dialog-title">PAUZA</h2>
+                    <p class="dialog-text">Duchy też potrzebują chwili. Wróć, gdy będziesz gotowy.</p>
+                    <div class="pause-stats">
+                      <div><span>FALA</span><strong id="pauseWave">1</strong></div>
+                      <div><span>WYNIK</span><strong id="pauseScore">0</strong></div>
+                      <div><span>PULS</span><strong id="pauseFrenzy">0%</strong></div>
+                    </div>
+                    <div class="dialog-actions">
+                      <button id="btnResume" class="btn btn-primary" type="button">
+                        <svg class="icon"><use href="#i-play"></use></svg> WZNÓW
+                      </button>
+                      <button id="btnHelpPause" class="btn btn-ghost" type="button">
+                        <svg class="icon"><use href="#i-help"></use></svg> JAK GRAĆ
+                      </button>
+                      <button id="btnRestartPause" class="btn btn-ghost" type="button">
+                        <svg class="icon"><use href="#i-restart"></use></svg> OD NOWA
+                      </button>
+                      <button id="btnMenuPause" class="btn btn-ghost" type="button">
+                        <svg class="icon"><use href="#i-home"></use></svg> MENU
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- UPGRADE DRAFT -->
+                <div id="upgradeOverlay" class="overlay overlay-upgrade" role="dialog" aria-label="Wybór augmentu" hidden>
+                  <div class="upgrade-content">
+                    <div class="upgrade-head">
+                      <div class="dialog-kicker" id="upgradeKicker">FALA 1 UKOŃCZONA</div>
+                      <h2 class="upgrade-title" id="upgradeTitle">WYBIERZ AUGMENT</h2>
+                      <p class="upgrade-sub" id="upgradeSub">Dobierz ulepszenie, które ukształtuje Twoją strategię.</p>
+                      <div class="upgrade-bonus" id="upgradeBonus">+650 pkt bonusu</div>
+                    </div>
+                    <div id="upgradeCards" class="upgrade-cards"></div>
+                    <div class="upgrade-foot-bar">KLIKNIJ KARTĘ LUB UŻYJ <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • KARTY Z SYNERGIĄ SĄ WYRÓŻNIONE</div>
+                  </div>
+                </div>
+
+                <!-- GAME OVER -->
+                <div id="gameoverOverlay" class="overlay overlay-dim overlay-gameover" role="dialog" aria-label="Koniec gry" hidden>
+                  <div class="dialog-card gameover-card">
+                    <div class="dialog-kicker" id="gameoverKicker">KONIEC PRZEBIEGU</div>
+                    <div id="gameoverBadge" class="record-badge" hidden>
+                      <svg class="icon icon-xs"><use href="#i-trophy"></use></svg> NOWY REKORD
+                    </div>
+                    <h2 class="dialog-title" id="gameoverTitle">KONIEC GRY</h2>
+                    <div class="gameover-score">
+                      <span>WYNIK KOŃCOWY</span>
+                      <strong id="gameoverScore">0</strong>
+                      <small id="gameoverRecord">REKORD: 0</small>
+                    </div>
+                    <div id="gameoverGrid" class="result-grid"></div>
+                    <div class="gameover-augments" id="gameoverAugments"></div>
+                    <div class="dialog-actions gameover-actions">
+                      <button id="btnPlayAgain" class="btn btn-primary btn-lg" type="button">
+                        <svg class="icon"><use href="#i-restart"></use></svg> ZAGRAJ PONOWNIE
+                      </button>
+                      <button id="btnMenuGameover" class="btn btn-ghost" type="button">
+                        <svg class="icon"><use href="#i-home"></use></svg> MENU
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- HELP -->
+                <div id="helpOverlay" class="overlay overlay-dim overlay-help" role="dialog" aria-label="Jak grać" hidden>
+                  <div class="dialog-card help-card">
+                    <button id="btnCloseHelp" class="icon-btn help-close" type="button" aria-label="Zamknij pomoc">
+                      <svg class="icon"><use href="#i-close"></use></svg>
+                    </button>
+                    <div class="dialog-kicker">INSTRUKCJA OBSŁUGI</div>
+                    <h2 class="dialog-title">JAK GRAĆ</h2>
+                    <div class="help-grid">
+                      <div class="help-block">
+                        <h3><span>01</span> Cel i rozwój</h3>
+                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>108 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Gra nie ma ostatniej fali.</p>
+                      </div>
+                      <div class="help-block">
+                        <h3><span>02</span> Sterowanie</h3>
+                        <p><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> lub <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — ruch. <kbd>SPACJA</kbd> — Neonowy Szał. <kbd>1</kbd>–<kbd>4</kbd> — wybór augmentu. <kbd>P</kbd> / <kbd>ESC</kbd> — pauza. <kbd>M</kbd> — dźwięk. Na telefonie użyj pada na dole ekranu.</p>
+                      </div>
+                      <div class="help-block help-highlight">
+                        <h3><span>03</span> Puls Szału i synergie <svg class="icon icon-xs"><use href="#i-frenzy"></use></svg></h3>
+                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>34 synergie</strong> (pary i trio) dają potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji.</p>
+                      </div>
+                      <div class="help-block">
+                        <h3><span>04</span> Duchy, elity i bossy</h3>
+                        <p><b class="g-red">Blinky</b> goni i przyspiesza pod koniec planszy, <b class="g-pink">Pinky</b> zastawia pułapki, <b class="g-cyan">Inky</b> liczy trajektorie, a <b class="g-orange">Clyde</b> jest odważny z daleka. Od 2. fali dołączają <strong>Shade</strong> (depcze po śladzie), <strong>Warden</strong> (pancerz), <strong>Dasher</strong> (szarże) i <strong>Wraith</strong> (teleportacja). Co 4. fala pojawia się boss <strong>Overlord</strong> z 3 pancerzami, a od 4. fali jeden z duchów jest elitarny (<b>Furia</b>, <b>Złocony</b> albo <b>Okuty</b>).</p>
+                      </div>
+                      <div class="help-block">
+                        <h3><span>05</span> Kryształy, zakłócenia i rosnący labirynt</h3>
+                        <p>Każdy z <strong>8 poziomów kryształów</strong> daje realny efekt: ładunek Pulsu i przyspieszenie, Moc, Gold Fever, tarczę, życie, magnes, bańkę czasu albo Rdzeń. Od 2. fali co falę działa inne <strong>Zakłócenie</strong> (premia plus cena). Labirynt rośnie na 9. i 17. fali: <strong>28×31 → 34×37 → 40×43</strong>, z nowymi korytarzami i większą liczbą kropek.</p>
+                      </div>
+                      <div class="help-block">
+                        <h3><span>06</span> Światy, tempo i rekordy</h3>
+                        <p>Świat zmienia się z każdą falą: <b>Neon Harbor</b>, <b>Sunset Grid</b>, <b>Toxic Garden</b> i <b>Void Royale</b>. Duchy są coraz szybsze, a moc z kulek energii trwa coraz krócej — po 50. fali tempo dalej rośnie w nieskończoność. <b>+10 000 pkt</b> (lub częściej z augmentami) daje dodatkowe życie, a rekord i najlepsza fala zapisują się w przeglądarce.</p>
+                      </div>
+                    </div>
+                    <div class="help-extra">
+                      <span><b>Pancerz</b> wymaga kilku ugryzień — atakuj w Szału lub z augmentami obrażeń</span>
+                      <span><b>Tarcze</b> kumulują się do 5 i chronią przed jednym zderzeniem każda</span>
+                      <span><b>Karty z synergią</b> mają złotą ramkę i podpowiedź, co dopełnisz</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="cabinet-deck" aria-hidden="true">
+              <span class="deck-plate">1 GRACZ</span>
+              <span class="deck-stick"><i></i></span>
+              <span class="deck-buttons"><i></i><i></i><i></i></span>
+              <span class="deck-plate deck-plate-right">WSTAWIŃ COIN</span>
+            </div>
+          </div>
+
+          <!-- Touch controls (mobile / tablet) ------------------------------ -->
+          <div class="touch-controls" aria-label="Sterowanie dotykowe">
+            <div class="dpad">
+              <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="Góra"><svg class="icon"><use href="#i-up"></use></svg></button>
+              <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="Lewo"><svg class="icon"><use href="#i-left"></use></svg></button>
+              <div class="dpad-center" aria-hidden="true"></div>
+              <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="Prawo"><svg class="icon"><use href="#i-right"></use></svg></button>
+              <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="Dół"><svg class="icon"><use href="#i-down"></use></svg></button>
+            </div>
+            <div class="touch-actions">
+              <button id="btnTouchFrenzy" class="btn btn-frenzy" type="button" disabled>
+                <svg class="icon"><use href="#i-frenzy"></use></svg>
+                <span>SZAŁ <b id="touchFrenzyPct">0%</b></span>
+              </button>
+              <button id="btnTouchPause" class="btn btn-ghost touch-pause" type="button" aria-label="Pauza">
+                <svg class="icon"><use href="#i-pause"></use></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right HUD ------------------------------------------------------- -->
+        <aside class="panel panel-right" aria-label="Fala, kryształ i augmenty">
+          <section class="hud-card wave-card">
+            <div class="card-head">
+              <h2 class="card-title">FALA</h2>
+              <span class="mini-tag" id="uiCycle">CYKL 1</span>
+            </div>
+            <div class="wave-hero">
+              <strong id="uiWave" class="wave-number">01</strong>
+              <div class="wave-meta">
+                <span id="uiBiome" class="biome-name">NEON HARBOR</span>
+                <span id="uiBiomeTag" class="biome-tag">Głębina, w której tańczy światło</span>
+              </div>
+            </div>
+            <div class="meter-block">
+              <div class="meter-head">
+                <span>POSTĘP PLANSZY</span>
+                <span id="uiDots">0 / 244</span>
+              </div>
+              <div class="meter meter-wave">
+                <div class="meter-fill" id="uiWaveFill"></div>
+              </div>
+            </div>
+            <div class="wave-subline">
+              <span id="uiMazeInfo">28×31 • 4 duchy</span>
+            </div>
+            <div id="uiMutator" class="mutator-row" hidden>
+              <span class="mutator-tag">ZAKŁÓCENIE</span>
+              <strong id="uiMutatorName">—</strong>
+              <span id="uiMutatorDesc">—</span>
+            </div>
+          </section>
+
+          <section class="hud-card fruit-card" id="uiFruitCard">
+            <div class="card-head">
+              <h2 class="card-title">KRYSZTAŁ</h2>
+              <span class="mini-tag" id="uiFruitStatus">UKRYTY</span>
+            </div>
+            <div class="fruit-row">
+              <div class="fruit-gem" id="uiFruitGem" aria-hidden="true"><i></i></div>
+              <div class="fruit-meta">
+                <strong id="uiFruitName">Cyjanowy Kryształ</strong>
+                <span id="uiFruitValue">+100 pkt</span>
+              </div>
+            </div>
+            <div class="meter meter-fruit">
+              <div class="meter-fill" id="uiFruitFill"></div>
+            </div>
+            <p class="fruit-effect" id="uiFruitEffect">Efekt: +20 Pulsu Szału i chwilowe przyspieszenie.</p>
+            <p class="card-hint" id="uiFruitHint">Pojawi się po zjedzeniu 30% planszy.</p>
+          </section>
+
+          <section class="hud-card augments-card">
+            <div class="card-head">
+              <h2 class="card-title">AUGMENTY</h2>
+              <span class="mini-tag" id="uiAugCount">0</span>
+            </div>
+            <div class="synergy-head">
+              <span>SYNERGIE</span>
+              <span id="uiSynCount">0 / 34</span>
+            </div>
+            <div id="uiSynergies" class="synergy-list">
+              <p class="empty-note">Łącz augmenty, aby aktywować synergie.</p>
+            </div>
+            <div id="uiAugments" class="augment-list">
+              <p class="empty-note">Ukończ falę, aby wybrać pierwszy augment.</p>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    <noscript>
+      <div class="noscript">NEON CHOMP potrzebuje JavaScriptu, aby ożywić labirynt. Włącz go i odśwież stronę.</div>
+    </noscript>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
