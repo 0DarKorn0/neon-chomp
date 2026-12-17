@@ -838,13 +838,73 @@ export class Renderer {
   // -------------------------------------------------------------------------
   // Characters
   // -------------------------------------------------------------------------
+  drawBossCrown(ctx, x, y, R, k, t = 0, scared = false) {
+    ctx.save();
+    ctx.translate(x, y - R * 1.02);
+    if (scared) ctx.rotate(Math.sin(t * 9) * 0.11 - 0.06);
+    const cw = R * 0.8;
+    const ch = R * 0.64;
+    ctx.beginPath();
+    ctx.moveTo(-cw, 2 * k);
+    ctx.lineTo(-cw * 1.05, -ch * 0.62);
+    ctx.lineTo(-cw * 0.48, -ch * 0.05);
+    ctx.lineTo(0, -ch);
+    ctx.lineTo(cw * 0.48, -ch * 0.05);
+    ctx.lineTo(cw * 1.05, -ch * 0.62);
+    ctx.lineTo(cw, 2 * k);
+    ctx.closePath();
+    // Dark offset print outline keeps the crown readable on any backdrop.
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(3, 3.4 * k);
+    ctx.strokeStyle = '#1a0b26';
+    ctx.stroke();
+    ctx.fillStyle = '#ffd23f';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, 1.2 * k);
+    ctx.strokeStyle = '#fff7c2';
+    ctx.stroke();
+    // Jewels on the crown band.
+    ctx.fillStyle = '#ff3d7f';
+    ctx.beginPath();
+    ctx.arc(0, -ch * 0.16, Math.max(1.1, 1.5 * k), 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#3ff2ff';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(side * cw * 0.56, -ch * 0.04, Math.max(0.9, 1.2 * k), 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawBossTag(ctx, x, y, R, k) {
+    const w = Math.max(34, 38 * k);
+    const h = Math.max(13, 14 * k);
+    const bx = x - w / 2;
+    const by = y + R * 1.18;
+    ctx.save();
+    ctx.fillStyle = '#110a24';
+    roundedRectPath(ctx, bx, by, w, h, 4);
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.2, 1.5 * k);
+    ctx.strokeStyle = '#ffd23f';
+    ctx.stroke();
+    ctx.fillStyle = '#ffe98a';
+    ctx.font = `400 ${Math.max(9, 9.5 * k)}px Bungee, "Saira Condensed", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BOSS', x, by + h * 0.54);
+    ctx.restore();
+  }
+
   drawGhost(ctx, ghost, game) {
     const t = this.time;
     const k = this.scale;
     const pos = this.w2s(ghost.x, ghost.y);
     const x = pos.x;
     const y = pos.y;
-    const R = (ghost.boss ? 12.4 : 10.2) * k;
+    const isBoss = !!ghost.boss;
+    const R = (isBoss ? 13.6 : 10.2) * k;
     const eaten = ghost.state === 'eaten' || ghost.state === 'entering';
     const edible = game.isGhostEdible(ghost);
     const flashing = edible && game.isPowerFlashing() && Math.floor(t * 11) % 2 === 0;
@@ -854,7 +914,14 @@ export class Renderer {
     if (eaten) {
       const dx = ghost.dir?.x || 0;
       const dy = ghost.dir?.y || 0;
-      this.drawGlow(ctx, '#9fefff', x, y, R * 2.1, 0.4, true);
+      this.drawGlow(ctx, isBoss ? '#ffcf3f' : '#9fefff', x, y, R * 2.1, 0.4, true);
+      if (isBoss) {
+        // Even as a disembodied pair of eyes the boss keeps its crown.
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        this.drawBossCrown(ctx, x, y + R * 0.45, R * 0.85, k, t, false);
+        ctx.restore();
+      }
       for (const side of [-1, 1]) {
         const ex = x + side * R * 0.36;
         const ey = y - R * 0.1;
@@ -880,7 +947,21 @@ export class Renderer {
     let glowColor;
     let faceColor = '#ffffff';
     if (edible) {
-      if (flashing) {
+      if (isBoss) {
+        // The frightened Overlord never turns into a regular blue ghost:
+        // it keeps its royal gold/crimson livery, crown, ring and BOSS tag.
+        if (flashing) {
+          topColor = '#fffbe8';
+          bottomColor = '#ffad3b';
+          glowColor = '#ffd45c';
+          faceColor = '#5c1238';
+        } else {
+          topColor = '#ffd45c';
+          bottomColor = '#c2186b';
+          glowColor = '#ff9a2e';
+          faceColor = '#3a0b2e';
+        }
+      } else if (flashing) {
         topColor = '#ffffff';
         bottomColor = '#b7d9ff';
         glowColor = '#ffffff';
@@ -1040,29 +1121,6 @@ export class Renderer {
         ctx.restore();
       }
 
-      // Overlord crown + horns.
-      if (ghost.boss) {
-        ctx.save();
-        ctx.translate(x, y - R * 1.02);
-        const cw = R * 0.72;
-        const ch = R * 0.58;
-        ctx.fillStyle = '#ffcf3f';
-        ctx.strokeStyle = '#fff7c2';
-        ctx.lineWidth = Math.max(0.8, 1.1 * k);
-        ctx.beginPath();
-        ctx.moveTo(-cw, 2 * k);
-        ctx.lineTo(-cw * 1.05, -ch * 0.62);
-        ctx.lineTo(-cw * 0.48, -ch * 0.05);
-        ctx.lineTo(0, -ch);
-        ctx.lineTo(cw * 0.48, -ch * 0.05);
-        ctx.lineTo(cw * 1.05, -ch * 0.62);
-        ctx.lineTo(cw, 2 * k);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
-
       // Elite badges: swift chevrons, gilded halo, armored shell.
       if (ghost.elite === 'swift') {
         ctx.save();
@@ -1090,6 +1148,29 @@ export class Renderer {
         ctx.stroke();
         ctx.restore();
       }
+    }
+
+    // Boss identity is NEVER hidden — not even while frightened/edible.
+    if (isBoss) {
+      const ringPulse = 0.86 + 0.14 * Math.sin(t * 6.5);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = withAlpha(edible ? '#ffe98a' : '#ffcf3f', 0.82);
+      ctx.lineWidth = Math.max(1.4, 2 * k);
+      ctx.beginPath();
+      ctx.arc(x, y, (R + 5.6 * k) * ringPulse, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = withAlpha('#ff5f9e', 0.62);
+      ctx.lineWidth = Math.max(1, 1.3 * k);
+      ctx.setLineDash([4 * k, 4 * k]);
+      ctx.lineDashOffset = -t * 22;
+      ctx.beginPath();
+      ctx.arc(x, y, R + 8.6 * k, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+
+      this.drawBossCrown(ctx, x, y, R, k, t, edible);
+      this.drawBossTag(ctx, x, y, R, k);
     }
 
     // Armour pips (bosses show a dedicated HUD bar, regular armoured foes show pips).
@@ -1127,31 +1208,74 @@ export class Renderer {
     // --- Face ---------------------------------------------------------------
     ctx.save();
     if (edible) {
-      // Scared eyes.
-      ctx.fillStyle = flashing ? '#2948d8' : '#ffffff';
-      for (const side of [-1, 1]) {
+      if (isBoss) {
+        // Scared but still regal: wide eyes glancing around + worried royal scowl.
+        const look = Math.sin(t * 6.5) * R * 0.055;
+        for (const side of [-1, 1]) {
+          const ex = x + side * R * 0.34;
+          const ey = y - R * 0.14;
+          ctx.fillStyle = flashing ? '#fffdf4' : '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, R * 0.25, R * 0.29, 0, 0, TAU);
+          ctx.fill();
+          ctx.fillStyle = '#1c0b2e';
+          ctx.beginPath();
+          ctx.arc(ex + look, ey + Math.sin(t * 9 + side) * R * 0.04, R * 0.105, 0, TAU);
+          ctx.fill();
+          // Worried eyebrows.
+          ctx.strokeStyle = faceColor;
+          ctx.lineWidth = Math.max(1.4, 1.9 * k);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ex - side * R * 0.22, ey - R * 0.3);
+          ctx.lineTo(ex + side * R * 0.2, ey - R * 0.42);
+          ctx.stroke();
+        }
+        // Wavy mouth.
+        ctx.strokeStyle = faceColor;
+        ctx.lineWidth = Math.max(1.6, 2.1 * k);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.arc(x + side * R * 0.34, y - R * 0.14, R * 0.18, 0, TAU);
-        ctx.fill();
+        const mouthW = R * 1.12;
+        const mouthX = x - mouthW / 2;
+        const mouthY = y + R * 0.34;
+        const segs = 6;
+        const wiggle = Math.sin(t * 8 + ghost.index) * 1.2;
+        for (let i = 0; i <= segs; i++) {
+          const px = mouthX + (i / segs) * mouthW;
+          const py = mouthY + (i % 2 === 0 ? -2 : 2) + (i === 3 ? wiggle : wiggle * 0.4 * (i % 2 === 0 ? 1 : -1));
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      } else {
+        // Scared eyes.
+        ctx.fillStyle = flashing ? '#2948d8' : '#ffffff';
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(x + side * R * 0.34, y - R * 0.14, R * 0.18, 0, TAU);
+          ctx.fill();
+        }
+        // Wavy mouth.
+        ctx.strokeStyle = faceColor;
+        ctx.lineWidth = 1.9;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        const mouthW = R * 1.05;
+        const mouthX = x - mouthW / 2;
+        const mouthY = y + R * 0.3;
+        const segs = 6;
+        const wiggle = Math.sin(t * 7 + ghost.index) * 1.1;
+        for (let i = 0; i <= segs; i++) {
+          const px = mouthX + (i / segs) * mouthW;
+          const py = mouthY + (i % 2 === 0 ? -1.8 : 1.8) + (i === 3 ? wiggle : wiggle * 0.4 * (i % 2 === 0 ? 1 : -1));
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
       }
-      // Wavy mouth.
-      ctx.strokeStyle = faceColor;
-      ctx.lineWidth = 1.9;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      const mouthW = R * 1.05;
-      const mouthX = x - mouthW / 2;
-      const mouthY = y + R * 0.3;
-      const segs = 6;
-      const wiggle = Math.sin(t * 7 + ghost.index) * 1.1;
-      for (let i = 0; i <= segs; i++) {
-        const px = mouthX + (i / segs) * mouthW;
-        const py = mouthY + (i % 2 === 0 ? -1.8 : 1.8) + (i === 3 ? wiggle : wiggle * 0.4 * (i % 2 === 0 ? 1 : -1));
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
     } else {
       const dx = ghost.dir?.x || 0;
       const dy = ghost.dir?.y || 0;
