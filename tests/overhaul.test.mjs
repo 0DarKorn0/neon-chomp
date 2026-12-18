@@ -16,6 +16,7 @@ import {
   DYING_TIME,
   PAC_BASE_SPEED,
   getGhostRoster,
+  getBossVariant,
   isBossLevel,
   MAX_MAZE_RINGS,
 } from '../src/constants.js';
@@ -142,7 +143,7 @@ test('finishing wave 8 and 16 emits mazeGrow and rebuilds actors on the larger b
   assert.equal(game.pelletsRemaining, game.maze.totalPellets);
   assert.equal(game.fruit.x, game.maze.fruitSpot.x);
   assert.equal(game.fruit.y, game.maze.fruitSpot.y);
-  assert.equal(game.ghosts.length, 8, 'wave 9 roster adds Dasher and Wraith');
+  assert.equal(game.ghosts.length, 10, 'wave 9 roster adds Mimik and the Gatekeeper mini-boss');
 
   let events = game.drainEvents();
   const grow = eventsOf(events, 'mazeGrow');
@@ -153,7 +154,9 @@ test('finishing wave 8 and 16 emits mazeGrow and rebuilds actors on the larger b
   assert.equal(levelStart.cols, 34);
   assert.equal(levelStart.rowCount, 37);
   assert.equal(levelStart.boss, false);
-  assert.ok(eventsOf(events, 'cycleStart').length === 1, 'cycle 2 → cycle 3');
+  assert.equal(levelStart.miniboss, true);
+  assert.equal(levelStart.bossId, 'gatekeeper');
+  assert.equal(eventsOf(events, 'cycleStart').length, 0, 'wave 9 is still in cycle 2');
 
   // Wave 16 → 17: second ring.
   game.state = 'playing';
@@ -171,8 +174,10 @@ test('finishing wave 8 and 16 emits mazeGrow and rebuilds actors on the larger b
   assert.equal(grow2.length, 1);
   assert.deepEqual({ rings: grow2[0].rings, cols: grow2[0].cols, rowCount: grow2[0].rowCount }, { rings: 2, cols: 40, rowCount: 43 });
   assert.equal(game.pelletsRemaining, game.maze.totalPellets);
-  // Wave 17 is not a boss wave, and 17 % 4 === 1 so the biome wraps to harbor.
-  assert.equal(game.getBiome().id, 'harbor');
+  // Wave 17 is not a boss wave, and (17 − 1) % 5 = 1 so the biome wraps to sunset.
+  assert.equal(game.getBiome().id, 'sunset');
+  // The 5-world cycle is longer than the 4-wave pattern, so bosses now rotate.
+  assert.equal(game.contract !== undefined, true);
   // Pac-Man, ghosts and fruit all sit on walkable / valid cells of the big maze.
   assert.ok(isPacWalkable(game.maze.rows, Math.floor(game.pac.x), Math.round(game.pac.y)));
   for (const ghost of game.ghosts) {
@@ -191,22 +196,24 @@ test('finishing wave 8 and 16 emits mazeGrow and rebuilds actors on the larger b
 // ---------------------------------------------------------------------------
 // Wave mutators ("Zakłócenia")
 // ---------------------------------------------------------------------------
-test('mutator catalogue: 8 boon-and-price twists, calm wave 1, rotating from wave 2', () => {
-  assert.equal(MUTATORS.length, 8);
-  assert.equal(new Set(MUTATORS.map((m) => m.id)).size, 8);
+test('mutator catalogue: 16 boon-and-price twists, calm wave 1, rotating from wave 2', () => {
+  assert.equal(MUTATORS.length, 16);
+  assert.equal(new Set(MUTATORS.map((m) => m.id)).size, 16);
   for (const m of MUTATORS) {
     assert.ok(m.name.length >= 3 && m.desc.length >= 10);
     assert.match(m.icon, /^i-[a-z]+$/);
     assert.match(m.color, /^#[0-9a-f]{6}$/i);
     assert.ok(m.mods && Object.keys(m.mods).length >= 2, `${m.id} has a boon and a price`);
+    assert.ok(!('invertControls' in m.mods) && !('invert' in m.mods), `${m.id} never inverts controls`);
   }
   assert.equal(getMutator(1), null);
   assert.equal(getMutator(0), null);
   assert.equal(getMutator(2).id, 'frenzyStorm');
-  const sequence = Array.from({ length: 8 }, (_, i) => getMutator(i + 2).id);
-  assert.equal(new Set(sequence).size, 8, 'every mutator appears once per block of 8 waves');
-  assert.equal(getMutator(10).id, getMutator(2).id, 'rotation repeats every 8 waves');
-  assert.equal(getMutator(100).id, getMutator(2 + ((100 - 2) % 8)).id);
+  const sequence = Array.from({ length: 16 }, (_, i) => getMutator(i + 2).id);
+  assert.equal(new Set(sequence).size, 16, 'every mutator appears once per block of 16 waves');
+  assert.equal(getMutator(10).id, 'mirror');
+  assert.equal(getMutator(18).id, getMutator(2).id, 'rotation repeats every 16 waves');
+  assert.equal(getMutator(100).id, getMutator(2 + ((100 - 2) % 16)).id);
 });
 
 test('engine applies the wave mutator to speed, frenzy, crystals, shields and scores', () => {
@@ -293,18 +300,37 @@ test('engine applies the wave mutator to speed, frenzy, crystals, shields and sc
 // Ghosts: archetypes, bosses, elites
 // ---------------------------------------------------------------------------
 test('ghost roster grows with waves and adds the boss every fourth wave', () => {
-  assert.equal(GHOST_ROSTER.length, 9);
+  assert.equal(GHOST_ROSTER.length, 18);
   assert.deepEqual(getGhostRoster(1), ['blinky', 'pinky', 'inky', 'clyde']);
   assert.deepEqual(getGhostRoster(2), ['blinky', 'pinky', 'inky', 'clyde', 'shade']);
   assert.deepEqual(getGhostRoster(3), ['blinky', 'pinky', 'inky', 'clyde', 'shade', 'warden']);
   assert.deepEqual(getGhostRoster(4), ['blinky', 'pinky', 'inky', 'clyde', 'shade', 'warden', 'overlord']);
   assert.deepEqual(getGhostRoster(5), ['blinky', 'pinky', 'inky', 'clyde', 'shade', 'warden', 'dasher']);
   assert.ok(getGhostRoster(7).includes('wraith'));
+  assert.ok(getGhostRoster(9).includes('mimik'));
+  assert.ok(getGhostRoster(9).includes('gatekeeper'));
+  assert.ok(getGhostRoster(11).includes('splitter'));
+  assert.ok(getGhostRoster(11).includes('twins'));
+  assert.ok(getGhostRoster(13).includes('blinker'));
+  assert.ok(getGhostRoster(15).includes('guardian'));
+  const bossIds = ['overlord', 'harbinger', 'ashlord', 'architect'];
   for (const level of [1, 2, 3, 4, 5, 6, 7, 8, 12, 17, 40]) {
     assert.equal(isBossLevel(level), level % 4 === 0, `boss flag for wave ${level}`);
-    assert.equal(getGhostRoster(level).includes('overlord'), level % 4 === 0);
+    const roster = getGhostRoster(level);
+    const bosses = roster.filter((id) => bossIds.includes(id));
+    assert.equal(bosses.length, isBossLevel(level) ? 1 : 0, `exactly one boss variant on wave ${level}`);
   }
-  assert.deepEqual(getGhostRoster(8), [...GHOST_ROSTER]);
+  // Bosses rotate with the 5-world cycle: 4→overlord, 8→harbinger, 12→ashlord,
+  // 16→architect, and wave 24 starts the next lap on overlord again.
+  assert.equal(getBossVariant(4).id, 'overlord');
+  assert.equal(getBossVariant(8).id, 'harbinger');
+  assert.equal(getBossVariant(12).id, 'ashlord');
+  assert.equal(getBossVariant(16).id, 'architect');
+  assert.equal(getBossVariant(20).id, 'architect');
+  assert.equal(getBossVariant(24).id, 'overlord');
+  assert.deepEqual(getGhostRoster(8), [
+    'blinky', 'pinky', 'inky', 'clyde', 'shade', 'warden', 'dasher', 'wraith', 'harbinger',
+  ]);
 
   const game = new Game({ rng: seededRng(120) });
   startPlaying(game);
@@ -326,7 +352,10 @@ test('ghost roster grows with waves and adds the boss every fourth wave', () => 
   game.level = 8;
   game.prepareLevel();
   assert.equal(game.ghosts.length, 9);
-  for (const id of GHOST_ROSTER) assert.ok(game.ghosts.some((g) => g.id === id), `wave 8 includes ${id}`);
+  for (const id of ['blinky', 'pinky', 'inky', 'clyde', 'shade', 'warden', 'dasher', 'wraith', 'harbinger']) {
+    assert.ok(game.ghosts.some((g) => g.id === id), `wave 8 includes ${id}`);
+  }
+  assert.ok(!game.ghosts.some((g) => g.id === 'mimik'), 'late archetypes wait for wave 9+');
 });
 
 test('elites join from wave 4: one non-boss ghost is promoted with bonus stats', () => {

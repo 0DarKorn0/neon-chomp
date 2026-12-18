@@ -1,6 +1,6 @@
 // NEON CHOMP augment system — 108 draftable augments, 34 named synergies and
 // four endless "Przeciążenie" fallback cards so the draft never dead-ends.
-import { MAX_LIVES, HARD_MAX_LIVES } from './constants.js';
+import { MAX_LIVES, HARD_MAX_LIVES, SHIELD_HARD_CAP } from './constants.js';
 import { LEGACY_AUGMENTS } from './augments/legacy.js';
 import { DOT_AUGMENTS } from './augments/dots.js';
 import { FRENZY_AUGMENTS } from './augments/frenzy.js';
@@ -14,7 +14,8 @@ export const RARITIES = Object.freeze({
   rare: { label: 'RZADKI', color: '#c79bff', weight: 5.5, order: 1 },
   epic: { label: 'EPICKI', color: '#ffd45c', weight: 2.2, order: 2 },
   legendary: { label: 'LEGENDARNY', color: '#ff7a3d', weight: 0.8, order: 3 },
-  overdrive: { label: 'PRZECIĄŻENIE', color: '#9ff7ff', weight: 0, order: 4 },
+  evolution: { label: 'EWOLUCJA', color: '#8dffdc', weight: 0, order: 4 },
+  overdrive: { label: 'PRZECIĄŻENIE', color: '#9ff7ff', weight: 0, order: 5 },
 });
 
 export const BASE_STATS = Object.freeze({
@@ -108,6 +109,24 @@ export const BASE_STATS = Object.freeze({
   magnetFrenzyMult: 1,
   bossLife: 0,
   bossFrenzyBonus: 0,
+  // --- v1.1: abilities, tokens, curses & ascension --------------------------
+  abilityPower: 1,
+  abilityRateMult: 1,
+  abilityStartChargeBonus: 0,
+  dashDurationBonus: 0,
+  dashSpeedBonus: 0,
+  bombRadiusBonus: 0,
+  bombArmorBonus: 0,
+  freezeDurationBonus: 0,
+  goldenDotFrenzy: 0,
+  tokensMult: 1,
+  startTokens: 0,
+  shopDiscount: 0,
+  mutatorResist: 0,
+  ghostSpeed: 0,
+  startLivesBonus: 0,
+  noStartShield: false,
+  bossArmorBonus: 0,
 });
 
 export const UPGRADE_LIST = Object.freeze([
@@ -188,10 +207,195 @@ export const OVERDRIVE_LIST = Object.freeze([
       }
     },
   },
+  {
+    id: 'odShield',
+    name: 'Przeciążenie: Tarcza',
+    icon: 'i-shield',
+    rarity: 'overdrive',
+    color: '#8dffdc',
+    maxStacks: 999,
+    tags: ['overdrive', 'defense'],
+    overdrive: true,
+    desc: 'Natychmiast +1 tarcza (maks. 5). Przy pełnym pasku: +400 pkt. Dostępna bez końca.',
+    flavor: 'Jeszcze jedna warstwa między Tobą a zębami.',
+    apply() {},
+    onPick(game) {
+      if (game.shield < SHIELD_HARD_CAP) {
+        game.addShield(1, 'overdrive');
+      } else {
+        game.addScore(400, { raw: true });
+      }
+    },
+  },
+  {
+    id: 'odCrystal',
+    name: 'Przeciążenie: Kryształ',
+    icon: 'i-gem',
+    rarity: 'overdrive',
+    color: '#ff7be8',
+    maxStacks: 999,
+    tags: ['overdrive', 'crystal'],
+    overdrive: true,
+    desc: 'Kryształy dają +10% punktów i zostają na planszy +0,5 s. Dostępna bez końca.',
+    flavor: 'Kolejny fasetowany błysk w ciemności.',
+    apply(stats) {
+      stats.fruitValueMult += 0.1;
+      stats.fruitDurationBonus += 0.5;
+    },
+  },
+  {
+    id: 'odMagnet',
+    name: 'Przeciążenie: Magnes',
+    icon: 'i-magnet',
+    rarity: 'overdrive',
+    color: '#c79bff',
+    maxStacks: 999,
+    tags: ['overdrive', 'magnet'],
+    overdrive: true,
+    desc: '+0,25 kratki zasięgu magnesu. Dostępna bez końca.',
+    flavor: 'Wszystko w promieniu kilku kratek chce być Twoje.',
+    apply(stats) {
+      stats.magnetRadius += 0.25;
+    },
+  },
+  {
+    id: 'odBoss',
+    name: 'Przeciążenie: Pogromca',
+    icon: 'i-sword',
+    rarity: 'overdrive',
+    color: '#ff8a3d',
+    maxStacks: 999,
+    tags: ['overdrive', 'boss'],
+    overdrive: true,
+    desc: '+0,2 obrażeń pancerza za ukąszenie (co 3 stosy +1 pancerz na kęs). Dostępna bez końca.',
+    flavor: 'Każda korona kiedyś pęka.',
+    apply(stats) {
+      stats.bossDamage += 0.2;
+    },
+  },
+]);
+
+// ---------------------------------------------------------------------------
+// Evolutions — legendary "nowa forma" cards unlocked by active trio synergies.
+// They live outside UPGRADE_LIST (so the base draft pool and its RNG stream stay
+// identical) and are appended to UPGRADES + drafts only when eligible.
+// ---------------------------------------------------------------------------
+export const EVOLUTION_LIST = Object.freeze([
+  {
+    id: 'evoSolarDynasty',
+    name: 'Słoneczna Dynastia',
+    icon: 'i-crown',
+    rarity: 'evolution',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['evolution', 'golden', 'crit'],
+    evolution: true,
+    requires: { synergy: 'goldenFever' },
+    desc: '+6% szans i +4 do mnożnika Złotych Kropek, +10% wszystkich punktów, a złote kropki ładują +2 Pulsu.',
+    flavor: 'Każda kropka jest teraz monetą w królestwie słońca.',
+    apply(stats) {
+      stats.goldenDotChance += 0.06;
+      stats.goldenDotValue += 4;
+      stats.scoreMult += 0.1;
+      stats.goldenDotFrenzy += 2;
+    },
+  },
+  {
+    id: 'evoHyperTune',
+    name: 'Nadświetlny Tuning',
+    icon: 'i-rocket',
+    rarity: 'evolution',
+    color: '#3ff2ff',
+    maxStacks: 1,
+    tags: ['evolution', 'speed', 'magnet'],
+    evolution: true,
+    requires: { synergy: 'warpSpeed' },
+    desc: '+8% prędkości, +0,6 kratki magnesu, a magnes ładuje +25% Pulsu Szału.',
+    flavor: 'Silnik pracuje już nie w kratkach, a w latach świetlnych.',
+    apply(stats) {
+      stats.speedMult += 0.08;
+      stats.magnetRadius += 0.6;
+      stats.magnetFrenzyMult += 0.25;
+    },
+  },
+  {
+    id: 'evoPrismOverdrive',
+    name: 'Pryzmatyczne Przeciążenie',
+    icon: 'i-gem',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal'],
+    evolution: true,
+    requires: { synergy: 'crystalGod' },
+    desc: '+30% wartości kryształów, +15% szans na podwójny efekt i +2 s czasu wszystkich efektów.',
+    flavor: 'Światło wchodzi jednym kolorem, a wychodzi wszystkimi naraz.',
+    apply(stats) {
+      stats.fruitValueMult += 0.3;
+      stats.crystalDoubleChance += 0.15;
+      stats.crystalDurationBonus += 2;
+    },
+  },
+  {
+    id: 'evoTitanHeart',
+    name: 'Serce Tytana',
+    icon: 'i-heart',
+    rarity: 'evolution',
+    color: '#8dffdc',
+    maxStacks: 1,
+    tags: ['evolution', 'defense'],
+    evolution: true,
+    requires: { synergy: 'eternalBarrier' },
+    desc: '+1 tarcza na start fali, regeneracja tarczy o 2 s szybsza i +0,5 s nietykalności.',
+    flavor: 'Bijące raz na epokę, ale za to bardzo mocno.',
+    apply(stats) {
+      stats.startShieldBonus += 1;
+      if (stats.shieldRegen > 0) stats.shieldRegen = Math.max(2, stats.shieldRegen - 2);
+      stats.invulnBonus += 0.5;
+    },
+  },
+  {
+    id: 'evoInfinityChain',
+    name: 'Nieskończony Łańcuch',
+    icon: 'i-chain',
+    rarity: 'evolution',
+    color: '#ffe14a',
+    maxStacks: 1,
+    tags: ['evolution', 'combo', 'ghost'],
+    evolution: true,
+    requires: { synergy: 'endlessAvalanche' },
+    desc: 'Mnożnik łańcucha +0,4, duchy +25% punktów, a łańcuch ma +15% szans przetrwać koniec Mocy.',
+    flavor: 'Lawina, która zapomniała, jak się kończy.',
+    apply(stats) {
+      stats.comboStep += 0.4;
+      stats.ghostValueMult += 0.25;
+      stats.comboKeep += 0.15;
+    },
+  },
+  {
+    id: 'evoOverdriveCore',
+    name: 'Rdzeń Przeciążenia',
+    icon: 'i-overclock',
+    rarity: 'evolution',
+    color: '#ff7a3d',
+    maxStacks: 1,
+    tags: ['evolution', 'frenzy'],
+    evolution: true,
+    requires: { synergy: 'endlessFrenzy' },
+    desc: 'Szał trwa +20% dłużej, ładuje się +20% szybciej i daje +0,8 s nietykalności.',
+    flavor: 'Zbiornik stopił się dawno temu. Teraz to już tylko światło.',
+    apply(stats) {
+      stats.frenzyDurationMult += 0.2;
+      stats.frenzyRateMult += 0.2;
+      stats.frenzyInvuln += 0.8;
+    },
+  },
 ]);
 
 export const UPGRADES = Object.freeze(
-  Object.fromEntries([...UPGRADE_LIST, ...OVERDRIVE_LIST].map((upgrade) => [upgrade.id, upgrade])),
+  Object.fromEntries(
+    [...UPGRADE_LIST, ...EVOLUTION_LIST, ...OVERDRIVE_LIST].map((upgrade) => [upgrade.id, upgrade]),
+  ),
 );
 
 // ---------------------------------------------------------------------------
@@ -596,14 +800,48 @@ export function getMaxLives(upgradeCounts) {
   return Math.min(HARD_MAX_LIVES, MAX_LIVES + Math.floor(computeStats(upgradeCounts).maxLivesBonus || 0));
 }
 
-export function computeStats(upgradeCounts = {}) {
+/** Evolution cards whose synergy / maxed-card requirements are currently met. */
+export function isEvolutionEligible(upgrade, owned = {}) {
+  if (!upgrade || !upgrade.evolution) return false;
+  if ((owned[upgrade.id] || 0) >= upgrade.maxStacks) return false;
+  const req = upgrade.requires || {};
+  if (req.synergy) {
+    const synergy = SYNERGY_BY_ID[req.synergy];
+    if (!synergy) return false;
+    return synergy.requires.every((id) => (owned[id] || 0) > 0);
+  }
+  if (Array.isArray(req.maxed)) {
+    return req.maxed.every((id) => {
+      const card = UPGRADES[id];
+      return !!card && (owned[id] || 0) >= card.maxStacks;
+    });
+  }
+  return false;
+}
+
+export function eligibleEvolutions(owned = {}) {
+  return EVOLUTION_LIST.filter((upgrade) => isEvolutionEligible(upgrade, owned));
+}
+
+export function computeStats(upgradeCounts = {}, extraAppliers = []) {
   const stats = { ...BASE_STATS };
-  for (const upgrade of [...UPGRADE_LIST, ...OVERDRIVE_LIST]) {
+  for (const upgrade of [...UPGRADE_LIST, ...EVOLUTION_LIST, ...OVERDRIVE_LIST]) {
     const count = Math.max(0, Math.floor(upgradeCounts[upgrade.id] || 0));
     for (let i = 0; i < count; i++) upgrade.apply(stats);
   }
   for (const synergy of SYNERGIES) {
     if (synergy.requires.every((id) => (upgradeCounts[id] || 0) > 0)) synergy.apply(stats);
+  }
+  // Extra stat appliers (starter capsule, curses, ascension modifiers). Applied
+  // after synergies so they can never be overwritten by card effects.
+  const appliers =
+    typeof extraAppliers === 'function'
+      ? [extraAppliers]
+      : Array.isArray(extraAppliers)
+        ? extraAppliers
+        : [];
+  for (const apply of appliers) {
+    if (typeof apply === 'function') apply(stats);
   }
   return stats;
 }
@@ -619,10 +857,17 @@ export function computeStats(upgradeCounts = {}) {
  * @param {() => number} rng
  * @param {number} count
  */
-export function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, count = 3) {
+export function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, count = 3, options = {}) {
   const stats = computeStats(owned);
   const desired = Math.max(1, count + Math.floor(stats.offerCountBonus || 0));
   const maxLives = Math.min(HARD_MAX_LIVES, MAX_LIVES + Math.floor(stats.maxLivesBonus || 0));
+
+  // Eligible evolutions take reserved draft slots (at least one regular card
+  // always stays on offer). Without eligible evolutions this block is a no-op
+  // and the RNG stream is identical to v1.0.
+  const evolutions = options.includeEvolutions === false ? [] : eligibleEvolutions(owned);
+  const reservedEvolutions = Math.min(evolutions.length, Math.max(0, desired - 1));
+  const regularSlots = desired - reservedEvolutions;
 
   const eligible = UPGRADE_LIST.filter((upgrade) => {
     const stacks = owned[upgrade.id] || 0;
@@ -641,7 +886,7 @@ export function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, coun
 
   const picks = [];
   const pool = [...eligible];
-  while (picks.length < desired && pool.length > 0) {
+  while (picks.length < regularSlots && pool.length > 0) {
     let total = 0;
     const weights = pool.map((upgrade) => {
       let w = RARITIES[upgrade.rarity]?.weight || 1;
@@ -660,6 +905,12 @@ export function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, coun
     }
     picks.push(pool[chosenIndex]);
     pool.splice(chosenIndex, 1);
+  }
+
+  // Evolution cards fill reserved slots before overdrive padding.
+  for (const evolution of evolutions) {
+    if (picks.length >= desired) break;
+    picks.push(evolution);
   }
 
   // Endless fallback: pad the draft with overdrive cards when the regular pool

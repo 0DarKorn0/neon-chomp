@@ -87,6 +87,28 @@ export const BIOMES = Object.freeze([
     uiGlow: 'rgba(182, 155, 255, 0.35)',
     fruit: ['#cfb8ff', '#62c8ff'],
   },
+  {
+    id: 'cathedral',
+    name: 'PRISM CATHEDRAL',
+    tagline: 'Kryształowa Katedra — światło rozbite na tysiąc barw',
+    accent: '#ffd76a',
+    accent2: '#ff6bb5',
+    accentRgb: '255,215,106',
+    accent2Rgb: '255,107,181',
+    wallFillTop: '#1b2350',
+    wallFillBottom: '#0b0a2a',
+    wallCore: '#fff4d6',
+    pellet: '#fff0c2',
+    power: '#ff8ad4',
+    bg: ['#111a44', '#241342', '#05040f'],
+    orb1: 'rgba(255, 215, 106, 0.24)',
+    orb2: 'rgba(255, 107, 181, 0.2)',
+    orb3: 'rgba(108, 170, 255, 0.18)',
+    grid: 'rgba(255, 215, 130, 0.07)',
+    uiGlow: 'rgba(255, 215, 106, 0.35)',
+    fruit: ['#ffe07a', '#ff6bb5'],
+    hazards: true,
+  },
 ]);
 
 export function getBiome(level) {

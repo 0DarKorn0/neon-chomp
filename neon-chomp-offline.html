@@ -7058,6 +7058,140 @@ const ELROY_BOOST_2 = 1.15;
 // Ghost roster
 // ---------------------------------------------------------------------------
 const GHOST_DEFS = Object.freeze({
+  // --- late-wave archetypes (v1.1) ------------------------------------------
+  mimik: {
+    id: 'mimik',
+    name: 'Mimik',
+    title: 'Pułapka',
+    color: '#c8ff4f',
+    color2: '#4f7a12',
+    glow: '#b6ff2e',
+    scatter: { x: 26, y: 1 },
+    home: { x: 12.5, y: 14 },
+    ai: 'mimik',
+    blurb: 'Udaje kropkę i czeka w zasadzce. Ruszysz obok — wyskakuje z ukrycia.',
+  },
+  splitter: {
+    id: 'splitter',
+    name: 'Splitter',
+    title: 'Rozszczep',
+    color: '#3fe0c0',
+    color2: '#0b6b7a',
+    glow: '#2ef2d0',
+    scatter: { x: 1, y: 1 },
+    home: { x: 14.5, y: 14 },
+    ai: 'splitter',
+    blurb: 'Po zjedzeniu w Mocy pęka na dwa mniejsze duchy. Łańcuch trwa dalej!',
+  },
+  blinker: {
+    id: 'blinker',
+    name: 'Blinker',
+    title: 'Mrug',
+    color: '#b58cff',
+    color2: '#3d2b9e',
+    glow: '#9d6bff',
+    scatter: { x: 26, y: 31 },
+    home: { x: 12.5, y: 14 },
+    ai: 'blinker',
+    blurb: 'Miga i przeskakuje o kilka kratek prosto w Twoją stronę.',
+  },
+  guardian: {
+    id: 'guardian',
+    name: 'Guardian',
+    title: 'Strażnik',
+    color: '#5fa8ff',
+    color2: '#173f8a',
+    glow: '#4a9dff',
+    scatter: { x: 1, y: 31 },
+    home: { x: 14.5, y: 14 },
+    ai: 'guardian',
+    blurb: 'Na chwilę zamyka korytarz ścianą energii. Poczekaj, aż zniknie.',
+  },
+  // --- boss variants (rotate with the world cycle) --------------------------
+  harbinger: {
+    id: 'harbinger',
+    name: 'Harbinger',
+    title: 'Zwiastun Pętli',
+    color: '#7cf5ff',
+    color2: '#1c5fa8',
+    glow: '#3fd8ff',
+    scatter: { x: 26, y: -2 },
+    home: { x: 13, y: 14 },
+    startsOutside: false,
+    boss: true,
+    armor: 3,
+    ai: 'boss',
+    bossStyle: 'teleport',
+    blurb: 'Boss drugiego cyklu. Zamiast gonić, teleportuje się tuż przed Tobą.',
+  },
+  ashlord: {
+    id: 'ashlord',
+    name: 'Ashlord',
+    title: 'Władca Popiołu',
+    color: '#ff7a45',
+    color2: '#7a1e12',
+    glow: '#ff5a1f',
+    scatter: { x: 1, y: -2 },
+    home: { x: 13, y: 14 },
+    startsOutside: false,
+    boss: true,
+    armor: 4,
+    ai: 'boss',
+    bossStyle: 'charge',
+    blurb: 'Boss trzeciego cyklu. Ładuje szarżę przez pół planszy i zostawia popiół.',
+  },
+  architect: {
+    id: 'architect',
+    name: 'Architekt',
+    title: 'Architekt Pustki',
+    color: '#c39bff',
+    color2: '#3a1d8a',
+    glow: '#a06bff',
+    scatter: { x: 26, y: -2 },
+    home: { x: 13, y: 14 },
+    startsOutside: false,
+    boss: true,
+    armor: 4,
+    ai: 'boss',
+    bossStyle: 'summon',
+    blurb: 'Boss czwartego cyklu. Przywołuje sługi i przestawia korytarze mocy.',
+  },
+  gatekeeper: {
+    id: 'gatekeeper',
+    name: 'Strażnik Wrót',
+    title: 'Mini-boss',
+    color: '#8dffdc',
+    color2: '#0e7a6a',
+    glow: '#4dffc8',
+    scatter: { x: 1, y: 31 },
+    home: { x: 13, y: 14 },
+    startsOutside: false,
+    boss: true,
+    miniboss: true,
+    armor: 1,
+    ai: 'boss',
+    bossStyle: 'gate',
+    blurb: 'Mini-boss późnych fal. Zamyka przejścia i pilnuje środka planszy.',
+  },
+  twins: {
+    id: 'twins',
+    name: 'Bliźniaki',
+    title: 'Mini-boss',
+    color: '#ff6fb5',
+    color2: '#7a1d5a',
+    glow: '#ff4fa8',
+    scatter: { x: 26, y: 31 },
+    home: { x: 13.5, y: 14 },
+    startsOutside: false,
+    boss: true,
+    miniboss: true,
+    pair: true,
+    armor: 1,
+    ai: 'boss',
+    bossStyle: 'twins',
+    blurb: 'Mini-boss późnych fal. Para zsynchronizowanych duchów — rozdziel je albo uciekaj.',
+  },
+  // --- classic roster -------------------------------------------------------
   blinky: {
     id: 'blinky',
     name: 'Blinky',
@@ -7172,11 +7306,27 @@ const GHOST_DEFS = Object.freeze({
     ai: 'boss',
     blurb: 'Boss końca pętli. Tylko w Szałie lub Mocy zdejmiesz jego punkty życia.',
   },
+  // Summoned by the Architect boss — never part of the wave roster.
+  minion: {
+    id: 'minion',
+    name: 'Sługa',
+    title: 'Przywołaniec',
+    color: '#c39bff',
+    color2: '#5a2ea6',
+    glow: '#a06bff',
+    scatter: { x: 1, y: 1 },
+    home: { x: 13.5, y: 14 },
+    startsOutside: true,
+    ai: 'chaser',
+    speed: 0.9,
+    blurb: 'Przywołany przez Architekta Pustki. Znika po kilku sekundach.',
+  },
 });
 
 // Classic four (kept for backwards compatibility with the base board tests).
 const GHOST_ORDER = ['blinky', 'pinky', 'inky', 'clyde'];
-// Full roster in introduction order.
+// Full roster in introduction order (includes v1.1 archetypes, boss variants
+// and mini-bosses).
 const GHOST_ROSTER = [
   'blinky',
   'pinky',
@@ -7187,20 +7337,72 @@ const GHOST_ROSTER = [
   'dasher',
   'wraith',
   'overlord',
+  'mimik',
+  'splitter',
+  'blinker',
+  'guardian',
+  'harbinger',
+  'ashlord',
+  'architect',
+  'gatekeeper',
+  'twins',
 ];
 
 function isBossLevel(level) {
   return Math.max(1, Math.floor(level)) % 4 === 0;
 }
 
+/** Mini-bosses appear on late odd waves (9, 11, 13, ...). */
+function isMiniBossLevel(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  return lv >= 9 && lv % 2 === 1;
+}
+
+const BOSS_VARIANTS = Object.freeze(['overlord', 'harbinger', 'ashlord', 'architect']);
+
+/** Boss variant for a boss wave: the variant rotates with the 5-world cycle. */
+function getBossVariant(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  const cycle = Math.floor((lv - 1) / 5) + 1;
+  const id = BOSS_VARIANTS[(cycle - 1) % BOSS_VARIANTS.length];
+  return GHOST_DEFS[id];
+}
+
+/** Mini-boss variant for late odd waves (gatekeeper / twins alternate). */
+function getMiniBossVariant(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  const k = Math.floor((lv - 9) / 2);
+  return GHOST_DEFS[k % 2 === 0 ? 'gatekeeper' : 'twins'];
+}
+
+/** Boss info for HUD / announcements (null on non-boss waves). */
+function getBossInfo(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  if (isBossLevel(lv)) {
+    const def = getBossVariant(lv);
+    return { ...def, kind: 'boss' };
+  }
+  if (isMiniBossLevel(lv)) {
+    const def = getMiniBossVariant(lv);
+    return { ...def, kind: 'miniboss' };
+  }
+  return null;
+}
+
 /** Ghosts active on a given wave. New archetypes join as loops progress. */
 function getGhostRoster(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
   const roster = [...GHOST_ORDER];
-  if (level >= 2) roster.push('shade');
-  if (level >= 3) roster.push('warden');
-  if (level >= 5) roster.push('dasher');
-  if (level >= 7) roster.push('wraith');
-  if (isBossLevel(level)) roster.push('overlord');
+  if (lv >= 2) roster.push('shade');
+  if (lv >= 3) roster.push('warden');
+  if (lv >= 5) roster.push('dasher');
+  if (lv >= 7) roster.push('wraith');
+  if (lv >= 9) roster.push('mimik');
+  if (lv >= 11) roster.push('splitter');
+  if (lv >= 13) roster.push('blinker');
+  if (lv >= 15) roster.push('guardian');
+  if (isBossLevel(lv)) roster.push(getBossVariant(lv).id);
+  else if (isMiniBossLevel(lv)) roster.push(getMiniBossVariant(lv).id);
   return roster;
 }
 
@@ -7272,6 +7474,10 @@ function buildModeSchedule(level) {
   __e.GHOST_ORDER = GHOST_ORDER;
   __e.GHOST_ROSTER = GHOST_ROSTER;
   __e.isBossLevel = isBossLevel;
+  __e.isMiniBossLevel = isMiniBossLevel;
+  __e.getBossVariant = getBossVariant;
+  __e.getMiniBossVariant = getMiniBossVariant;
+  __e.getBossInfo = getBossInfo;
   __e.getGhostRoster = getGhostRoster;
   __e.buildModeSchedule = buildModeSchedule;
 };
@@ -9229,7 +9435,7 @@ const UTILITY_AUGMENTS = [
 };
 
 __mods["src/upgrades.js"] = function (__m, __e, __require) {
-  const { MAX_LIVES, HARD_MAX_LIVES } = __require("src/constants.js");
+  const { MAX_LIVES, HARD_MAX_LIVES, SHIELD_HARD_CAP } = __require("src/constants.js");
   const { LEGACY_AUGMENTS } = __require("src/augments/legacy.js");
   const { DOT_AUGMENTS } = __require("src/augments/dots.js");
   const { FRENZY_AUGMENTS } = __require("src/augments/frenzy.js");
@@ -9253,7 +9459,8 @@ const RARITIES = Object.freeze({
   rare: { label: 'RZADKI', color: '#c79bff', weight: 5.5, order: 1 },
   epic: { label: 'EPICKI', color: '#ffd45c', weight: 2.2, order: 2 },
   legendary: { label: 'LEGENDARNY', color: '#ff7a3d', weight: 0.8, order: 3 },
-  overdrive: { label: 'PRZECIĄŻENIE', color: '#9ff7ff', weight: 0, order: 4 },
+  evolution: { label: 'EWOLUCJA', color: '#8dffdc', weight: 0, order: 4 },
+  overdrive: { label: 'PRZECIĄŻENIE', color: '#9ff7ff', weight: 0, order: 5 },
 });
 
 const BASE_STATS = Object.freeze({
@@ -9347,6 +9554,24 @@ const BASE_STATS = Object.freeze({
   magnetFrenzyMult: 1,
   bossLife: 0,
   bossFrenzyBonus: 0,
+  // --- v1.1: abilities, tokens, curses & ascension --------------------------
+  abilityPower: 1,
+  abilityRateMult: 1,
+  abilityStartChargeBonus: 0,
+  dashDurationBonus: 0,
+  dashSpeedBonus: 0,
+  bombRadiusBonus: 0,
+  bombArmorBonus: 0,
+  freezeDurationBonus: 0,
+  goldenDotFrenzy: 0,
+  tokensMult: 1,
+  startTokens: 0,
+  shopDiscount: 0,
+  mutatorResist: 0,
+  ghostSpeed: 0,
+  startLivesBonus: 0,
+  noStartShield: false,
+  bossArmorBonus: 0,
 });
 
 const UPGRADE_LIST = Object.freeze([
@@ -9427,10 +9652,195 @@ const OVERDRIVE_LIST = Object.freeze([
       }
     },
   },
+  {
+    id: 'odShield',
+    name: 'Przeciążenie: Tarcza',
+    icon: 'i-shield',
+    rarity: 'overdrive',
+    color: '#8dffdc',
+    maxStacks: 999,
+    tags: ['overdrive', 'defense'],
+    overdrive: true,
+    desc: 'Natychmiast +1 tarcza (maks. 5). Przy pełnym pasku: +400 pkt. Dostępna bez końca.',
+    flavor: 'Jeszcze jedna warstwa między Tobą a zębami.',
+    apply() {},
+    onPick(game) {
+      if (game.shield < SHIELD_HARD_CAP) {
+        game.addShield(1, 'overdrive');
+      } else {
+        game.addScore(400, { raw: true });
+      }
+    },
+  },
+  {
+    id: 'odCrystal',
+    name: 'Przeciążenie: Kryształ',
+    icon: 'i-gem',
+    rarity: 'overdrive',
+    color: '#ff7be8',
+    maxStacks: 999,
+    tags: ['overdrive', 'crystal'],
+    overdrive: true,
+    desc: 'Kryształy dają +10% punktów i zostają na planszy +0,5 s. Dostępna bez końca.',
+    flavor: 'Kolejny fasetowany błysk w ciemności.',
+    apply(stats) {
+      stats.fruitValueMult += 0.1;
+      stats.fruitDurationBonus += 0.5;
+    },
+  },
+  {
+    id: 'odMagnet',
+    name: 'Przeciążenie: Magnes',
+    icon: 'i-magnet',
+    rarity: 'overdrive',
+    color: '#c79bff',
+    maxStacks: 999,
+    tags: ['overdrive', 'magnet'],
+    overdrive: true,
+    desc: '+0,25 kratki zasięgu magnesu. Dostępna bez końca.',
+    flavor: 'Wszystko w promieniu kilku kratek chce być Twoje.',
+    apply(stats) {
+      stats.magnetRadius += 0.25;
+    },
+  },
+  {
+    id: 'odBoss',
+    name: 'Przeciążenie: Pogromca',
+    icon: 'i-sword',
+    rarity: 'overdrive',
+    color: '#ff8a3d',
+    maxStacks: 999,
+    tags: ['overdrive', 'boss'],
+    overdrive: true,
+    desc: '+0,2 obrażeń pancerza za ukąszenie (co 3 stosy +1 pancerz na kęs). Dostępna bez końca.',
+    flavor: 'Każda korona kiedyś pęka.',
+    apply(stats) {
+      stats.bossDamage += 0.2;
+    },
+  },
+]);
+
+// ---------------------------------------------------------------------------
+// Evolutions — legendary "nowa forma" cards unlocked by active trio synergies.
+// They live outside UPGRADE_LIST (so the base draft pool and its RNG stream stay
+// identical) and are appended to UPGRADES + drafts only when eligible.
+// ---------------------------------------------------------------------------
+const EVOLUTION_LIST = Object.freeze([
+  {
+    id: 'evoSolarDynasty',
+    name: 'Słoneczna Dynastia',
+    icon: 'i-crown',
+    rarity: 'evolution',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['evolution', 'golden', 'crit'],
+    evolution: true,
+    requires: { synergy: 'goldenFever' },
+    desc: '+6% szans i +4 do mnożnika Złotych Kropek, +10% wszystkich punktów, a złote kropki ładują +2 Pulsu.',
+    flavor: 'Każda kropka jest teraz monetą w królestwie słońca.',
+    apply(stats) {
+      stats.goldenDotChance += 0.06;
+      stats.goldenDotValue += 4;
+      stats.scoreMult += 0.1;
+      stats.goldenDotFrenzy += 2;
+    },
+  },
+  {
+    id: 'evoHyperTune',
+    name: 'Nadświetlny Tuning',
+    icon: 'i-rocket',
+    rarity: 'evolution',
+    color: '#3ff2ff',
+    maxStacks: 1,
+    tags: ['evolution', 'speed', 'magnet'],
+    evolution: true,
+    requires: { synergy: 'warpSpeed' },
+    desc: '+8% prędkości, +0,6 kratki magnesu, a magnes ładuje +25% Pulsu Szału.',
+    flavor: 'Silnik pracuje już nie w kratkach, a w latach świetlnych.',
+    apply(stats) {
+      stats.speedMult += 0.08;
+      stats.magnetRadius += 0.6;
+      stats.magnetFrenzyMult += 0.25;
+    },
+  },
+  {
+    id: 'evoPrismOverdrive',
+    name: 'Pryzmatyczne Przeciążenie',
+    icon: 'i-gem',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal'],
+    evolution: true,
+    requires: { synergy: 'crystalGod' },
+    desc: '+30% wartości kryształów, +15% szans na podwójny efekt i +2 s czasu wszystkich efektów.',
+    flavor: 'Światło wchodzi jednym kolorem, a wychodzi wszystkimi naraz.',
+    apply(stats) {
+      stats.fruitValueMult += 0.3;
+      stats.crystalDoubleChance += 0.15;
+      stats.crystalDurationBonus += 2;
+    },
+  },
+  {
+    id: 'evoTitanHeart',
+    name: 'Serce Tytana',
+    icon: 'i-heart',
+    rarity: 'evolution',
+    color: '#8dffdc',
+    maxStacks: 1,
+    tags: ['evolution', 'defense'],
+    evolution: true,
+    requires: { synergy: 'eternalBarrier' },
+    desc: '+1 tarcza na start fali, regeneracja tarczy o 2 s szybsza i +0,5 s nietykalności.',
+    flavor: 'Bijące raz na epokę, ale za to bardzo mocno.',
+    apply(stats) {
+      stats.startShieldBonus += 1;
+      if (stats.shieldRegen > 0) stats.shieldRegen = Math.max(2, stats.shieldRegen - 2);
+      stats.invulnBonus += 0.5;
+    },
+  },
+  {
+    id: 'evoInfinityChain',
+    name: 'Nieskończony Łańcuch',
+    icon: 'i-chain',
+    rarity: 'evolution',
+    color: '#ffe14a',
+    maxStacks: 1,
+    tags: ['evolution', 'combo', 'ghost'],
+    evolution: true,
+    requires: { synergy: 'endlessAvalanche' },
+    desc: 'Mnożnik łańcucha +0,4, duchy +25% punktów, a łańcuch ma +15% szans przetrwać koniec Mocy.',
+    flavor: 'Lawina, która zapomniała, jak się kończy.',
+    apply(stats) {
+      stats.comboStep += 0.4;
+      stats.ghostValueMult += 0.25;
+      stats.comboKeep += 0.15;
+    },
+  },
+  {
+    id: 'evoOverdriveCore',
+    name: 'Rdzeń Przeciążenia',
+    icon: 'i-overclock',
+    rarity: 'evolution',
+    color: '#ff7a3d',
+    maxStacks: 1,
+    tags: ['evolution', 'frenzy'],
+    evolution: true,
+    requires: { synergy: 'endlessFrenzy' },
+    desc: 'Szał trwa +20% dłużej, ładuje się +20% szybciej i daje +0,8 s nietykalności.',
+    flavor: 'Zbiornik stopił się dawno temu. Teraz to już tylko światło.',
+    apply(stats) {
+      stats.frenzyDurationMult += 0.2;
+      stats.frenzyRateMult += 0.2;
+      stats.frenzyInvuln += 0.8;
+    },
+  },
 ]);
 
 const UPGRADES = Object.freeze(
-  Object.fromEntries([...UPGRADE_LIST, ...OVERDRIVE_LIST].map((upgrade) => [upgrade.id, upgrade])),
+  Object.fromEntries(
+    [...UPGRADE_LIST, ...EVOLUTION_LIST, ...OVERDRIVE_LIST].map((upgrade) => [upgrade.id, upgrade]),
+  ),
 );
 
 // ---------------------------------------------------------------------------
@@ -9835,14 +10245,48 @@ function getMaxLives(upgradeCounts) {
   return Math.min(HARD_MAX_LIVES, MAX_LIVES + Math.floor(computeStats(upgradeCounts).maxLivesBonus || 0));
 }
 
-function computeStats(upgradeCounts = {}) {
+/** Evolution cards whose synergy / maxed-card requirements are currently met. */
+function isEvolutionEligible(upgrade, owned = {}) {
+  if (!upgrade || !upgrade.evolution) return false;
+  if ((owned[upgrade.id] || 0) >= upgrade.maxStacks) return false;
+  const req = upgrade.requires || {};
+  if (req.synergy) {
+    const synergy = SYNERGY_BY_ID[req.synergy];
+    if (!synergy) return false;
+    return synergy.requires.every((id) => (owned[id] || 0) > 0);
+  }
+  if (Array.isArray(req.maxed)) {
+    return req.maxed.every((id) => {
+      const card = UPGRADES[id];
+      return !!card && (owned[id] || 0) >= card.maxStacks;
+    });
+  }
+  return false;
+}
+
+function eligibleEvolutions(owned = {}) {
+  return EVOLUTION_LIST.filter((upgrade) => isEvolutionEligible(upgrade, owned));
+}
+
+function computeStats(upgradeCounts = {}, extraAppliers = []) {
   const stats = { ...BASE_STATS };
-  for (const upgrade of [...UPGRADE_LIST, ...OVERDRIVE_LIST]) {
+  for (const upgrade of [...UPGRADE_LIST, ...EVOLUTION_LIST, ...OVERDRIVE_LIST]) {
     const count = Math.max(0, Math.floor(upgradeCounts[upgrade.id] || 0));
     for (let i = 0; i < count; i++) upgrade.apply(stats);
   }
   for (const synergy of SYNERGIES) {
     if (synergy.requires.every((id) => (upgradeCounts[id] || 0) > 0)) synergy.apply(stats);
+  }
+  // Extra stat appliers (starter capsule, curses, ascension modifiers). Applied
+  // after synergies so they can never be overwritten by card effects.
+  const appliers =
+    typeof extraAppliers === 'function'
+      ? [extraAppliers]
+      : Array.isArray(extraAppliers)
+        ? extraAppliers
+        : [];
+  for (const apply of appliers) {
+    if (typeof apply === 'function') apply(stats);
   }
   return stats;
 }
@@ -9858,10 +10302,17 @@ function computeStats(upgradeCounts = {}) {
  * @param {() => number} rng
  * @param {number} count
  */
-function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, count = 3) {
+function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, count = 3, options = {}) {
   const stats = computeStats(owned);
   const desired = Math.max(1, count + Math.floor(stats.offerCountBonus || 0));
   const maxLives = Math.min(HARD_MAX_LIVES, MAX_LIVES + Math.floor(stats.maxLivesBonus || 0));
+
+  // Eligible evolutions take reserved draft slots (at least one regular card
+  // always stays on offer). Without eligible evolutions this block is a no-op
+  // and the RNG stream is identical to v1.0.
+  const evolutions = options.includeEvolutions === false ? [] : eligibleEvolutions(owned);
+  const reservedEvolutions = Math.min(evolutions.length, Math.max(0, desired - 1));
+  const regularSlots = desired - reservedEvolutions;
 
   const eligible = UPGRADE_LIST.filter((upgrade) => {
     const stacks = owned[upgrade.id] || 0;
@@ -9880,7 +10331,7 @@ function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, count = 3) 
 
   const picks = [];
   const pool = [...eligible];
-  while (picks.length < desired && pool.length > 0) {
+  while (picks.length < regularSlots && pool.length > 0) {
     let total = 0;
     const weights = pool.map((upgrade) => {
       let w = RARITIES[upgrade.rarity]?.weight || 1;
@@ -9899,6 +10350,12 @@ function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, count = 3) 
     }
     picks.push(pool[chosenIndex]);
     pool.splice(chosenIndex, 1);
+  }
+
+  // Evolution cards fill reserved slots before overdrive padding.
+  for (const evolution of evolutions) {
+    if (picks.length >= desired) break;
+    picks.push(evolution);
   }
 
   // Endless fallback: pad the draft with overdrive cards when the regular pool
@@ -9930,6 +10387,7 @@ function upgradeDescription(upgrade, stacks = 0) {
   __e.BASE_STATS = BASE_STATS;
   __e.UPGRADE_LIST = UPGRADE_LIST;
   __e.OVERDRIVE_LIST = OVERDRIVE_LIST;
+  __e.EVOLUTION_LIST = EVOLUTION_LIST;
   __e.UPGRADES = UPGRADES;
   __e.SYNERGIES = SYNERGIES;
   __e.SYNERGY_BY_ID = SYNERGY_BY_ID;
@@ -9937,6 +10395,8 @@ function upgradeDescription(upgrade, stacks = 0) {
   __e.synergiesFor = synergiesFor;
   __e.synergyHints = synergyHints;
   __e.getMaxLives = getMaxLives;
+  __e.isEvolutionEligible = isEvolutionEligible;
+  __e.eligibleEvolutions = eligibleEvolutions;
   __e.computeStats = computeStats;
   __e.rollUpgradeOffers = rollUpgradeOffers;
   __e.upgradeDescription = upgradeDescription;
@@ -10031,6 +10491,28 @@ const BIOMES = Object.freeze([
     grid: 'rgba(180, 160, 255, 0.075)',
     uiGlow: 'rgba(182, 155, 255, 0.35)',
     fruit: ['#cfb8ff', '#62c8ff'],
+  },
+  {
+    id: 'cathedral',
+    name: 'PRISM CATHEDRAL',
+    tagline: 'Kryształowa Katedra — światło rozbite na tysiąc barw',
+    accent: '#ffd76a',
+    accent2: '#ff6bb5',
+    accentRgb: '255,215,106',
+    accent2Rgb: '255,107,181',
+    wallFillTop: '#1b2350',
+    wallFillBottom: '#0b0a2a',
+    wallCore: '#fff4d6',
+    pellet: '#fff0c2',
+    power: '#ff8ad4',
+    bg: ['#111a44', '#241342', '#05040f'],
+    orb1: 'rgba(255, 215, 106, 0.24)',
+    orb2: 'rgba(255, 107, 181, 0.2)',
+    orb3: 'rgba(108, 170, 255, 0.18)',
+    grid: 'rgba(255, 215, 130, 0.07)',
+    uiGlow: 'rgba(255, 215, 106, 0.35)',
+    fruit: ['#ffe07a', '#ff6bb5'],
+    hazards: true,
   },
 ]);
 
@@ -10142,6 +10624,11 @@ __mods["src/mutators.js"] = function (__m, __e, __require) {
 // Wave mutators ("Zakłócenia") — one deterministic twist per wave starting from
 // wave 2. Every mutator pairs a boon with a price so each wave asks for a small
 // adaptation instead of a flat difficulty bump.
+//
+// v1.1 doubles the catalogue from 8 to 16. The first eight keep their order so
+// waves 2-9 behave exactly like v1.0. New twists never invert player controls:
+// "Lustrzany Labirynt" only mirrors the visual board, and everything else is a
+// fair board/rule modifier.
 
 const MUTATORS = Object.freeze([
   {
@@ -10208,6 +10695,74 @@ const MUTATORS = Object.freeze([
     desc: 'W tunelach jesteś szybszy o 20%, ale kropki ładują Puls o 15% słabiej.',
     mods: { tunnelSpeed: 0.2, dotFrenzy: -0.15 },
   },
+  // --- v1.1 twists (waves 10-17, then the 16-wave rotation repeats) ---------
+  {
+    id: 'mirror',
+    name: 'Lustrzany Labirynt',
+    icon: 'i-loop',
+    color: '#7fe9ff',
+    special: true,
+    desc: 'Plansza odbija się w lustrze (sterowanie bez zmian!), a duchy są o 4% wolniejsze.',
+    mods: { mirrorBoard: 1, ghostSpeed: -0.04 },
+  },
+  {
+    id: 'fog',
+    name: 'Gęsta Mgła',
+    icon: 'i-eye',
+    color: '#a8b4d8',
+    special: true,
+    desc: 'Widzisz tylko okolicę Pac-Mana, ale kropki dają +20% punktów.',
+    mods: { fogRadius: 5.2, dotScore: 0.2 },
+  },
+  {
+    id: 'slippery',
+    name: 'Śliskie Korytarze',
+    icon: 'i-snow',
+    color: '#9ff7ff',
+    special: true,
+    desc: 'Na skręcie ślizgasz się o jeszcze jedną kratkę, ale duchy są o 5% wolniejsze.',
+    mods: { iceSlide: 1, ghostSpeed: -0.05 },
+  },
+  {
+    id: 'rushHour',
+    name: 'Godziny Szczytu',
+    icon: 'i-bolt',
+    color: '#ffb347',
+    desc: 'Zdolności ładują się +35% szybciej, ale duchy są o 6% szybsze.',
+    mods: { abilityRate: 0.35, ghostSpeed: 0.06 },
+  },
+  {
+    id: 'thinAir',
+    name: 'Rozrzedzone Powietrze',
+    icon: 'i-clock',
+    color: '#d0c4ff',
+    desc: 'Moc z kulek energii trwa o 0,8 s krócej, ale żetony z kontraktów i bossów +25%.',
+    mods: { powerBonus: -0.8, tokenGain: 0.25 },
+  },
+  {
+    id: 'brittleLuck',
+    name: 'Kruchy Luz',
+    icon: 'i-sword',
+    color: '#ff8a3d',
+    desc: 'Twoje ukąszenia zdejmują bossom +1 pancerza, ale duchy są o 5% szybsze.',
+    mods: { bossDamageBonus: 1, ghostSpeed: 0.05 },
+  },
+  {
+    id: 'bloodMoon',
+    name: 'Krwawy Księżyc',
+    icon: 'i-crit',
+    color: '#ff4f6d',
+    desc: 'Duchy dają +30% punktów, ale są o 5% szybsze.',
+    mods: { ghostValue: 0.3, ghostSpeed: 0.05 },
+  },
+  {
+    id: 'gildedHunt',
+    name: 'Złoty Pościg',
+    icon: 'i-gem',
+    color: '#ffd45c',
+    desc: 'Żetony zdobywane w fali +50%, ale duchy są o 8% szybsze.',
+    mods: { tokenGain: 0.5, ghostSpeed: 0.08 },
+  },
 ]);
 
 const MUTATOR_ROTATION = Object.freeze([
@@ -10219,6 +10774,14 @@ const MUTATOR_ROTATION = Object.freeze([
   'doubleTrouble',
   'goldenHour',
   'darkTunnel',
+  'mirror',
+  'fog',
+  'slippery',
+  'rushHour',
+  'thinAir',
+  'brittleLuck',
+  'bloodMoon',
+  'gildedHunt',
 ]);
 
 const BY_ID = Object.freeze(Object.fromEntries(MUTATORS.map((m) => [m.id, m])));
@@ -10230,17 +10793,1569 @@ function getMutator(level) {
   const id = MUTATOR_ROTATION[(lv - 2) % MUTATOR_ROTATION.length];
   return BY_ID[id] || null;
 }
+
+function getMutatorById(id) {
+  return BY_ID[id] || null;
+}
+
+function isSpecialMutator(mutator) {
+  return !!(mutator && mutator.special);
+}
   __e.MUTATORS = MUTATORS;
   __e.MUTATOR_ROTATION = MUTATOR_ROTATION;
   __e.getMutator = getMutator;
+  __e.getMutatorById = getMutatorById;
+  __e.isSpecialMutator = isSpecialMutator;
+};
+
+__mods["src/modes.js"] = function (__m, __e, __require) {
+// Game modes, deterministic seeds, daily/weekly challenges and ascension.
+// Pure module (no DOM, no timers) — safe for engine, UI and Node tests.
+
+const MODE_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
+
+const MODE_DEFS = Object.freeze({
+  roguelite: {
+    id: 'roguelite',
+    name: 'ROGUELITE',
+    short: 'ROGUELITE',
+    icon: 'i-spark',
+    desc: 'Pełny bieg: augmenty, sklep, pakt, bossy i nieskończone fale.',
+  },
+  daily: {
+    id: 'daily',
+    name: 'DZIENNY BIEG',
+    short: 'DAILY',
+    icon: 'i-clock',
+    desc: 'Ten sam seed dla wszystkich przez cały dzień (UTC). Jedna próba dziennie.',
+  },
+  classic: {
+    id: 'classic',
+    name: 'KLASYCZNY ARCADE',
+    short: 'ARCADE',
+    icon: 'i-ghost',
+    desc: 'Bez augmentów i zakłóceń: 3 życia, 4 duchy, klasyczna plansza i ranking top 10.',
+  },
+  bossrush: {
+    id: 'bossrush',
+    name: 'BOSS RUSH',
+    short: 'BOSS RUSH',
+    icon: 'i-crown',
+    desc: 'Same walki z bossami i mini-bossami. Liczy się czas i wynik.',
+  },
+});
+
+const SEED_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SEED_MAX_LENGTH = 16;
+
+/** Normalise a user-entered seed into uppercase A-Z / 0-9 (max 16 chars). */
+function normalizeSeed(value) {
+  if (value === null || value === undefined) return null;
+  const cleaned = String(value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, SEED_MAX_LENGTH);
+  return cleaned.length ? cleaned : null;
+}
+
+/** FNV-1a 32-bit string hash. */
+function hashString(text) {
+  const str = String(text ?? '');
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+/** Deterministic mulberry32 PRNG returning floats in [0, 1). */
+function mulberry32(seed) {
+  let state = (Number(seed) >>> 0) || 0x9e3779b9;
+  return function next() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Stable 32-bit integer derived from a seed code. */
+function seedToInt(seed) {
+  const normalised = normalizeSeed(seed);
+  return hashString(normalised ? `NEONCHOMP:${normalised}` : 'NEONCHOMP');
+}
+
+/** Deterministic RNG function for a seed code. */
+function makeRng(seed) {
+  return mulberry32(seedToInt(seed));
+}
+
+/** Deterministic 0..1 value from integer coordinates (no RNG stream needed). */
+function hash01(a, b = 0, c = 0) {
+  let h = hashString(`${Math.floor(a)}:${Math.floor(b)}:${Math.floor(c)}`);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
+}
+
+/** Random 6-character seed code (uses crypto when available). */
+function randomSeedCode(length = 6) {
+  const n = Math.max(4, Math.min(SEED_MAX_LENGTH, Math.floor(length)));
+  const out = [];
+  const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+    const buf = new Uint32Array(n);
+    cryptoObj.getRandomValues(buf);
+    for (let i = 0; i < n; i++) out.push(SEED_ALPHABET[buf[i] % SEED_ALPHABET.length]);
+    return out.join('');
+  }
+  for (let i = 0; i < n; i++) {
+    out.push(SEED_ALPHABET[Math.floor(Math.random() * SEED_ALPHABET.length)]);
+  }
+  return out.join('');
+}
+
+function toDate(date) {
+  if (date instanceof Date) return Number.isNaN(date.getTime()) ? new Date(0) : date;
+  const parsed = new Date(date ?? Date.now());
+  return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
+}
+
+/** UTC calendar day key, e.g. 2026-12-17. */
+function dateKeyUTC(date = new Date()) {
+  const d = toDate(date);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** ISO-8601 week key in UTC, e.g. 2026-W51. */
+function weekKeyUTC(date = new Date()) {
+  const d = toDate(date);
+  const copy = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNum = copy.getUTCDay() || 7;
+  copy.setUTCDate(copy.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(copy.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((copy - yearStart) / 86400000 + 1) / 7);
+  return `${copy.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Seed shared by every player for the given UTC day. */
+function dailySeed(date = new Date()) {
+  return `D${dateKeyUTC(date).replace(/-/g, '')}`;
+}
+
+/** Seed shared by every player for the given ISO week. */
+function weeklySeed(date = new Date()) {
+  return `W${weekKeyUTC(date).replace(/[^0-9]/g, '').slice(0, 6)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Ascension 0..10
+// ---------------------------------------------------------------------------
+const ASCENSION_MAX = 10;
+
+const ASCENSION_DEFS = Object.freeze([
+  { level: 0, name: 'Normalny', desc: 'Bez dodatkowych utrudnień.' },
+  { level: 1, name: 'Rykoszet', desc: 'Duchy +4% prędkości, Moc −0,15 s.' },
+  { level: 2, name: 'Nerwy', desc: 'Duchy +8% prędkości, Moc −0,3 s, Szał −4%.' },
+  { level: 3, name: 'Pancerna Gra', desc: 'Duchy +12%, bossy +1 pancerza.' },
+  { level: 4, name: 'Głód', desc: 'Duchy +16%, Moc −0,6 s.' },
+  { level: 5, name: 'Krótki Lont', desc: 'Duchy +20%, Szał −10%, Moc −0,75 s.' },
+  { level: 6, name: 'Szklane Życie', desc: 'Startujesz z 2 życiami, bossy +2 pancerza.' },
+  { level: 7, name: 'Tempo', desc: 'Duchy +28%, Moc −1,05 s.' },
+  { level: 8, name: 'Ciemność', desc: 'Duchy +32%, Szał −16%, bossy +2 pancerza.' },
+  { level: 9, name: 'Piekło', desc: 'Duchy +36%, bossy +3 pancerza, start z 2 życiami.' },
+  { level: 10, name: 'Ostatni Krąg', desc: 'Duchy +40%, Moc −1,5 s, Szał −20%, bossy +3 pancerza, 2 życia.' },
+]);
+
+function clampAscension(level) {
+  const n = Math.floor(Number(level) || 0);
+  return Math.max(0, Math.min(ASCENSION_MAX, n));
+}
+
+/** Numeric modifiers granted by an ascension level. */
+function getAscensionMods(level) {
+  const lv = clampAscension(level);
+  return {
+    ghostSpeed: 0.04 * lv,
+    powerBonus: -0.15 * lv,
+    frenzyDurationMult: -0.02 * lv,
+    startLives: lv >= 6 ? -1 : 0,
+    bossArmor: Math.floor(lv / 3),
+    scoreMult: 1 + 0.15 * lv,
+    tokensMult: 1 + 0.05 * lv,
+  };
+}
+
+/** Full ascension descriptor for UI. */
+function getAscension(level) {
+  const lv = clampAscension(level);
+  const base = ASCENSION_DEFS[lv] || ASCENSION_DEFS[0];
+  return { ...base, level: lv, mods: getAscensionMods(lv) };
+}
+
+/** Clamp + validate a mode id. */
+function normalizeMode(mode) {
+  return MODE_IDS.includes(mode) ? mode : 'roguelite';
+}
+
+/** Human-readable seed label for HUD/pause (never empty). */
+function displaySeed(seed) {
+  const normalised = normalizeSeed(seed);
+  return normalised ? normalised : 'LOSOWY';
+}
+  __e.MODE_IDS = MODE_IDS;
+  __e.MODE_DEFS = MODE_DEFS;
+  __e.SEED_ALPHABET = SEED_ALPHABET;
+  __e.SEED_MAX_LENGTH = SEED_MAX_LENGTH;
+  __e.normalizeSeed = normalizeSeed;
+  __e.hashString = hashString;
+  __e.mulberry32 = mulberry32;
+  __e.seedToInt = seedToInt;
+  __e.makeRng = makeRng;
+  __e.hash01 = hash01;
+  __e.randomSeedCode = randomSeedCode;
+  __e.dateKeyUTC = dateKeyUTC;
+  __e.weekKeyUTC = weekKeyUTC;
+  __e.dailySeed = dailySeed;
+  __e.weeklySeed = weeklySeed;
+  __e.ASCENSION_MAX = ASCENSION_MAX;
+  __e.ASCENSION_DEFS = ASCENSION_DEFS;
+  __e.clampAscension = clampAscension;
+  __e.getAscensionMods = getAscensionMods;
+  __e.getAscension = getAscension;
+  __e.normalizeMode = normalizeMode;
+  __e.displaySeed = displaySeed;
+};
+
+__mods["src/meta.js"] = function (__m, __e, __require) {
+  const { MODE_IDS } = __require("src/modes.js");
+// Persistent meta-progression: save shape + validation, starter characters,
+// achievements and run history helpers. Pure module (no DOM, no timers).
+
+
+const SAVE_VERSION = 1;
+
+const DEFAULT_KEYS = Object.freeze({
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+  frenzy: 'Space',
+  dash: 'KeyQ',
+  bomb: 'KeyE',
+  freeze: 'KeyR',
+});
+
+const KEY_ACTIONS = Object.freeze([
+  { id: 'up', label: 'Góra' },
+  { id: 'down', label: 'Dół' },
+  { id: 'left', label: 'Lewo' },
+  { id: 'right', label: 'Prawo' },
+  { id: 'frenzy', label: 'Neonowy Szał' },
+  { id: 'dash', label: 'Dash' },
+  { id: 'bomb', label: 'Bomba' },
+  { id: 'freeze', label: 'Zamrożenie' },
+]);
+
+const DEFAULT_SETTINGS = Object.freeze({
+  musicVol: 0.85,
+  sfxVol: 0.9,
+  musicOn: true,
+  reduceFx: false,
+  lang: 'pl',
+  vibration: true,
+  highContrast: false,
+  bigHud: false,
+  keys: DEFAULT_KEYS,
+});
+
+function defaultSave() {
+  return {
+    bestScore: 0,
+    bestWave: 1,
+    runs: 0,
+    muted: false,
+    settings: { ...DEFAULT_SETTINGS, keys: { ...DEFAULT_KEYS } },
+    achievements: {},
+    unlockedCharacters: ['classic'],
+    character: 'classic',
+    bestAscension: 0,
+    daily: {},
+    history: [],
+    classicTop: [],
+    tutorialDone: false,
+    lastReplay: null,
+    stats: {
+      totalDots: 0,
+      totalGhosts: 0,
+      totalBosses: 0,
+      totalTokens: 0,
+      tokensSpent: 0,
+      playTime: 0,
+      totalLevels: 0,
+    },
+  };
+}
+
+function toInt(value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+function toNum(value, fallback, min, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function isPlainObject(value) {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function sanitizeKeyMap(raw) {
+  const keys = { ...DEFAULT_KEYS };
+  if (isPlainObject(raw)) {
+    for (const action of KEY_ACTIONS) {
+      const code = raw[action.id];
+      if (typeof code === 'string' && code.length >= 1 && code.length <= 24) keys[action.id] = code;
+    }
+  }
+  return keys;
+}
+
+function sanitizeSettings(raw) {
+  const base = { ...DEFAULT_SETTINGS, keys: { ...DEFAULT_KEYS } };
+  if (!isPlainObject(raw)) return base;
+  base.musicVol = toNum(raw.musicVol, base.musicVol, 0, 1);
+  base.sfxVol = toNum(raw.sfxVol, base.sfxVol, 0, 1);
+  base.musicOn = raw.musicOn === undefined ? base.musicOn : !!raw.musicOn;
+  base.reduceFx = !!raw.reduceFx;
+  base.lang = raw.lang === 'en' ? 'en' : 'pl';
+  base.vibration = raw.vibration === undefined ? base.vibration : !!raw.vibration;
+  base.highContrast = !!raw.highContrast;
+  base.bigHud = !!raw.bigHud;
+  base.keys = sanitizeKeyMap(raw.keys);
+  return base;
+}
+
+function sanitizeDaily(raw) {
+  const out = {};
+  if (!isPlainObject(raw)) return out;
+  const keys = Object.keys(raw).slice(-40);
+  for (const key of keys) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+    const entry = raw[key];
+    if (!isPlainObject(entry)) continue;
+    out[key] = {
+      score: toInt(entry.score, 0, 0),
+      level: toInt(entry.level, 1, 1),
+      mode: MODE_IDS.includes(entry.mode) ? entry.mode : 'daily',
+    };
+  }
+  return out;
+}
+
+function sanitizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isPlainObject)
+    .slice(0, 25)
+    .map((entry) => ({
+      date: typeof entry.date === 'string' ? entry.date.slice(0, 24) : '',
+      mode: MODE_IDS.includes(entry.mode) ? entry.mode : 'roguelite',
+      seed: typeof entry.seed === 'string' ? entry.seed.slice(0, 20) : '',
+      score: toInt(entry.score, 0, 0),
+      level: toInt(entry.level, 1, 1),
+      time: toNum(entry.time, 0, 0, 1e7),
+      character: typeof entry.character === 'string' ? entry.character.slice(0, 24) : 'classic',
+      ascension: toInt(entry.ascension, 0, 0, 10),
+      cause: typeof entry.cause === 'string' ? entry.cause.slice(0, 24) : 'ghost',
+      augments: Array.isArray(entry.augments)
+        ? entry.augments.filter((id) => typeof id === 'string').slice(0, 40)
+        : [],
+    }));
+}
+
+function sanitizeClassicTop(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(isPlainObject)
+    .map((entry) => ({
+      score: toInt(entry.score, 0, 0),
+      level: toInt(entry.level, 1, 1),
+      date: typeof entry.date === 'string' ? entry.date.slice(0, 24) : '',
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 10);
+}
+
+function sanitizeAchievements(raw) {
+  const out = {};
+  if (!isPlainObject(raw)) return out;
+  for (const id of Object.keys(raw)) {
+    if (typeof id !== 'string' || id.length > 40) continue;
+    if (raw[id]) out[id] = 1;
+  }
+  return out;
+}
+
+function sanitizeStats(raw) {
+  const base = defaultSave().stats;
+  if (!isPlainObject(raw)) return base;
+  for (const key of Object.keys(base)) base[key] = toNum(raw[key], 0, 0, 1e12);
+  return base;
+}
+
+/** Normalise any raw object (old save, corrupted save, imported file) into a valid save. */
+function normalizeSave(raw) {
+  const base = defaultSave();
+  if (!isPlainObject(raw)) return base;
+  base.bestScore = toInt(raw.bestScore, 0, 0);
+  base.bestWave = toInt(raw.bestWave, 1, 1);
+  base.runs = toInt(raw.runs, 0, 0);
+  base.muted = !!raw.muted;
+  base.settings = sanitizeSettings(raw.settings);
+  base.achievements = sanitizeAchievements(raw.achievements);
+  const unlocked = new Set(['classic']);
+  if (Array.isArray(raw.unlockedCharacters)) {
+    for (const id of raw.unlockedCharacters) {
+      if (typeof id === 'string' && CHARACTERS[id]) unlocked.add(id);
+    }
+  }
+  base.unlockedCharacters = [...unlocked];
+  base.character = typeof raw.character === 'string' && unlocked.has(raw.character) ? raw.character : 'classic';
+  base.bestAscension = toInt(raw.bestAscension, 0, 0, 10);
+  base.daily = sanitizeDaily(raw.daily);
+  base.history = sanitizeHistory(raw.history);
+  base.classicTop = sanitizeClassicTop(raw.classicTop);
+  base.tutorialDone = !!raw.tutorialDone;
+  base.lastReplay = isPlainObject(raw.lastReplay) ? raw.lastReplay : null;
+  base.stats = sanitizeStats(raw.stats);
+  return base;
+}
+
+const KNOWN_SAVE_KEYS = [
+  'bestScore',
+  'bestWave',
+  'runs',
+  'muted',
+  'settings',
+  'achievements',
+  'unlockedCharacters',
+  'character',
+  'bestAscension',
+  'daily',
+  'history',
+  'classicTop',
+  'tutorialDone',
+  'lastReplay',
+  'stats',
+];
+
+/** Serialise the save as a portable, versioned JSON document. */
+function exportSave(save) {
+  const normalised = normalizeSave(save);
+  return JSON.stringify({ app: 'neon-chomp', version: SAVE_VERSION, save: normalised }, null, 2);
+}
+
+/** Parse + validate an exported save. Returns { ok, save } or { ok: false, error }. */
+function importSave(text) {
+  let parsed;
+  try {
+    parsed = typeof text === 'string' ? JSON.parse(text) : text;
+  } catch {
+    return { ok: false, error: 'Nieprawidłowy JSON.' };
+  }
+  if (!isPlainObject(parsed)) return { ok: false, error: 'Plik nie zawiera obiektu zapisu.' };
+  let payload = parsed;
+  if (isPlainObject(parsed.save) && (parsed.app === 'neon-chomp' || parsed.version)) {
+    payload = parsed.save;
+  }
+  const hasKnown = KNOWN_SAVE_KEYS.some((key) => Object.prototype.hasOwnProperty.call(payload, key));
+  if (!hasKnown) return { ok: false, error: 'Brak rozpoznawalnych pól zapisu NEON CHOMP.' };
+  if (parsed.app && parsed.app !== 'neon-chomp') return { ok: false, error: 'To nie jest plik zapisu NEON CHOMP.' };
+  return { ok: true, save: normalizeSave(payload) };
+}
+
+// ---------------------------------------------------------------------------
+// Starter characters ("kapsuły startowe")
+// ---------------------------------------------------------------------------
+const CHARACTERS = Object.freeze({
+  classic: {
+    id: 'classic',
+    name: 'Klasyk',
+    title: 'Kapsuła Klasyczna',
+    color: '#ffe14a',
+    icon: 'i-star',
+    desc: '+1 tarcza na starcie każdej fali.',
+    flavor: 'Stary, dobry żółty. Zawsze ma plan B.',
+    unlock: null,
+    apply(stats) {
+      stats.startShieldBonus += 1;
+    },
+  },
+  glutton: {
+    id: 'glutton',
+    name: 'Głodny',
+    title: 'Kapsuła Apetytu',
+    color: '#ff8a3d',
+    icon: 'i-frenzy',
+    desc: 'Puls Szału ładuje się +15% szybciej, a start ma +10% ładunku.',
+    flavor: 'Kropki to tylko przystawka.',
+    unlock: 'deepDiver',
+    apply(stats) {
+      stats.frenzyRateMult += 0.15;
+      stats.startCharge += 0.1;
+    },
+  },
+  engineer: {
+    id: 'engineer',
+    name: 'Inżynier',
+    title: 'Kapsuła Majstra',
+    color: '#3ff2ff',
+    icon: 'i-bolt',
+    desc: 'Ceny w automacie −25%, a na start dostajesz +1 żeton.',
+    flavor: 'Wszystko da się naprawić... albo przekręcić.',
+    unlock: 'tinkerer',
+    apply(stats) {
+      stats.shopDiscount += 0.25;
+      stats.startTokens += 1;
+    },
+  },
+  wraith: {
+    id: 'wraith',
+    name: 'Widmo',
+    title: 'Kapsuła Cienia',
+    color: '#b58cff',
+    icon: 'i-ghost',
+    desc: 'Zakłócenia specjalne (lustro, mgła, ślisko) działają co drugą falę, a kary pozostałych są o połowę mniejsze.',
+    flavor: 'Trochę tu, trochę tam.',
+    unlock: 'bossHunter',
+    apply(stats) {
+      stats.mutatorResist += 0.5;
+    },
+  },
+});
+
+const CHARACTER_IDS = Object.freeze(Object.keys(CHARACTERS));
+
+function getCharacter(id) {
+  return CHARACTERS[id] || CHARACTERS.classic;
+}
+
+/** Add characters unlocked by owned achievements; returns newly unlocked ids. */
+function refreshUnlockedCharacters(save) {
+  const added = [];
+  if (!Array.isArray(save.unlockedCharacters)) save.unlockedCharacters = ['classic'];
+  if (!save.unlockedCharacters.includes('classic')) save.unlockedCharacters.push('classic');
+  for (const id of CHARACTER_IDS) {
+    const def = CHARACTERS[id];
+    if (!def.unlock) continue;
+    if (save.achievements && save.achievements[def.unlock] && !save.unlockedCharacters.includes(id)) {
+      save.unlockedCharacters.push(id);
+      added.push(id);
+    }
+  }
+  return added;
+}
+
+// ---------------------------------------------------------------------------
+// Achievements (16)
+// ---------------------------------------------------------------------------
+function rs(ctx) {
+  return (ctx && ctx.game && ctx.game.runStats) || {};
+}
+
+function ownedTypes(ctx) {
+  const counts = ctx && ctx.game && ctx.game.upgradeCounts;
+  if (!counts) return 0;
+  return Object.keys(counts).filter((id) => counts[id] > 0).length;
+}
+
+const ACHIEVEMENTS = Object.freeze([
+  {
+    id: 'firstGhost',
+    name: 'Pierwszy Kęs',
+    desc: 'Zjedz pierwszego ducha.',
+    icon: 'i-ghost',
+    color: '#ff7be8',
+    check: (ctx, save) => rs(ctx).ghosts >= 1 || save.bestScore > 0,
+  },
+  {
+    id: 'quadCombo',
+    name: 'Kwartet Krzyku',
+    desc: 'Zjedz 4 duchy w jednej Mocy lub jednym Szału (łańcuch ×8).',
+    icon: 'i-chain',
+    color: '#ffe14a',
+    check: (ctx) => (rs(ctx).bestCombo || 1) >= 8,
+  },
+  {
+    id: 'bossSlayer',
+    name: 'Pogromca Nadzorcy',
+    desc: 'Pokonaj bossa fali.',
+    icon: 'i-crown',
+    color: '#ffd45c',
+    check: (ctx) => (rs(ctx).bossKills || 0) >= 1,
+  },
+  {
+    id: 'bossHunter',
+    name: 'Łowca Bossów',
+    desc: 'Pokonaj 5 bossów w jednym biegu. Odblokowuje kapsułę Widmo.',
+    icon: 'i-sword',
+    color: '#ff5d8f',
+    reward: 'wraith',
+    check: (ctx) => (rs(ctx).bossKills || 0) >= 5,
+  },
+  {
+    id: 'deepDiver',
+    name: 'Głęboki Oddech',
+    desc: 'Dotrzyj do 20. fali. Odblokowuje kapsułę Głodny.',
+    icon: 'i-rocket',
+    color: '#3ff2ff',
+    reward: 'glutton',
+    check: (ctx, save) => (ctx && ctx.game && ctx.game.level >= 20) || save.bestWave >= 20,
+  },
+  {
+    id: 'globetrotter',
+    name: 'Podróżnik Pięciu Światów',
+    desc: 'Odwiedź wszystkie 5 światów w jednym biegu.',
+    icon: 'i-orbit',
+    color: '#8dffdc',
+    check: (ctx) => (ctx && ctx.game && ctx.game.level >= 21) || false,
+  },
+  {
+    id: 'tinkerer',
+    name: 'Majster Automatu',
+    desc: 'Wydaj łącznie 20 żetonów w automacie. Odblokowuje kapsułę Inżynier.',
+    icon: 'i-dice',
+    color: '#4fe9ff',
+    reward: 'engineer',
+    check: (ctx, save) => (save.stats && save.stats.tokensSpent >= 20) || false,
+  },
+  {
+    id: 'collector',
+    name: 'Kolekcjoner',
+    desc: 'Zdobądź 25 różnych augmentów w jednym biegu.',
+    icon: 'i-gem',
+    color: '#ff7be8',
+    check: (ctx) => ownedTypes(ctx) >= 25,
+  },
+  {
+    id: 'evolver',
+    name: 'Nowa Forma',
+    desc: 'Zdobądź ewolucję augmentu.',
+    icon: 'i-double',
+    color: '#c79bff',
+    check: (ctx) => (rs(ctx).evolutions || 0) >= 1,
+  },
+  {
+    id: 'pactmaker',
+    name: 'Handlarz Dusz',
+    desc: 'Zawrzyj pakt: weź legendę i zapłać klątwą.',
+    icon: 'i-flame',
+    color: '#ff5d6c',
+    check: (ctx) => (rs(ctx).pacts || 0) >= 1,
+  },
+  {
+    id: 'ironRun',
+    name: 'Bez Tarczy',
+    desc: 'Ukończ 10 fal w jednym biegu, nie tracąc ani jednej tarczy.',
+    icon: 'i-shield',
+    color: '#4fe9ff',
+    check: (ctx) => (rs(ctx).levelsCleared || 0) >= 10 && (rs(ctx).shieldBlocks || 0) === 0,
+  },
+  {
+    id: 'noPowerWave',
+    name: 'Czysta Energia',
+    desc: 'Ukończ falę bez zjadania kulek energii.',
+    icon: 'i-bolt',
+    color: '#ffe14a',
+    check: (ctx) => (rs(ctx).powerFreeWaves || 0) >= 1,
+  },
+  {
+    id: 'cycleMaster',
+    name: 'Zdobywca Pętli',
+    desc: 'Ukończ pełny cykl światów (5 fal).',
+    icon: 'i-loop',
+    color: '#ffb347',
+    check: (ctx) => !!(ctx && ctx.extra && ctx.extra.cycleCleared),
+  },
+  {
+    id: 'ascensionClear',
+    name: 'Wyniesiony',
+    desc: 'Ukończ pełny cykl na poziomie ascension 1 lub wyższym.',
+    icon: 'i-star',
+    color: '#ff8a3d',
+    check: (ctx) => !!(ctx && ctx.extra && ctx.extra.cycleCleared) && (ctx.ascension || 0) >= 1,
+  },
+  {
+    id: 'dailyDevotee',
+    name: 'Codzienny Rytuał',
+    desc: 'Rozegraj bieg dzienny do końca.',
+    icon: 'i-clock',
+    color: '#9ff7ff',
+    check: (ctx) => !!(ctx && ctx.extra && ctx.extra.finishedDaily),
+  },
+  {
+    id: 'classicAce',
+    name: 'Arcade\'owy Mistrz',
+    desc: 'Zdobądź 10 000 punktów w trybie klasycznym.',
+    icon: 'i-trophy',
+    color: '#ffd45c',
+    check: (ctx) => !!(ctx && ctx.mode === 'classic' && ctx.game && ctx.game.score >= 10000),
+  },
+]);
+
+function isAchievementUnlocked(save, id) {
+  return !!(save && save.achievements && save.achievements[id]);
+}
+
+function achievementProgress(save) {
+  const unlocked = ACHIEVEMENTS.filter((a) => isAchievementUnlocked(save, a.id)).length;
+  return { unlocked, total: ACHIEVEMENTS.length };
+}
+
+/**
+ * Evaluate every achievement against the current context and persist newly
+ * earned ones in the save. Returns the list of newly unlocked definitions.
+ * ctx = { game, mode, ascension, extra }
+ */
+function evaluateAchievements(save, ctx = {}) {
+  if (!save.achievements) save.achievements = {};
+  const fresh = [];
+  for (const def of ACHIEVEMENTS) {
+    if (save.achievements[def.id]) continue;
+    let ok = false;
+    try {
+      ok = !!def.check(ctx, save);
+    } catch {
+      ok = false;
+    }
+    if (ok) {
+      save.achievements[def.id] = 1;
+      fresh.push(def);
+    }
+  }
+  if (fresh.length) refreshUnlockedCharacters(save);
+  return fresh;
+}
+
+// ---------------------------------------------------------------------------
+// History / statistics
+// ---------------------------------------------------------------------------
+function addHistoryEntry(save, entry) {
+  if (!Array.isArray(save.history)) save.history = [];
+  const clean = {
+    date: typeof entry.date === 'string' ? entry.date.slice(0, 24) : '',
+    mode: MODE_IDS.includes(entry.mode) ? entry.mode : 'roguelite',
+    seed: typeof entry.seed === 'string' ? entry.seed.slice(0, 20) : '',
+    score: toInt(entry.score, 0, 0),
+    level: toInt(entry.level, 1, 1),
+    time: toNum(entry.time, 0, 0, 1e7),
+    character: typeof entry.character === 'string' ? entry.character.slice(0, 24) : 'classic',
+    ascension: toInt(entry.ascension, 0, 0, 10),
+    cause: typeof entry.cause === 'string' ? entry.cause.slice(0, 24) : 'ghost',
+    augments: Array.isArray(entry.augments)
+      ? entry.augments.filter((id) => typeof id === 'string').slice(0, 40)
+      : [],
+  };
+  save.history.unshift(clean);
+  if (save.history.length > 25) save.history.length = 25;
+  return clean;
+}
+
+function recordClassicScore(save, entry) {
+  if (!Array.isArray(save.classicTop)) save.classicTop = [];
+  const clean = {
+    score: toInt(entry.score, 0, 0),
+    level: toInt(entry.level, 1, 1),
+    date: typeof entry.date === 'string' ? entry.date.slice(0, 24) : '',
+  };
+  if (clean.score <= 0) return { rank: -1, top: save.classicTop };
+  save.classicTop.push(clean);
+  save.classicTop.sort((a, b) => b.score - a.score);
+  save.classicTop = save.classicTop.slice(0, 10);
+  const rank = save.classicTop.indexOf(clean);
+  return { rank, top: save.classicTop };
+}
+
+function computeHistoryStats(save) {
+  const history = Array.isArray(save.history) ? save.history : [];
+  const topRuns = [...history].sort((a, b) => b.score - a.score).slice(0, 10);
+  const total = history.length;
+  const avgLevel = total ? history.reduce((sum, e) => sum + (e.level || 1), 0) / total : 0;
+  const avgScore = total ? history.reduce((sum, e) => sum + (e.score || 0), 0) / total : 0;
+  const counts = new Map();
+  const modes = {};
+  for (const entry of history) {
+    modes[entry.mode] = (modes[entry.mode] || 0) + 1;
+    for (const id of entry.augments || []) counts.set(id, (counts.get(id) || 0) + 1);
+  }
+  const favoriteAugments = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 3)
+    .map(([id, count]) => ({ id, count }));
+  const dailyHistory = Object.entries(save.daily || {})
+    .map(([date, entry]) => ({ date, ...entry }))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  return {
+    total,
+    topRuns,
+    avgLevel,
+    avgScore,
+    favoriteAugments,
+    modes,
+    dailyHistory,
+    bestScore: save.bestScore || 0,
+    bestWave: save.bestWave || 1,
+  };
+}
+  __e.SAVE_VERSION = SAVE_VERSION;
+  __e.DEFAULT_KEYS = DEFAULT_KEYS;
+  __e.KEY_ACTIONS = KEY_ACTIONS;
+  __e.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
+  __e.defaultSave = defaultSave;
+  __e.sanitizeKeyMap = sanitizeKeyMap;
+  __e.sanitizeSettings = sanitizeSettings;
+  __e.normalizeSave = normalizeSave;
+  __e.exportSave = exportSave;
+  __e.importSave = importSave;
+  __e.CHARACTERS = CHARACTERS;
+  __e.CHARACTER_IDS = CHARACTER_IDS;
+  __e.getCharacter = getCharacter;
+  __e.refreshUnlockedCharacters = refreshUnlockedCharacters;
+  __e.ACHIEVEMENTS = ACHIEVEMENTS;
+  __e.isAchievementUnlocked = isAchievementUnlocked;
+  __e.achievementProgress = achievementProgress;
+  __e.evaluateAchievements = evaluateAchievements;
+  __e.addHistoryEntry = addHistoryEntry;
+  __e.recordClassicScore = recordClassicScore;
+  __e.computeHistoryStats = computeHistoryStats;
+};
+
+__mods["src/pacts.js"] = function (__m, __e, __require) {
+// Blood pacts: after every boss wave the draft offers a powerful augment at
+// the price of a permanent run curse. Pure module.
+
+const CURSES = Object.freeze([
+  {
+    id: 'swift',
+    name: 'Szybkie Cienie',
+    icon: 'i-speed',
+    color: '#ff5d6c',
+    desc: 'Duchy są o 8% szybsze.',
+    apply(stats) {
+      stats.ghostSpeed = (stats.ghostSpeed || 0) + 0.08;
+    },
+  },
+  {
+    id: 'shortPower',
+    name: 'Krótka Moc',
+    icon: 'i-clock',
+    color: '#ff8a3d',
+    desc: 'Moc z kulek energii trwa o 1,2 s krócej.',
+    apply(stats) {
+      stats.powerBonus -= 1.2;
+    },
+  },
+  {
+    id: 'frailFrenzy',
+    name: 'Kruchy Szał',
+    icon: 'i-frenzy',
+    color: '#ffb347',
+    desc: 'Neonowy Szał trwa o 15% krócej.',
+    apply(stats) {
+      stats.frenzyDurationMult -= 0.15;
+    },
+  },
+  {
+    id: 'fragile',
+    name: 'Szklane Życie',
+    icon: 'i-heart',
+    color: '#ff4f6d',
+    desc: 'Maksymalne życie −1 (nadmiarowe życia przepadają).',
+    apply(stats) {
+      stats.maxLivesBonus -= 1;
+    },
+  },
+  {
+    id: 'noShields',
+    name: 'Złamane Tarcze',
+    icon: 'i-shield',
+    color: '#9ff7ff',
+    desc: 'Nie zaczynasz fal z tarczami (tarcze z kryształów i Szału nadal działają).',
+    apply(stats) {
+      stats.noStartShield = true;
+    },
+  },
+  {
+    id: 'bossArmor',
+    name: 'Pancerny Boss',
+    icon: 'i-crown',
+    color: '#ffd45c',
+    desc: 'Bossy i mini-bossy mają +1 pancerza.',
+    apply(stats) {
+      stats.bossArmorBonus = (stats.bossArmorBonus || 0) + 1;
+    },
+  },
+]);
+
+const CURSE_BY_ID = Object.freeze(Object.fromEntries(CURSES.map((c) => [c.id, c])));
+
+function getCurse(id) {
+  return CURSE_BY_ID[id] || null;
+}
+
+/** Stat appliers for a list of owned curse ids (unknown ids are skipped). */
+function curseAppliers(curseIds = []) {
+  const list = [];
+  for (const id of curseIds || []) {
+    const curse = CURSE_BY_ID[id];
+    if (curse) list.push(curse.apply);
+  }
+  return list;
+}
+
+/** Deterministic curse pick that avoids duplicates already owned. */
+function pickCurse(owned = [], salt = 0) {
+  const taken = new Set(owned || []);
+  const pool = CURSES.filter((c) => !taken.has(c.id));
+  if (pool.length === 0) return null;
+  const idx = Math.abs(Math.floor(Number(salt) || 0)) % pool.length;
+  return pool[idx];
+}
+
+/** How many pacts can be offered for a completed wave. */
+function isPactWave(level) {
+  return Math.max(1, Math.floor(level)) % 4 === 0;
+}
+  __e.CURSES = CURSES;
+  __e.CURSE_BY_ID = CURSE_BY_ID;
+  __e.getCurse = getCurse;
+  __e.curseAppliers = curseAppliers;
+  __e.pickCurse = pickCurse;
+  __e.isPactWave = isPactWave;
+};
+
+__mods["src/contracts.js"] = function (__m, __e, __require) {
+  const { hash01 } = __require("src/modes.js");
+// Wave contracts: one seeded objective per wave with a token + score reward.
+// Pure module — definitions, deterministic selection and progress helpers.
+
+
+const CONTRACTS = Object.freeze([
+  {
+    id: 'ghostChain',
+    name: 'Łańcuch w Mocy',
+    icon: 'i-ghost',
+    color: '#ff7be8',
+    desc: 'Zjedz 3 duchy w jednej Mocy lub jednym Szału.',
+    target: 3,
+    rewardTokens: 2,
+    rewardPoints: 500,
+  },
+  {
+    id: 'crystal',
+    name: 'Kryształowy Łup',
+    icon: 'i-gem',
+    color: '#3ff2ff',
+    desc: 'Zjedz kryształ w tej fali.',
+    target: 1,
+    rewardTokens: 1,
+    rewardPoints: 250,
+  },
+  {
+    id: 'noPower',
+    name: 'Czysta Energia',
+    icon: 'i-bolt',
+    color: '#ffe14a',
+    desc: 'Ukończ falę bez zjadania kulek energii.',
+    target: 1,
+    rewardTokens: 3,
+    rewardPoints: 600,
+  },
+  {
+    id: 'noShieldBreak',
+    name: 'Bez Rysy',
+    icon: 'i-shield',
+    color: '#4fe9ff',
+    desc: 'Ukończ falę bez złamania tarczy.',
+    target: 1,
+    rewardTokens: 2,
+    rewardPoints: 400,
+  },
+  {
+    id: 'flawless',
+    name: 'Bez Skazy',
+    icon: 'i-heart',
+    color: '#6dffb0',
+    desc: 'Ukończ falę bez utraty życia.',
+    target: 1,
+    rewardTokens: 2,
+    rewardPoints: 450,
+  },
+  {
+    id: 'timed',
+    name: 'Na Czas',
+    icon: 'i-clock',
+    color: '#ffb347',
+    desc: 'Ukończ falę przed upływem limitu czasu.',
+    target: 1,
+    rewardTokens: 3,
+    rewardPoints: 550,
+  },
+  {
+    id: 'bossBane',
+    name: 'Kres Nadzorcy',
+    icon: 'i-crown',
+    color: '#ffd45c',
+    desc: 'Zjedz bossa w tej fali.',
+    target: 1,
+    rewardTokens: 3,
+    rewardPoints: 700,
+  },
+]);
+
+const CONTRACT_BY_ID = Object.freeze(Object.fromEntries(CONTRACTS.map((c) => [c.id, c])));
+
+function getContract(id) {
+  return CONTRACT_BY_ID[id] || null;
+}
+
+/**
+ * Deterministic contract for a wave. `prevId` avoids two identical contracts
+ * in a row. The pick depends only on the wave number (seed-independent, so
+ * replays and daily runs stay fair).
+ */
+function rollContract(level, { boss = false, hasShield = false, prevId = null, baseSeconds = 60 } = {}) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  if (lv === 1) return null; // first wave is a calm tutorial wave
+  if (boss) {
+    const def = CONTRACT_BY_ID.bossBane;
+    return instantiate(def, lv, baseSeconds);
+  }
+  const pool = ['ghostChain', 'crystal', 'timed', 'flawless', 'noPower'];
+  if (hasShield) pool.push('noShieldBreak');
+  const start = Math.floor(hash01(lv, 17, 3) * pool.length) % pool.length;
+  let id = pool[start];
+  if (id === prevId && pool.length > 1) id = pool[(start + 1) % pool.length];
+  const def = CONTRACT_BY_ID[id];
+  return instantiate(def, lv, baseSeconds);
+}
+
+function instantiate(def, level = 1, baseSeconds = 60) {
+  if (!def) return null;
+  const lv = Math.max(1, Math.floor(level));
+  const contract = {
+    id: def.id,
+    name: def.name,
+    icon: def.icon,
+    color: def.color,
+    desc: def.desc,
+    target: def.target,
+    rewardTokens: def.rewardTokens,
+    rewardPoints: def.rewardPoints,
+    progress: 0,
+    status: 'active',
+    level: lv,
+    elapsed: 0,
+    timeLimit: 0,
+  };
+  if (def.id === 'timed') {
+    // Roughly 45% of the expected board-clear time plus a small margin.
+    contract.timeLimit = Math.max(25, Math.round(baseSeconds * 0.52));
+    contract.desc = `Ukończ falę w ciągu ${contract.timeLimit} s.`;
+  }
+  return contract;
+}
+
+/** Human readable progress label for the HUD. */
+function contractProgressLabel(contract) {
+  if (!contract) return '';
+  if (contract.status === 'done') return 'WYKONANY';
+  if (contract.status === 'failed') return 'NIEUDANY';
+  if (contract.id === 'ghostChain') return `${Math.min(contract.target, contract.progress)} / ${contract.target}`;
+  if (contract.id === 'timed') {
+    const left = Math.max(0, contract.timeLimit - contract.elapsed);
+    return `${Math.ceil(left)} s`;
+  }
+  return contract.progress > 0 ? 'GOTOWE' : 'W TOKU';
+}
+
+/** True when the objective has been satisfied. */
+function isContractComplete(contract) {
+  if (!contract) return false;
+  if (contract.status === 'failed') return false;
+  if (contract.id === 'timed') {
+    return contract.progress >= 1 || contract.elapsed <= contract.timeLimit;
+  }
+  return contract.progress >= contract.target;
+}
+  __e.CONTRACTS = CONTRACTS;
+  __e.CONTRACT_BY_ID = CONTRACT_BY_ID;
+  __e.getContract = getContract;
+  __e.rollContract = rollContract;
+  __e.instantiate = instantiate;
+  __e.contractProgressLabel = contractProgressLabel;
+  __e.isContractComplete = isContractComplete;
+};
+
+__mods["src/shop.js"] = function (__m, __e, __require) {
+// The between-wave "AUTOMAT" (vending machine): spend run tokens on draft
+// manipulation, extra lives, augment stacks and instant crystals. Pure module.
+
+const SHOP_ITEMS = Object.freeze([
+  {
+    id: 'reroll',
+    name: 'Przerzut',
+    icon: 'i-dice',
+    color: '#3ff2ff',
+    cost: 2,
+    desc: 'Wylosuj od nowa karty w bieżącym drafcie.',
+  },
+  {
+    id: 'discard',
+    name: 'Wyrzuć kartę',
+    icon: 'i-close',
+    color: '#ff8a3d',
+    cost: 1,
+    desc: 'Usuń jedną ofertę z draftu (wybierz kartę po zakupie).',
+  },
+  {
+    id: 'life',
+    name: 'Dodatkowe życie',
+    icon: 'i-heart',
+    color: '#ff4f6d',
+    cost: 4,
+    desc: '+1 życie od razu (do maksymalnego limitu).',
+  },
+  {
+    id: 'stack',
+    name: 'Ulepsz augment',
+    icon: 'i-double',
+    color: '#c79bff',
+    cost: 3,
+    desc: '+1 stos losowego posiadanego augmentu (poniżej maksimum).',
+  },
+  {
+    id: 'crystal',
+    name: 'Losowy kryształ',
+    icon: 'i-gem',
+    color: '#ff7be8',
+    cost: 2,
+    desc: 'Natychmiastowy efekt losowego kryształu dostępnego na tej fali.',
+  },
+]);
+
+const SHOP_BY_ID = Object.freeze(Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, item])));
+
+function getShopItem(id) {
+  return SHOP_BY_ID[id] || null;
+}
+
+/** Price after the character discount (never below 1 token). */
+function shopCost(itemOrId, discount = 0) {
+  const item = typeof itemOrId === 'string' ? SHOP_BY_ID[itemOrId] : itemOrId;
+  if (!item) return 0;
+  const cut = Math.max(0, Math.min(0.6, Number(discount) || 0));
+  return Math.max(1, Math.round(item.cost * (1 - cut)));
+}
+  __e.SHOP_ITEMS = SHOP_ITEMS;
+  __e.SHOP_BY_ID = SHOP_BY_ID;
+  __e.getShopItem = getShopItem;
+  __e.shopCost = shopCost;
+};
+
+__mods["src/hazards.js"] = function (__m, __e, __require) {
+  const { mulberry32 } = __require("src/modes.js");
+// Board hazards for the Crystal Cathedral era: conveyor belts, ice patches,
+// linked portals and one-way doors. Placement is deterministic per wave and
+// never uses the engine's gameplay RNG stream. Pure module.
+
+
+const HAZARD_TYPES = Object.freeze({
+  belt: { id: 'belt', name: 'Taśma', icon: 'i-right', color: '#ffb347', desc: 'Taśma przesuwa Cię w swoim kierunku.' },
+  ice: { id: 'ice', name: 'Lód', icon: 'i-snow', color: '#9ff7ff', desc: 'Na lodzie skręcasz dopiero po minięciu kratki.' },
+  portal: { id: 'portal', name: 'Portal', icon: 'i-orbit', color: '#c79bff', desc: 'Para portali teleportuje na drugi koniec.' },
+  door: { id: 'door', name: 'Drzwi', icon: 'i-right', color: '#8dffdc', desc: 'Przejście tylko w kierunku strzałki.' },
+});
+
+const HAZARD_START_LEVEL = 5;
+const BELT_SPEED = 2.4;
+
+/** Hazard types active on a wave. Waves 1-4 are clean; from wave 9 two types overlap. */
+function hazardTypesForLevel(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  if (lv < HAZARD_START_LEVEL) return [];
+  const order = ['belt', 'ice', 'portal', 'door'];
+  const k = (lv - HAZARD_START_LEVEL) % order.length;
+  const types = [order[k]];
+  if (lv >= 9) {
+    const second = order[(k + 1) % order.length];
+    if (!types.includes(second)) types.push(second);
+  }
+  return types;
+}
+
+function hasDir(rows, c, r, dc, dr) {
+  const cols = rows[0].length;
+  const rr = r + dr;
+  if (rr < 0 || rr >= rows.length) return false;
+  const cc = ((c + dc) % cols + cols) % cols;
+  const ch = rows[rr][cc];
+  return ch !== '#' && ch !== '-' && ch !== ' ';
+}
+
+function isOpen(rows, c, r) {
+  if (r < 0 || r >= rows.length) return false;
+  const cols = rows[0].length;
+  const ch = rows[r][((c % cols) + cols) % cols];
+  return ch !== '#' && ch !== '-' && ch !== ' ';
+}
+
+/** BFS reachability from Pac-Man's start; one-way doors block forbidden entries. */
+function doorsKeepBoardConnected(maze, doors) {
+  const rows = maze.rows;
+  const cols = maze.cols;
+  const rowCount = maze.rowCount;
+  const doorMap = new Map(doors.map((d) => [`${d.c},${d.r}`, d]));
+  const start = { c: Math.floor(maze.pacStart.x), r: Math.round(maze.pacStart.y) };
+  const seen = new Set([`${start.c},${start.r}`]);
+  const queue = [start];
+  const dirs = [
+    { x: 1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 0, y: -1 },
+  ];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const d of dirs) {
+      let nc = cur.c + d.x;
+      const nr = cur.r + d.y;
+      if (nr < 0 || nr >= rowCount) continue;
+      nc = ((nc % cols) + cols) % cols;
+      if (!isOpen(rows, nc, nr)) continue;
+      // Moving from cur to (nc,nr) uses direction d. A one-way door at cur
+      // forces leaving along its arrow; a door at the target only accepts its arrow.
+      const fromDoor = doorMap.get(`${cur.c},${cur.r}`);
+      if (fromDoor && (fromDoor.dir.x !== d.x || fromDoor.dir.y !== d.y)) continue;
+      const targetDoor = doorMap.get(`${nc},${nr}`);
+      if (targetDoor && (targetDoor.dir.x !== d.x || targetDoor.dir.y !== d.y)) continue;
+      const key = `${nc},${nr}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      queue.push({ c: nc, r: nr });
+    }
+  }
+  for (let r = 0; r < rowCount; r++) {
+    for (let c = 0; c < cols; c++) {
+      const ch = rows[r][c];
+      if ((ch === '.' || ch === 'o') && !seen.has(`${c},${r}`)) return false;
+    }
+  }
+  return true;
+}
+
+/** Generate hazards for a wave: deterministic, never on top of start/house/crystal. */
+function generateHazards(maze, level) {
+  const types = hazardTypesForLevel(level);
+  const result = { level, types, belts: [], ices: [], portals: [], doors: [] };
+  if (!types.length) return result;
+
+  const lv = Math.max(1, Math.floor(level));
+  const rng = mulberry32((lv * 2654435761 + 97) >>> 0);
+  const rows = maze.rows;
+  const cols = maze.cols;
+  const rowCount = maze.rowCount;
+  const px = Math.floor(maze.pacStart.x);
+  const py = Math.round(maze.pacStart.y);
+  const hx = Math.round(maze.houseExit.x);
+  const hy = Math.round(maze.houseExit.y);
+  const used = new Set();
+
+  const farFrom = (c, r, x, y, dist) => Math.abs(c - x) + Math.abs(r - y) >= dist;
+  const candidates = [];
+  for (const p of maze.pellets) {
+    if (p.type !== 'dot') continue;
+    const c = p.c;
+    const r = p.r;
+    if (!farFrom(c, r, px, py, 5)) continue;
+    if (!farFrom(c, r, hx, hy, 4)) continue;
+    if (!farFrom(c, r, Math.round(maze.fruitSpot.x), Math.round(maze.fruitSpot.y), 3)) continue;
+    candidates.push({ c, r });
+  }
+  // Deterministic shuffle.
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = candidates[i];
+    candidates[i] = candidates[j];
+    candidates[j] = tmp;
+  }
+  const key = (c, r) => `${c},${r}`;
+  const free = (c, r) => !used.has(key(c, r)) && isOpen(rows, c, r);
+
+  const take = () => {
+    for (let tries = 0; tries < candidates.length; tries++) {
+      const pick = candidates.splice(0, 1)[0];
+      if (pick && free(pick.c, pick.r)) return pick;
+    }
+    return null;
+  };
+
+  for (const type of types) {
+    if (type === 'belt') {
+      for (let n = 0; n < 2; n++) {
+        const start = take();
+        if (!start) break;
+        const horizontal = hasDir(rows, start.c, start.r, 1, 0) && hasDir(rows, start.c, start.r, -1, 0);
+        const vertical = hasDir(rows, start.c, start.r, 0, 1) && hasDir(rows, start.c, start.r, 0, -1);
+        let dir;
+        let cells = [{ c: start.c, r: start.r }];
+        if (horizontal || !vertical) {
+          dir = n % 2 === 0 ? { x: 1, y: 0 } : { x: -1, y: 0 };
+          if (!hasDir(rows, start.c, start.r, dir.x, 0)) dir = { x: -dir.x, y: 0 };
+          for (let step = 1; step <= 2; step++) {
+            const c = start.c + dir.x * step;
+            if (!hasDir(rows, start.c + dir.x * (step - 1), start.r, dir.x, 0) || !free(c, start.r)) break;
+            cells.push({ c, r: start.r });
+          }
+        } else {
+          dir = n % 2 === 0 ? { x: 0, y: 1 } : { x: 0, y: -1 };
+          if (!hasDir(rows, start.c, start.r, 0, dir.y)) dir = { x: 0, y: -dir.y };
+          for (let step = 1; step <= 2; step++) {
+            const r = start.r + dir.y * step;
+            if (!hasDir(rows, start.c, start.r + dir.y * (step - 1), 0, dir.y) || !free(start.c, r)) break;
+            cells.push({ c: start.c, r });
+          }
+        }
+        for (const cell of cells) used.add(key(cell.c, cell.r));
+        result.belts.push({ id: `belt${n}`, cells, dir });
+      }
+    } else if (type === 'ice') {
+      for (let n = 0; n < 3; n++) {
+        const start = take();
+        if (!start) break;
+        const cells = [{ c: start.c, r: start.r }];
+        used.add(key(start.c, start.r));
+        for (const d of [
+          { x: 1, y: 0 },
+          { x: 0, y: 1 },
+          { x: -1, y: 0 },
+        ]) {
+          const nc = start.c + d.x;
+          const nr = start.r + d.y;
+          if (isOpen(rows, nc, nr) && free(nc, nr) && rows[nr][((nc % cols) + cols) % cols] === '.') {
+            cells.push({ c: nc, r: nr });
+            used.add(key(nc, nr));
+            break;
+          }
+        }
+        result.ices.push({ id: `ice${n}`, cells });
+      }
+    } else if (type === 'portal') {
+      const a = take();
+      if (!a) break;
+      used.add(key(a.c, a.r));
+      let b = null;
+      for (let tries = 0; tries < 12; tries++) {
+        const cand = take();
+        if (!cand) break;
+        const dx = Math.abs(cand.c - a.c);
+        const dy = Math.abs(cand.r - a.r);
+        if (dx + dy >= 8) {
+          b = cand;
+          break;
+        }
+      }
+      if (b) {
+        used.add(key(b.c, b.r));
+        result.portals.push({ id: 'portal0', a, b });
+      }
+    } else if (type === 'door') {
+      for (let n = 0; n < 2; n++) {
+        const start = take();
+        if (!start) break;
+        const options = [];
+        if (hasDir(rows, start.c, start.r, 1, 0)) options.push({ x: 1, y: 0 });
+        if (hasDir(rows, start.c, start.r, -1, 0)) options.push({ x: -1, y: 0 });
+        if (hasDir(rows, start.c, start.r, 0, 1)) options.push({ x: 0, y: 1 });
+        if (hasDir(rows, start.c, start.r, 0, -1)) options.push({ x: 0, y: -1 });
+        if (!options.length) continue;
+        const dir = options[Math.floor(rng() * options.length) % options.length];
+        const door = { id: `door${n}`, c: start.c, r: start.r, dir };
+        const trial = [...result.doors, door];
+        if (doorsKeepBoardConnected(maze, trial)) {
+          result.doors.push(door);
+          used.add(key(start.c, start.r));
+        }
+      }
+    }
+  }
+  return result;
+}
+
+/** Fast lookup tables used by the engine every frame. */
+function buildHazardField(hazards) {
+  const field = {
+    level: hazards ? hazards.level : 0,
+    types: hazards ? [...hazards.types] : [],
+    belts: hazards ? hazards.belts : [],
+    ices: hazards ? hazards.ices : [],
+    portals: hazards ? hazards.portals : [],
+    doors: hazards ? hazards.doors : [],
+    belt: new Map(),
+    ice: new Set(),
+    portal: new Map(),
+    door: new Map(),
+  };
+  if (!hazards) return field;
+  for (const belt of hazards.belts) {
+    for (const cell of belt.cells) field.belt.set(`${cell.c},${cell.r}`, belt.dir);
+  }
+  for (const patch of hazards.ices) {
+    for (const cell of patch.cells) field.ice.add(`${cell.c},${cell.r}`);
+  }
+  for (const portal of hazards.portals) {
+    field.portal.set(`${portal.a.c},${portal.a.r}`, portal.b);
+    field.portal.set(`${portal.b.c},${portal.b.r}`, portal.a);
+  }
+  for (const door of hazards.doors) field.door.set(`${door.c},${door.r}`, door.dir);
+  return field;
+}
+
+/** Short labels for the HUD (e.g. "Taśma • Lód"). */
+function hazardSummary(types) {
+  return (types || []).map((t) => HAZARD_TYPES[t]?.name || t).join(' • ');
+}
+  __e.HAZARD_TYPES = HAZARD_TYPES;
+  __e.HAZARD_START_LEVEL = HAZARD_START_LEVEL;
+  __e.BELT_SPEED = BELT_SPEED;
+  __e.hazardTypesForLevel = hazardTypesForLevel;
+  __e.generateHazards = generateHazards;
+  __e.buildHazardField = buildHazardField;
+  __e.hazardSummary = hazardSummary;
+};
+
+__mods["src/abilities.js"] = function (__m, __e, __require) {
+// Active abilities: Dash (Q), Bomb (E), Freeze (R). Pure definitions + tiny
+// helpers shared by the engine (state/effects), HUD and tests.
+
+const ABILITY_IDS = Object.freeze(['dash', 'bomb', 'freeze']);
+
+const ABILITY_DEFS = Object.freeze({
+  dash: {
+    id: 'dash',
+    name: 'Dash',
+    icon: 'i-speed',
+    color: '#3ff2ff',
+    keyLabel: 'Q',
+    desc: 'Krótki zryw z nietykalnością. Przebija się przez korytarze.',
+    chargeRate: 5.5,
+    duration: 0.38,
+    invuln: 0.45,
+  },
+  bomb: {
+    id: 'bomb',
+    name: 'Bomba',
+    icon: 'i-burst',
+    color: '#ff8a3d',
+    keyLabel: 'E',
+    desc: 'Fala energii odsyła zwykłe duchy do domu i uszkadza pancerz bossów.',
+    chargeRate: 3.4,
+    radius: 4.2,
+  },
+  freeze: {
+    id: 'freeze',
+    name: 'Zamrożenie',
+    icon: 'i-snow',
+    color: '#9ff7ff',
+    keyLabel: 'R',
+    desc: 'Spowalnia wszystkie duchy na kilka sekund.',
+    chargeRate: 4.0,
+    duration: 4.2,
+    slow: 0.42,
+  },
+});
+
+const ABILITY_MAX_CHARGE = 100;
+const ABILITY_START_CHARGE = 45;
+
+function blankAbilityState() {
+  return {
+    dash: ABILITY_START_CHARGE,
+    bomb: ABILITY_START_CHARGE,
+    freeze: ABILITY_START_CHARGE,
+  };
+}
+
+function isAbilityId(id) {
+  return ABILITY_IDS.includes(id);
+}
+
+function abilityDef(id) {
+  return ABILITY_DEFS[id] || null;
+}
+
+/** Effective values after augment/character/crystal bonuses. */
+function abilityValues(id, stats = {}) {
+  const def = ABILITY_DEFS[id];
+  if (!def) return null;
+  const power = Math.max(0.5, Number(stats.abilityPower) || 1);
+  if (id === 'dash') {
+    return {
+      duration: def.duration + (stats.dashDurationBonus || 0),
+      invuln: def.invuln + (stats.dashDurationBonus || 0) * 0.5,
+      speedMult: 1.6 + (stats.dashSpeedBonus || 0),
+    };
+  }
+  if (id === 'bomb') {
+    return {
+      radius: (def.radius + (stats.bombRadiusBonus || 0)) * Math.sqrt(power),
+      armorDamage: 1 + Math.floor(stats.bombArmorBonus || 0),
+    };
+  }
+  return {
+    duration: def.duration + (stats.freezeDurationBonus || 0),
+    slow: Math.max(0.18, Math.min(0.75, def.slow / Math.sqrt(power))),
+  };
+}
+
+function chargeLabel(charge) {
+  return `${Math.max(0, Math.min(100, Math.floor(charge || 0)))}%`;
+}
+  __e.ABILITY_IDS = ABILITY_IDS;
+  __e.ABILITY_DEFS = ABILITY_DEFS;
+  __e.ABILITY_MAX_CHARGE = ABILITY_MAX_CHARGE;
+  __e.ABILITY_START_CHARGE = ABILITY_START_CHARGE;
+  __e.blankAbilityState = blankAbilityState;
+  __e.isAbilityId = isAbilityId;
+  __e.abilityDef = abilityDef;
+  __e.abilityValues = abilityValues;
+  __e.chargeLabel = chargeLabel;
 };
 
 __mods["src/engine.js"] = function (__m, __e, __require) {
-  const { UP, LEFT, DIR_LIST, DIR_BY_NAME, dirEquals, isReverse, START_LIVES, MAX_LIVES, HARD_MAX_LIVES, PAC_BASE_SPEED, GHOST_BASE_SPEED, GHOST_LEVEL_SPEED, GHOST_MAX_SPEED, FRIGHTENED_SPEED_MULT, FRENZY_GHOST_SPEED_MULT, EATEN_GHOST_SPEED, TUNNEL_SPEED_MULT, FRENZY_PAC_SPEED_MULT, FRUIT_DURATION, FRUIT_VALUES, EXTRA_LIFE_EVERY, FRENZY_CHARGE, COLLISION_DIST, FRUIT_COLLISION_DIST, READY_TIME, DYING_TIME, INVULN_AFTER_SHIELD, SHIELD_HARD_CAP, ELROY_RATIO_1, ELROY_BOOST_1, ELROY_RATIO_2, ELROY_BOOST_2, GHOST_DEFS, getGhostRoster, isBossLevel, buildModeSchedule } = __require("src/constants.js");
+  const { UP, LEFT, RIGHT, DIR_LIST, DIR_BY_NAME, dirEquals, isReverse, START_LIVES, MAX_LIVES, HARD_MAX_LIVES, PAC_BASE_SPEED, GHOST_BASE_SPEED, GHOST_LEVEL_SPEED, GHOST_MAX_SPEED, FRIGHTENED_SPEED_MULT, FRENZY_GHOST_SPEED_MULT, EATEN_GHOST_SPEED, TUNNEL_SPEED_MULT, FRENZY_PAC_SPEED_MULT, FRUIT_DURATION, FRUIT_VALUES, EXTRA_LIFE_EVERY, FRENZY_CHARGE, COLLISION_DIST, FRUIT_COLLISION_DIST, READY_TIME, DYING_TIME, INVULN_AFTER_SHIELD, SHIELD_HARD_CAP, ELROY_RATIO_1, ELROY_BOOST_1, ELROY_RATIO_2, ELROY_BOOST_2, GHOST_DEFS, GHOST_ORDER, getGhostRoster, isBossLevel, isMiniBossLevel, getBossVariant, getMiniBossVariant, buildModeSchedule } = __require("src/constants.js");
   const { createMazeForLevel, isPacWalkable, isGhostWalkable, isTunnel, wrapCol, ghostHomeFor } = __require("src/maze.js");
-  const { UPGRADES, computeStats, rollUpgradeOffers } = __require("src/upgrades.js");
+  const { UPGRADES, UPGRADE_LIST, computeStats, rollUpgradeOffers } = __require("src/upgrades.js");
   const { getBiome, getCycle, FRUIT_TIERS } = __require("src/biomes.js");
   const { getMutator } = __require("src/mutators.js");
+  const { normalizeMode, normalizeSeed, makeRng, clampAscension, getAscensionMods, hash01 } = __require("src/modes.js");
+  const { CHARACTERS } = __require("src/meta.js");
+  const { curseAppliers, pickCurse, getCurse, isPactWave } = __require("src/pacts.js");
+  const { rollContract } = __require("src/contracts.js");
+  const { getShopItem, shopCost } = __require("src/shop.js");
+  const { generateHazards, buildHazardField, BELT_SPEED, HAZARD_START_LEVEL } = __require("src/hazards.js");
+  const { ABILITY_IDS, ABILITY_MAX_CHARGE, blankAbilityState, isAbilityId, abilityDef, abilityValues } = __require("src/abilities.js");
 // NEON CHOMP — deterministic game engine. No DOM, no timers, no rendering:
 // feed it dt + directions and drain semantic events for audio/FX/UI.
 //
@@ -10254,7 +12369,19 @@ __mods["src/engine.js"] = function (__m, __e, __require) {
 
 
 
+
+
+
+
+
+
+
 const EPS = 1e-7;
+const CLASSIC_ROSTER = Object.freeze(['blinky', 'pinky', 'inky', 'clyde']);
+const MUTATOR_PENALTY_KEYS = Object.freeze(['ghostSpeed', 'powerBonus', 'dotFrenzy', 'crystalDuration']);
+// How many seconds the Mimik stays disguised before looking for a new spot.
+const MIMIK_HIDE_AFTER = 4.6;
+const MIMIK_AMBUSH_RADIUS = 2.6;
 
 // Elite variants rotate deterministically with the wave number.
 const ELITE_TYPES = Object.freeze([
@@ -10273,6 +12400,15 @@ const RELEASE_RULES = Object.freeze({
   dasher: { time: 9.0, dots: 28 },
   wraith: { time: 14.0, dots: 50 },
   overlord: { time: 2.4, dots: 0 },
+  mimik: { time: 11.0, dots: 36 },
+  splitter: { time: 13.0, dots: 46 },
+  blinker: { time: 15.0, dots: 56 },
+  guardian: { time: 17.0, dots: 66 },
+  harbinger: { time: 2.4, dots: 0 },
+  ashlord: { time: 2.4, dots: 0 },
+  architect: { time: 2.4, dots: 0 },
+  gatekeeper: { time: 2.4, dots: 0 },
+  twins: { time: 2.4, dots: 0 },
 });
 
 function blankRunStats() {
@@ -10291,6 +12427,15 @@ function blankRunStats() {
     armorBreaks: 0,
     bossKills: 0,
     revives: 0,
+    // v1.1 run-level counters (used by pacts, contracts, achievements & history)
+    tokens: 0,
+    tokensSpent: 0,
+    evolutions: 0,
+    pacts: 0,
+    powerFreeWaves: 0,
+    contractDone: 0,
+    contractFailed: 0,
+    abilitiesUsed: 0,
   };
 }
 
@@ -10299,12 +12444,30 @@ function cloneDir(dir) {
 }
 
 class Game {
-  constructor({ rng = Math.random } = {}) {
-    this.rng = typeof rng === 'function' ? rng : Math.random;
+  constructor({ rng, seed, mode, ascension, character } = {}) {
+    this.mode = normalizeMode(mode);
+    this.seed = normalizeSeed(seed);
+    // Daily runs are deterministic even without an explicit seed: the UI passes
+    // today's dailySeed(), the constant fallback keeps engine tests clock-free.
+    if (this.mode === 'daily' && this.seed === null) this.seed = 'D19700101';
+    this.rng =
+      this.seed !== null ? makeRng(this.seed) : typeof rng === 'function' ? rng : Math.random;
+    this.ascension =
+      this.mode === 'classic' || this.mode === 'daily' ? 0 : clampAscension(ascension);
+    this.character =
+      (this.mode === 'roguelite' || this.mode === 'daily') &&
+      typeof character === 'string' &&
+      Object.prototype.hasOwnProperty.call(CHARACTERS, character)
+        ? character
+        : null;
     this.time = 0;
     this.events = [];
     this.state = 'menu';
     this.toMenu();
+  }
+
+  isRogueliteLike() {
+    return this.mode === 'roguelite' || this.mode === 'daily';
   }
 
   // -------------------------------------------------------------------------
@@ -10321,14 +12484,55 @@ class Game {
   }
 
   // -------------------------------------------------------------------------
+  // Stats with run-level modifiers (character, curses, ascension)
+  // -------------------------------------------------------------------------
+  getExtraAppliers() {
+    const appliers = [];
+    if (this.character && CHARACTERS[this.character]) {
+      appliers.push(CHARACTERS[this.character].apply);
+    }
+    for (const apply of curseAppliers(this.curses || [])) appliers.push(apply);
+    if (this.ascension > 0 && this.mode !== 'classic') {
+      const mods = this.ascensionMods || getAscensionMods(this.ascension);
+      appliers.push((stats) => {
+        stats.ghostSpeed = (stats.ghostSpeed || 0) + mods.ghostSpeed;
+        stats.powerBonus += mods.powerBonus;
+        stats.frenzyDurationMult += mods.frenzyDurationMult;
+        stats.scoreMult *= mods.scoreMult;
+        stats.tokensMult *= mods.tokensMult;
+        stats.startLivesBonus += mods.startLives;
+        stats.bossArmorBonus += mods.bossArmor;
+      });
+    }
+    return appliers;
+  }
+
+  recomputeStats() {
+    this.stats = computeStats(this.upgradeCounts, this.getExtraAppliers());
+    return this.stats;
+  }
+
+  // -------------------------------------------------------------------------
   // Lifecycle
   // -------------------------------------------------------------------------
   resetRun() {
     this.score = 0;
-    this.level = 1;
-    this.lives = START_LIVES;
+    this.level = this.mode === 'bossrush' ? 4 : 1;
+    this.bossrushStage = 1;
     this.upgradeCounts = {};
-    this.stats = computeStats(this.upgradeCounts);
+    this.curses = [];
+    this.pact = null;
+    this.pactOffer = null;
+    this.contract = null;
+    this.lastContractId = null;
+    this.powerPelletsThisWave = 0;
+    this.ascensionMods = getAscensionMods(this.mode === 'classic' ? 0 : this.ascension);
+    this.recomputeStats();
+    this.lives =
+      this.mode === 'classic'
+        ? START_LIVES
+        : Math.max(1, START_LIVES + Math.floor(this.stats.startLivesBonus || 0));
+    this.tokens = Math.max(0, Math.floor(this.stats.startTokens || 0));
     this.runStats = blankRunStats();
     this.nextExtraLife = this.getExtraLifeGap();
     this.frenzyMeter = 0;
@@ -10338,6 +12542,7 @@ class Game {
     this.ghostCombo = 0;
     this.pendingCombo = 0;
     this.powerTimer = 0;
+    this.powerId = 0;
     this.frenzyTimer = 0;
     this.invulnTimer = 0;
     this.feverTimer = 0;
@@ -10357,9 +12562,30 @@ class Game {
     this.dotsLife = 0;
     this.fruit = null;
     this.mutator = null;
+    this.mutatorMods = {};
     this.ghosts = [];
+    this.pendingGhosts = [];
+    this.walls = [];
     this.maze = createMazeForLevel(1);
     this.cycle = 1;
+    // v1.1 active abilities & hazard state
+    this.abilities = blankAbilityState();
+    this.dashTimer = 0;
+    this.dashSpeed = 1.6;
+    this.freezeTimer = 0;
+    this.freezeFactor = 0.42;
+    this.slideLock = 0;
+    this.slidePending = false;
+    this.portalCooldown = 0;
+    this.beltPushed = false;
+    this.guardBlocks = [];
+    // Draft modifiers
+    this.doublePickRemaining = 0;
+    this.freeRerollUsed = false;
+    this.recycleUsed = false;
+    this.discardPending = false;
+    // Modes
+    this.pendingBossRushClear = false;
   }
 
   toMenu() {
@@ -10378,30 +12604,126 @@ class Game {
     this.readyTimer = READY_TIME;
     this.paused = false;
     this.events = [];
-    this.emit('runStart');
+    this.emit('runStart', {
+      mode: this.mode,
+      seed: this.seed,
+      ascension: this.ascension,
+      character: this.character || 'classic',
+    });
+    if (this.ascension > 0) {
+      this.emit('ascensionStart', { level: this.ascension, mods: { ...this.ascensionMods } });
+    }
     this.emit('levelStart', this.getLevelMeta());
     this.emit('ready', { level: this.level, intro: true });
     return this.state;
   }
 
+  getBossrushBoss() {
+    const rotation = ['overlord', 'harbinger', 'ashlord', 'architect'];
+    const idx = (Math.max(1, this.bossrushStage) - 1) % rotation.length;
+    return GHOST_DEFS[rotation[idx]] || GHOST_DEFS.overlord;
+  }
+
+  getBossInfo() {
+    if (this.mode === 'bossrush') {
+      return { ...this.getBossrushBoss(), kind: 'boss' };
+    }
+    if (this.mode === 'classic') return null;
+    if (isBossLevel(this.level)) {
+      const def = getBossVariant(this.level);
+      return { ...def, kind: 'boss' };
+    }
+    if (isMiniBossLevel(this.level)) {
+      const def = getMiniBossVariant(this.level);
+      return { ...def, kind: 'miniboss' };
+    }
+    return null;
+  }
+
   getLevelMeta() {
+    const bossInfo = this.getBossInfo();
     return {
       level: this.level,
       rings: this.maze.rings,
       cols: this.maze.cols,
       rowCount: this.maze.rowCount,
-      boss: isBossLevel(this.level),
+      boss: this.mode === 'bossrush' ? true : this.mode === 'classic' ? false : isBossLevel(this.level),
+      miniboss: this.isRogueliteLike() ? isMiniBossLevel(this.level) : false,
+      bossName: bossInfo ? bossInfo.name : null,
+      bossTitle: bossInfo ? bossInfo.title : null,
+      bossKind: bossInfo ? bossInfo.kind : null,
+      bossId: bossInfo ? bossInfo.id : null,
       cycle: this.cycle,
       mutator: this.mutator ? this.mutator.id : null,
+      mode: this.mode,
+      hazards: this.hazards && this.hazards.types ? [...this.hazards.types] : [],
+      contract: this.contract && this.contract.id ? this.contract.id : null,
+      bossrushStage: this.mode === 'bossrush' ? this.bossrushStage : null,
     };
   }
 
+  getActiveMutator(level) {
+    if (this.mode === 'classic' || this.mode === 'bossrush') return null;
+    const m = getMutator(level);
+    if (!m) return null;
+    const resist = Math.max(0, Math.min(0.9, Number(this.stats.mutatorResist) || 0));
+    if (resist <= 0) return m;
+    // Widmo capsule: special twists (mirror/fog/slippery) only work on even
+    // waves; penalties of the remaining twists are reduced.
+    if (m.special) return level % 2 === 0 ? m : null;
+    const mods = { ...m.mods };
+    for (const key of MUTATOR_PENALTY_KEYS) {
+      if (!(key in mods)) continue;
+      const value = mods[key];
+      const isPenalty = key === 'ghostSpeed' ? value > 0 : value < 0;
+      if (isPenalty) mods[key] = value * (1 - resist);
+    }
+    return { ...m, mods };
+  }
+
   prepareLevel() {
-    this.maze = createMazeForLevel(this.level);
-    this.mutator = getMutator(this.level);
-    this.cycle = getCycle(this.level);
+    this.maze = this.mode === 'classic' ? createMazeForLevel(1) : createMazeForLevel(this.level);
+    this.mutator = this.getActiveMutator(this.level);
+    this.mutatorMods = this.mutator ? this.mutator.mods : {};
+    this.cycle = getCycle(this.mode === 'classic' ? 1 : this.level);
     this.pelletsRemaining = this.maze.totalPellets;
     this.dotsEatenLevel = 0;
+    this.powerPelletsThisWave = 0;
+    this.walls = [];
+
+    // Deterministic board hazards (roguelite/daily, from wave 5).
+    if (this.isRogueliteLike() && this.level >= HAZARD_START_LEVEL) {
+      this.hazards = generateHazards(this.maze, this.level);
+    } else {
+      this.hazards = { level: this.level, types: [], belts: [], ices: [], portals: [], doors: [] };
+    }
+    this.hazardField = buildHazardField(this.hazards);
+
+    // Seeded wave contract (never on wave 1 / classic / boss rush). Re-preparing
+    // the same wave (tests, debug tools) keeps the contract already rolled.
+    if (this.isRogueliteLike()) {
+      if (!this.contract || this.contract.level !== this.level) {
+        const boss = isBossLevel(this.level);
+        const mutStartShield = (this.mutatorMods && this.mutatorMods.startShield) || 0;
+        const hasShield =
+          !this.stats.noStartShield &&
+          (this.stats.shieldMax || 0) +
+            (this.stats.startShieldBonus || 0) +
+            mutStartShield >
+            0;
+        const contract = rollContract(this.level, {
+          boss,
+          hasShield,
+          prevId: this.lastContractId,
+          baseSeconds: Math.round(this.maze.totalPellets * 0.5),
+        });
+        this.contract = contract;
+        if (contract) this.lastContractId = contract.id;
+      }
+    } else {
+      this.contract = null;
+    }
+
     this.fruit = {
       active: false,
       timer: 0,
@@ -10411,21 +12733,25 @@ class Game {
       y: this.maze.fruitSpot.y,
     };
     const maxMeter = this.getMaxFrenzyMeter();
-    const startMeter = Math.round(
-      (Math.max(0, this.frenzyMeter) + this.stats.startCharge * 100) * 1e6,
-    ) / 1e6;
+    const startMeter =
+      Math.round((Math.max(0, this.frenzyMeter) + this.stats.startCharge * 100) * 1e6) / 1e6;
     this.frenzyMeter = Math.min(maxMeter, startMeter);
-    const mut = this.mutator ? this.mutator.mods : {};
-    this.shield = Math.min(
-      SHIELD_HARD_CAP,
-      Math.max(0, this.stats.shieldMax + this.stats.startShieldBonus + (mut.startShield || 0)),
-    );
+    const mut = this.mutatorMods || {};
+    this.shield = this.stats.noStartShield
+      ? 0
+      : Math.min(
+          SHIELD_HARD_CAP,
+          Math.max(0, this.stats.shieldMax + this.stats.startShieldBonus + (mut.startShield || 0)),
+        );
+    if ((this.stats.abilityStartChargeBonus || 0) > 0 && this.mode !== 'classic') {
+      this.addAbilityCharge(this.stats.abilityStartChargeBonus, 'wave', { silent: true });
+    }
     this.resetActorPositions({ full: true });
     if (this.frenzyMeter >= 100) this.emit('frenzyReady');
   }
 
   getFruitThreshold(spawned) {
-    const mut = this.mutator ? this.mutator.mods : {};
+    const mut = this.mutatorMods || {};
     const mult = Math.max(
       0.2,
       this.stats.fruitSpawnThresholdMult * (mut.crystalThreshold || 1),
@@ -10435,6 +12761,62 @@ class Game {
     if (spawned <= 0) return Math.max(1, first);
     const later = Math.ceil(total * 0.32 * mult);
     return Math.max(1, first + spawned * later);
+  }
+
+  createGhost(id, index, def, overrides = {}) {
+    const maze = this.maze;
+    const home = ghostHomeFor(def, maze);
+    const startingOutside =
+      overrides.startingOutside !== undefined ? overrides.startingOutside : !!def.startsOutside;
+    const scatter = {
+      x: def.scatter.x >= 14 ? maze.cols - 2 : 1,
+      y: def.scatter.y < 0 ? -2 : def.scatter.y > 20 ? maze.rowCount + 1 : 1,
+    };
+    return {
+      id,
+      name: def.name,
+      title: def.title,
+      color: def.color,
+      color2: def.color2,
+      glow: def.glow,
+      ai: def.ai || 'chaser',
+      boss: !!def.boss,
+      miniboss: !!def.miniboss,
+      bossStyle: def.bossStyle || null,
+      armor: 0,
+      maxArmor: 0,
+      elite: null,
+      speedMult: 1,
+      pointsMult: 1,
+      scatter,
+      home,
+      x: startingOutside ? maze.houseExit.x : home.x,
+      y: startingOutside ? maze.houseExit.y : home.y,
+      dir: startingOutside ? cloneDir(LEFT) : cloneDir(UP),
+      state: startingOutside ? 'normal' : 'house',
+      waypoints: [],
+      bobPhase: index * 1.7 + 0.6,
+      releaseOverride: null,
+      immunityPowerId: -1,
+      startedOutside: startingOutside,
+      index,
+      dashTimer: 2.2 + index * 0.35,
+      dashing: 0,
+      wraithTimer: 2.8 + index * 0.3,
+      // v1.1 behaviours
+      phase: 1,
+      bossTimer: 2.6 + index * 0.4,
+      charging: 0,
+      guarding: 0,
+      blinkTimer: 2.6 + index * 0.35,
+      blinkFlash: 0,
+      guardTimer: 3.8 + index * 0.35,
+      disguised: false,
+      ambushTimer: 0,
+      mimikTimer: 0,
+      isSplitling: false,
+      ...overrides,
+    };
   }
 
   resetActorPositions() {
@@ -10468,59 +12850,70 @@ class Game {
     this.dotsLife = 0;
     this.deathTimer = 0;
     this.pacTrail = [{ x: Math.round(start.x), y: start.y }];
+    this.walls = [];
+    this.pendingGhosts = [];
+    this.dashTimer = 0;
+    this.freezeTimer = 0;
+    this.freezeFactor = 0.42;
+    this.slideLock = 0;
+    this.slidePending = false;
+    this.portalCooldown = 0;
+    this.beltPushed = false;
+    this.guardBlocks = [];
+    this.dashSpeed = 1.6;
 
-    const roster = getGhostRoster(this.level);
+    const roster =
+      this.mode === 'classic'
+        ? [...CLASSIC_ROSTER]
+        : this.mode === 'bossrush'
+          ? [this.getBossrushBoss().id]
+          : getGhostRoster(this.level);
+
     let eliteIndex = -1;
-    if (this.level >= 4) {
+    if (this.level >= 4 && this.mode !== 'classic' && this.mode !== 'bossrush') {
       eliteIndex = this.level % roster.length;
-      if (roster[eliteIndex] === 'overlord') eliteIndex = (eliteIndex + 1) % roster.length;
+      let hops = 0;
+      while (hops++ < roster.length && GHOST_DEFS[roster[eliteIndex]].boss) {
+        eliteIndex = (eliteIndex + 1) % roster.length;
+      }
+      if (hops > roster.length) eliteIndex = -1;
     }
     const eliteDef =
       eliteIndex >= 0 ? ELITE_TYPES[(this.level + eliteIndex) % ELITE_TYPES.length] : null;
 
-    this.ghosts = roster.map((id, index) => {
+    const ghosts = [];
+    let slot = 0;
+    const addGhost = (id) => {
       const def = GHOST_DEFS[id];
-      const home = ghostHomeFor(def, maze);
-      const startingOutside = !!def.startsOutside;
+      if (!def) return;
+      const index = slot++;
       const isElite = index === eliteIndex && !def.boss && !!eliteDef;
-      const armor = (def.armor || 0) + (isElite && eliteDef.armor ? eliteDef.armor : 0);
-      const scatter = {
-        x: def.scatter.x >= 14 ? maze.cols - 2 : 1,
-        y: def.scatter.y < 0 ? -2 : def.scatter.y > 20 ? maze.rowCount + 1 : 1,
-      };
-      return {
-        id,
-        name: def.name,
-        title: def.title,
-        color: def.color,
-        color2: def.color2,
-        glow: def.glow,
-        ai: def.ai || 'chaser',
-        boss: !!def.boss,
-        armor,
-        maxArmor: armor,
+      const baseArmor = (def.armor || 0) + (isElite && eliteDef.armor ? eliteDef.armor : 0);
+      const rushBonus =
+        this.mode === 'bossrush' && def.boss ? Math.floor((this.bossrushStage - 1) / 4) : 0;
+      const bossArmorBonus = def.boss
+        ? Math.max(0, Math.floor(this.stats.bossArmorBonus || 0)) + rushBonus
+        : 0;
+      const armor = baseArmor + bossArmorBonus;
+      const bossRushOutside = this.mode === 'bossrush' && def.boss;
+      const ghost = this.createGhost(id, index, def, {
+        ...(bossRushOutside ? { startingOutside: true } : {}),
+        speedMult: (def.speed || 1) + (isElite ? eliteDef.speed || 0 : 0),
+        pointsMult: isElite ? eliteDef.points || 1 : 1,
         elite: isElite
           ? { id: eliteDef.id, name: eliteDef.name, color: eliteDef.color, desc: eliteDef.desc }
           : null,
-        speedMult: 1 + (isElite ? eliteDef.speed || 0 : 0),
-        pointsMult: isElite ? eliteDef.points || 1 : 1,
-        scatter,
-        home,
-        x: startingOutside ? maze.houseExit.x : home.x,
-        y: startingOutside ? maze.houseExit.y : home.y,
-        dir: startingOutside ? cloneDir(LEFT) : cloneDir(UP),
-        state: startingOutside ? 'normal' : 'house',
-        waypoints: [],
-        bobPhase: index * 1.7 + 0.6,
-        releaseOverride: null,
-        immunityPowerId: -1,
-        startedOutside: startingOutside,
-        index,
-        dashTimer: 2.2 + index * 0.35,
-        dashing: 0,
-        wraithTimer: 2.8 + index * 0.3,
-      };
-    });
+      });
+      ghost.armor = armor;
+      ghost.maxArmor = armor;
+      ghosts.push(ghost);
+    };
+    for (const id of roster) {
+      const def = GHOST_DEFS[id];
+      addGhost(id);
+      if (def && def.pair) addGhost(id);
+    }
+    this.ghosts = ghosts;
 
     this.modeSchedule = buildModeSchedule(this.level);
     this.ghostModeIndex = 0;
@@ -10633,32 +13026,66 @@ class Game {
   }
 
   chooseUpgrade(indexOrId) {
-    if (this.state !== 'levelclear') return null;
-    let id = indexOrId;
-    if (typeof indexOrId === 'number') id = this.offers[indexOrId];
-    if (!id || !this.offers.includes(id)) return null;
+    if (this.state !== 'levelclear' || !this.isRogueliteLike()) return null;
+    const offerIndex =
+      typeof indexOrId === 'number' ? indexOrId : this.offers.indexOf(indexOrId);
+    const id = this.offers[offerIndex];
+    if (!id) return null;
+
+    // Shop "Wyrzuć kartę": the next card click discards that offer instead of picking it.
+    if (this.discardPending) {
+      if (this.offers.length <= 1) return null;
+      this.offers.splice(offerIndex, 1);
+      this.discardPending = false;
+      this.emit('upgradeDiscarded', { id, offers: [...this.offers] });
+      return null;
+    }
+
     const upgrade = UPGRADES[id];
     if (!upgrade) return null;
     const owned = this.upgradeCounts[id] || 0;
     if (owned >= upgrade.maxStacks) return null;
 
     this.upgradeCounts[id] = owned + 1;
-    this.stats = computeStats(this.upgradeCounts);
+    this.recomputeStats();
     if (id === 'extraLife') {
       this.lives = Math.min(this.getMaxLives(), this.lives + 1);
       this.emit('extraLife', { lives: this.lives, reason: 'augment' });
+    }
+    if (upgrade.evolution) {
+      this.runStats.evolutions++;
+      this.emit('evolutionGained', {
+        id,
+        name: upgrade.name,
+        color: upgrade.color,
+        icon: upgrade.icon,
+      });
     }
     if (typeof upgrade.onPick === 'function') upgrade.onPick(this);
     const gap = this.getExtraLifeGap();
     if (this.nextExtraLife > this.score + gap) this.nextExtraLife = this.score + gap;
 
+    // Double pick draft modifier: keep the draft open for one more choice.
+    if (this.doublePickRemaining > 0 && this.offers.length > 1) {
+      this.doublePickRemaining--;
+      this.offers.splice(offerIndex, 1);
+      this.emit('upgradeChosen', {
+        id,
+        stacks: this.upgradeCounts[id],
+        level: this.level,
+        double: true,
+      });
+      return upgrade;
+    }
+
+    this.doublePickRemaining = 0;
+    this.pactOffer = null;
+    this.discardPending = false;
     const prevRings = this.maze.rings;
     const prevCycle = getCycle(this.level);
-    this.level++;
-    const prevOffers = this.offers;
     this.offers = [];
+    this.level++;
     this.emit('upgradeChosen', { id, stacks: this.upgradeCounts[id], level: this.level });
-    void prevOffers;
     this.prepareLevel();
     this.state = 'ready';
     this.readyTimer = READY_TIME;
@@ -10677,10 +13104,224 @@ class Game {
   }
 
   // -------------------------------------------------------------------------
+  // Draft modifiers (free reroll, recycle, double pick)
+  // -------------------------------------------------------------------------
+  rerollDraft(free = true) {
+    if (this.state !== 'levelclear' || !this.isRogueliteLike()) return null;
+    if (free) {
+      if (this.freeRerollUsed) return null;
+      this.freeRerollUsed = true;
+    }
+    this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
+      (u) => u.id,
+    );
+    this.discardPending = false;
+    const payload = { offers: [...this.offers], free: !!free };
+    this.emit('draftReroll', payload);
+    return [...this.offers];
+  }
+
+  recycleOffer(index) {
+    if (this.state !== 'levelclear' || !this.isRogueliteLike()) return false;
+    if (this.recycleUsed) return false;
+    if (!Number.isInteger(index) || index < 0 || index >= this.offers.length) return false;
+    if (this.offers.length <= 1) return false;
+    const [removed] = this.offers.splice(index, 1);
+    this.recycleUsed = true;
+    this.discardPending = false;
+    this.emit('draftRecycle', { removed, offers: [...this.offers] });
+    return true;
+  }
+
+  doublePickDraft(payWithTokens = false) {
+    if (this.state !== 'levelclear' || !this.isRogueliteLike()) return false;
+    if (this.doublePickRemaining > 0) return false;
+    if (!this.isRogueliteLike()) return false;
+    if (payWithTokens) {
+      const cost = 3;
+      if (this.tokens < cost) return false;
+      this.tokens -= cost;
+      this.runStats.tokensSpent += cost;
+    } else {
+      if (this.lives <= 1) return false;
+      this.lives -= 1;
+      this.emit('extraLife', { lives: this.lives, reason: 'doublePick' });
+    }
+    this.doublePickRemaining = 1;
+    this.emit('draftDouble', {
+      lives: this.lives,
+      tokens: this.tokens,
+      paid: payWithTokens ? 'tokens' : 'life',
+    });
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Shop ("AUTOMAT"): spend run tokens between waves
+  // -------------------------------------------------------------------------
+  getShopCost(id) {
+    return shopCost(id, this.stats.shopDiscount || 0);
+  }
+
+  canUseShop() {
+    return this.state === 'levelclear' && this.isRogueliteLike();
+  }
+
+  buyShopItem(id) {
+    if (!this.canUseShop()) return null;
+    const item = getShopItem(id);
+    if (!item) return null;
+    const cost = this.getShopCost(id);
+    if (this.tokens < cost) return null;
+    if (id === 'life' && this.lives >= this.getMaxLives()) return null;
+    if (id === 'stack') {
+      const candidates = Object.keys(this.upgradeCounts).filter((uid) => {
+        const card = UPGRADES[uid];
+        return (
+          card &&
+          !card.evolution &&
+          (this.upgradeCounts[uid] || 0) > 0 &&
+          this.upgradeCounts[uid] < card.maxStacks
+        );
+      });
+      if (!candidates.length) return null;
+    }
+    if (id === 'discard' && this.offers.length <= 1) return null;
+
+    this.tokens -= cost;
+    this.runStats.tokensSpent += cost;
+    const result = { item: id, cost, tokens: this.tokens };
+
+    if (id === 'reroll') {
+      this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
+        (u) => u.id,
+      );
+      this.discardPending = false;
+      result.offers = [...this.offers];
+    } else if (id === 'discard') {
+      this.discardPending = true;
+    } else if (id === 'life') {
+      this.lives = Math.min(this.getMaxLives(), this.lives + 1);
+      result.lives = this.lives;
+      this.emit('extraLife', { lives: this.lives, reason: 'shop' });
+    } else if (id === 'stack') {
+      const candidates = Object.keys(this.upgradeCounts).filter((uid) => {
+        const card = UPGRADES[uid];
+        return (
+          card &&
+          !card.evolution &&
+          (this.upgradeCounts[uid] || 0) > 0 &&
+          this.upgradeCounts[uid] < card.maxStacks
+        );
+      });
+      const pick = candidates[Math.floor(this.rng() * candidates.length) % candidates.length];
+      const card = UPGRADES[pick];
+      this.upgradeCounts[pick] = (this.upgradeCounts[pick] || 0) + 1;
+      this.recomputeStats();
+      if (pick === 'extraLife') {
+        this.lives = Math.min(this.getMaxLives(), this.lives + 1);
+        this.emit('extraLife', { lives: this.lives, reason: 'shop' });
+      }
+      if (typeof card.onPick === 'function') card.onPick(this);
+      const gap = this.getExtraLifeGap();
+      if (this.nextExtraLife > this.score + gap) this.nextExtraLife = this.score + gap;
+      result.augmentId = pick;
+      result.stacks = this.upgradeCounts[pick];
+    } else if (id === 'crystal') {
+      const maxTier = Math.max(0, this.getFruitTierIndex());
+      const tier = Math.floor(this.rng() * (maxTier + 1)) % (maxTier + 1);
+      const info = FRUIT_TIERS[tier] || FRUIT_TIERS[0];
+      const summary = this.applyCrystalEffect(tier, { x: this.pac.x, y: this.pac.y });
+      result.tier = tier;
+      result.effect = info.effect;
+      result.effectName = info.effectName;
+      result.gains = summary.gains;
+    }
+
+    this.emit('shopPurchase', result);
+    return result;
+  }
+
+  // -------------------------------------------------------------------------
+  // Blood pacts: augment + permanent run curse after every boss wave
+  // -------------------------------------------------------------------------
+  rollPactOffer() {
+    const pool = UPGRADE_LIST.filter((upgrade) => {
+      if ((this.upgradeCounts[upgrade.id] || 0) >= upgrade.maxStacks) return false;
+      return upgrade.rarity === 'legendary' || upgrade.rarity === 'epic';
+    });
+    if (!pool.length) return null;
+    const legendary = pool.filter((u) => u.rarity === 'legendary');
+    const source = legendary.length ? legendary : pool;
+    const augment = source[Math.floor(this.rng() * source.length) % source.length];
+    const curse = pickCurse(this.curses, this.level * 5 + 3);
+    if (!curse) return null;
+    return { augmentId: augment.id, augment, curse };
+  }
+
+  takePact() {
+    if (this.state !== 'levelclear' || !this.isRogueliteLike()) return null;
+    const offer = this.pactOffer;
+    if (!offer) return null;
+    const upgrade = UPGRADES[offer.augmentId];
+    const curse = offer.curse;
+    if (!upgrade || !curse) return null;
+    const owned = this.upgradeCounts[upgrade.id] || 0;
+    if (owned >= upgrade.maxStacks) return null;
+
+    this.pactOffer = null;
+    this.upgradeCounts[upgrade.id] = owned + 1;
+    this.curses.push(curse.id);
+    this.recomputeStats();
+    this.runStats.pacts++;
+    if (upgrade.id === 'extraLife') {
+      this.lives = Math.min(this.getMaxLives(), this.lives + 1);
+      this.emit('extraLife', { lives: this.lives, reason: 'pact' });
+    }
+    if (upgrade.evolution) {
+      this.runStats.evolutions++;
+      this.emit('evolutionGained', {
+        id: upgrade.id,
+        name: upgrade.name,
+        color: upgrade.color,
+        icon: upgrade.icon,
+      });
+    }
+    if (curse.id === 'fragile') {
+      this.lives = Math.max(1, Math.min(this.getMaxLives(), this.lives));
+    }
+    if (typeof upgrade.onPick === 'function') upgrade.onPick(this);
+    this.pact = { augmentId: upgrade.id, curseId: curse.id };
+    this.emit('curseGain', {
+      id: curse.id,
+      name: curse.name,
+      desc: curse.desc,
+      icon: curse.icon,
+      curses: [...this.curses],
+    });
+    const payload = {
+      augmentId: upgrade.id,
+      augmentName: upgrade.name,
+      curseId: curse.id,
+      curseName: curse.name,
+      curses: [...this.curses],
+    };
+    this.emit('pactTaken', payload);
+    return payload;
+  }
+
+  declinePact() {
+    if (!this.pactOffer) return false;
+    this.pactOffer = null;
+    this.emit('pactDeclined', { level: this.level });
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
   // Queries
   // -------------------------------------------------------------------------
   getBiome() {
-    return getBiome(this.level);
+    return getBiome(this.mode === 'classic' ? 1 : this.level);
   }
 
   getMaxLives() {
@@ -10759,6 +13400,7 @@ class Game {
     }
     if (stats.clutch && this.lives === 1) speed *= 1 + stats.clutchSpeed;
     if (this.hasteTimer > 0) speed *= this.hasteBoost || 1;
+    if (this.dashTimer > 0) speed *= this.dashSpeed || 1.6;
     const c = wrapCol(Math.round(this.pac.x), this.maze.cols);
     const r = Math.round(this.pac.y);
     if (isTunnel(c, r, this.maze.cols, this.maze.tunnelRow)) {
@@ -10803,6 +13445,274 @@ class Game {
 
   getDeathElapsed() {
     return Math.max(0, DYING_TIME - this.deathTimer);
+  }
+
+  // -------------------------------------------------------------------------
+  // Tokens
+  // -------------------------------------------------------------------------
+  addTokens(base, source = 'reward') {
+    if (!this.isRogueliteLike()) return 0;
+    const mut = this.mutator ? this.mutator.mods : {};
+    const mult = Math.max(0, (this.stats.tokensMult || 1) * (1 + (mut.tokenGain || 0)));
+    const amount = Math.max(0, Math.round(base * mult));
+    if (amount <= 0) return 0;
+    this.tokens += amount;
+    this.runStats.tokens += amount;
+    this.emit('tokenGain', { amount, total: this.tokens, source });
+    return amount;
+  }
+
+  // -------------------------------------------------------------------------
+  // Active abilities: Dash / Bomb / Freeze
+  // -------------------------------------------------------------------------
+  updateAbilities(dt) {
+    if (this.mode === 'classic' || !this.abilities) return;
+    const mut = this.mutator ? this.mutator.mods : {};
+    const rate = Math.max(0.25, (this.stats.abilityRateMult || 1) * (1 + (mut.abilityRate || 0)));
+    for (const id of ABILITY_IDS) {
+      const before = this.abilities[id] || 0;
+      if (before >= ABILITY_MAX_CHARGE) continue;
+      const def = abilityDef(id);
+      const next = Math.min(ABILITY_MAX_CHARGE, before + def.chargeRate * rate * dt);
+      this.abilities[id] = next;
+      if (before < ABILITY_MAX_CHARGE && next >= ABILITY_MAX_CHARGE) {
+        this.emit('abilityCharged', { id, name: def.name });
+      }
+    }
+  }
+
+  addAbilityCharge(amount, source = 'effect') {
+    if (this.mode === 'classic' || !this.abilities || amount <= 0) return;
+    for (const id of ABILITY_IDS) {
+      const before = this.abilities[id] || 0;
+      if (before >= ABILITY_MAX_CHARGE) continue;
+      const next = Math.min(ABILITY_MAX_CHARGE, before + amount);
+      this.abilities[id] = next;
+      if (before < ABILITY_MAX_CHARGE && next >= ABILITY_MAX_CHARGE) {
+        const def = abilityDef(id);
+        this.emit('abilityCharged', { id, name: def.name, source });
+      }
+    }
+  }
+
+  useAbility(id) {
+    if (!isAbilityId(id)) return false;
+    if (this.state !== 'playing' || this.paused) return false;
+    if (this.mode === 'classic' || !this.abilities) return false;
+    if ((this.abilities[id] || 0) < ABILITY_MAX_CHARGE) return false;
+    const def = abilityDef(id);
+    const vals = abilityValues(id, this.stats);
+    this.abilities[id] = 0;
+    this.runStats.abilitiesUsed++;
+    const payload = { id, name: def.name, x: this.pac.x, y: this.pac.y };
+
+    if (id === 'dash') {
+      this.dashTimer = Math.max(this.dashTimer, vals.duration);
+      this.dashSpeed = vals.speedMult;
+      this.invulnTimer = Math.max(this.invulnTimer, vals.invuln);
+      payload.duration = vals.duration;
+      payload.invuln = vals.invuln;
+    } else if (id === 'bomb') {
+      const hit = this.applyBomb(vals.radius, vals.armorDamage);
+      payload.radius = vals.radius;
+      payload.armorDamage = vals.armorDamage;
+      payload.hit = hit;
+      this.reverseNormalGhosts();
+    } else if (id === 'freeze') {
+      this.freezeTimer = Math.max(this.freezeTimer, vals.duration);
+      this.freezeFactor = vals.slow;
+      payload.duration = vals.duration;
+      payload.slow = vals.slow;
+    }
+    this.emit('abilityUsed', payload);
+    return true;
+  }
+
+  applyBomb(radius, armorDamage = 1) {
+    const hit = [];
+    for (const ghost of this.ghosts) {
+      if (ghost.state !== 'normal' && ghost.state !== 'leaving') continue;
+      if (ghost.disguised) this.revealMimik(ghost);
+      const dist = Math.hypot(ghost.x - this.pac.x, ghost.y - this.pac.y);
+      if (dist > radius) continue;
+      if ((ghost.armor || 0) > 0) {
+        const before = ghost.armor;
+        ghost.armor = Math.max(0, ghost.armor - Math.max(1, Math.round(armorDamage)));
+        const broken = before - ghost.armor;
+        this.runStats.armorBreaks += broken;
+        const points = this.addScore(
+          (ghost.boss ? 250 : 120) * broken * this.stats.ghostValueMult * (ghost.pointsMult || 1),
+        );
+        this.emit('ghostArmor', {
+          id: ghost.id,
+          x: ghost.x,
+          y: ghost.y,
+          armor: ghost.armor,
+          maxArmor: ghost.maxArmor,
+          broken,
+          points,
+          boss: ghost.boss,
+          armorBroken: ghost.armor <= 0,
+          source: 'bomb',
+        });
+        hit.push({ id: ghost.id, kind: 'armor', broken, armor: ghost.armor });
+      } else if (!ghost.boss) {
+        // Unarmoured regular ghosts are blown back home (no score, no combo).
+        ghost.state = 'eaten';
+        ghost.immunityPowerId = this.powerId;
+        ghost.waypoints = [];
+        ghost.dashing = 0;
+        ghost.charging = 0;
+        ghost.x = Math.round(ghost.x);
+        ghost.y = Math.round(ghost.y);
+        hit.push({ id: ghost.id, kind: 'banished' });
+      }
+    }
+    return hit;
+  }
+
+  // -------------------------------------------------------------------------
+  // Wave contracts
+  // -------------------------------------------------------------------------
+  contractProgress(amount = 1) {
+    const c = this.contract;
+    if (!c || c.status !== 'active') return;
+    c.progress = Math.min(c.target, c.progress + amount);
+    this.emit('contractProgress', {
+      id: c.id,
+      progress: c.progress,
+      target: c.target,
+      level: this.level,
+    });
+    if (c.progress >= c.target && c.id !== 'timed') {
+      c.status = 'done';
+    }
+  }
+
+  contractFail(reason = 'failed') {
+    const c = this.contract;
+    if (!c || c.status !== 'active') return false;
+    c.status = 'failed';
+    c.failReason = reason;
+    this.emit('contractFailed', {
+      id: c.id,
+      name: c.name,
+      reason,
+      level: this.level,
+    });
+    return true;
+  }
+
+  resolveContract() {
+    const c = this.contract;
+    if (!c) return null;
+    const alreadyFailed = c.status === 'failed';
+    if (c.status === 'active') {
+      if (c.id === 'timed') {
+        if (c.elapsed <= c.timeLimit) {
+          c.progress = c.target;
+          c.status = 'done';
+        } else {
+          c.status = 'failed';
+          c.failReason = 'time';
+        }
+      } else if (c.id === 'noPower' || c.id === 'noShieldBreak' || c.id === 'flawless') {
+        c.progress = c.target;
+        c.status = 'done';
+      } else if (c.progress >= c.target) {
+        c.status = 'done';
+      }
+    }
+    if (c.status === 'done') {
+      this.runStats.contractDone++;
+      const tokens = this.addTokens(c.rewardTokens, 'contract');
+      const points = this.addScore(c.rewardPoints, { raw: true });
+      this.emit('contractComplete', {
+        id: c.id,
+        name: c.name,
+        level: this.level,
+        tokens,
+        points,
+        rewards: { tokens: c.rewardTokens, points: c.rewardPoints },
+      });
+    } else {
+      c.status = 'failed';
+      this.runStats.contractFailed++;
+      if (!alreadyFailed) {
+        this.emit('contractFailed', {
+          id: c.id,
+          name: c.name,
+          reason: c.failReason || 'incomplete',
+          level: this.level,
+        });
+      }
+    }
+    return c;
+  }
+
+  // -------------------------------------------------------------------------
+  // Hazards / special tiles
+  // -------------------------------------------------------------------------
+  shouldSlideTurn(cx, cy) {
+    if ((this.mutatorMods && this.mutatorMods.iceSlide) || 0) return true;
+    const f = this.hazardField;
+    if (!f || !f.ice || f.ice.size === 0) return false;
+    const cols = this.maze.cols;
+    return f.ice.has(`${wrapCol(cx, cols)},${cy}`);
+  }
+
+  beltDirAt(cx, cy) {
+    const f = this.hazardField;
+    if (!f || !f.belt || f.belt.size === 0) return null;
+    return f.belt.get(`${wrapCol(cx, this.maze.cols)},${cy}`) || null;
+  }
+
+  canPacEnter(cx, cy, dir) {
+    const maze = this.maze;
+    const nx = cx + dir.x;
+    const ny = cy + dir.y;
+    if (!isPacWalkable(maze.rows, nx, ny)) return false;
+    const cols = maze.cols;
+    const f = this.hazardField;
+    if (f && f.door && f.door.size > 0) {
+      const from = `${wrapCol(cx, cols)},${cy}`;
+      const to = `${wrapCol(nx, cols)},${ny}`;
+      const fromDoor = f.door.get(from);
+      if (fromDoor && (fromDoor.x !== dir.x || fromDoor.y !== dir.y)) return false;
+      const toDoor = f.door.get(to);
+      if (toDoor && (toDoor.x !== dir.x || toDoor.y !== dir.y)) return false;
+    }
+    if (this.guardBlocks && this.guardBlocks.length > 0) {
+      const key = `${wrapCol(nx, cols)},${ny}`;
+      for (const block of this.guardBlocks) {
+        if (block.key === key && block.ttl > 0) return false;
+      }
+    }
+    return true;
+  }
+
+  handlePortal(c, r) {
+    const f = this.hazardField;
+    if (!f || !f.portal || f.portal.size === 0 || this.portalCooldown > 0) return false;
+    const cols = this.maze.cols;
+    const dest = f.portal.get(`${wrapCol(c, cols)},${r}`);
+    if (!dest) return false;
+    const fromX = c;
+    const fromY = r;
+    this.pac.x = dest.c;
+    this.pac.y = dest.r;
+    this.portalCooldown = 0.9;
+    this.recordPacTrail(dest.c, dest.r);
+    this.consumeAt(dest.c, dest.r);
+    this.emit('portalUse', {
+      fromX,
+      fromY,
+      x: dest.c,
+      y: dest.r,
+      c: dest.c,
+      r: dest.r,
+    });
+    return true;
   }
   // -------------------------------------------------------------------------
   // Main update
@@ -10857,6 +13767,11 @@ class Game {
     if (this.frenzyTimer > 0) this.frenzyTimer = Math.max(0, this.frenzyTimer - dt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     this.updateEffects(dt);
+    this.updateAbilities(dt);
+    if (this.contract && this.contract.id === 'timed' && this.contract.status === 'active') {
+      this.contract.elapsed += dt;
+      if (this.contract.elapsed > this.contract.timeLimit) this.contractFail('time');
+    }
 
     if (hadFrenzy && this.frenzyTimer <= 0) {
       this.emit('frenzyEnd');
@@ -10916,17 +13831,65 @@ class Game {
     for (const ghost of this.ghosts) {
       this.updateGhost(ghost, dt);
     }
+    this.flushPendingGhosts();
+    this.filterDespawnedGhosts();
 
     this.resolveCollisions();
     if (this.state !== 'playing') return;
+    this.flushPendingGhosts();
+
+    if (this.mode === 'bossrush' && this.pendingBossRushClear) {
+      this.pendingBossRushClear = false;
+      this.completeLevel();
+      return;
+    }
 
     if (this.pelletsRemaining <= 0) this.completeLevel();
+  }
+
+  flushPendingGhosts() {
+    if (!this.pendingGhosts || this.pendingGhosts.length === 0) return;
+    for (const ghost of this.pendingGhosts) {
+      ghost.index = this.ghosts.length;
+      this.ghosts.push(ghost);
+    }
+    this.pendingGhosts = [];
+  }
+
+  filterDespawnedGhosts() {
+    if (!this.ghosts.some((ghost) => ghost.state === 'despawn')) return;
+    this.ghosts = this.ghosts.filter((ghost) => ghost.state !== 'despawn');
+    this.ghosts.forEach((ghost, index) => {
+      ghost.index = index;
+    });
   }
 
   updateEffects(dt) {
     if (this.feverTimer > 0) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
       if (this.feverTimer <= 0) this.emit('goldFeverEnd');
+    }
+    if (this.dashTimer > 0) {
+      this.dashTimer = Math.max(0, this.dashTimer - dt);
+      if (this.dashTimer <= 0) this.emit('dashEnd');
+    }
+    if (this.freezeTimer > 0) {
+      this.freezeTimer = Math.max(0, this.freezeTimer - dt);
+      if (this.freezeTimer <= 0) this.emit('freezeEnd');
+    }
+    if (this.portalCooldown > 0) this.portalCooldown = Math.max(0, this.portalCooldown - dt);
+    if (this.guardBlocks && this.guardBlocks.length > 0) {
+      for (const block of this.guardBlocks) {
+        if (block.ttl > 0) block.ttl = Math.max(0, block.ttl - dt);
+      }
+      const expired = this.guardBlocks.filter((block) => block.ttl <= 0);
+      if (expired.length > 0) {
+        this.guardBlocks = this.guardBlocks.filter((block) => block.ttl > 0);
+        for (const ghost of this.ghosts) {
+          if (ghost.guardBlock && ghost.guardBlock.ttl <= 0) ghost.guardBlock = null;
+        }
+        for (const block of expired) this.emit('guardExpire', { c: block.c, r: block.r });
+      }
     }
     if (this.hasteTimer > 0) {
       this.hasteTimer = Math.max(0, this.hasteTimer - dt);
@@ -10970,6 +13933,13 @@ class Game {
       this.emit('gameOver', {
         score: this.score,
         level: this.level,
+        mode: this.mode,
+        seed: this.seed,
+        ascension: this.ascension,
+        character: this.character || 'classic',
+        tokens: this.tokens,
+        time: this.runStats.time,
+        bossrushStage: this.mode === 'bossrush' ? this.bossrushStage : null,
         stats: { ...this.runStats },
       });
     }
@@ -11055,6 +14025,7 @@ class Game {
     const maze = this.maze;
     let remaining = this.getPacSpeed() * dt;
     let guard = 0;
+    let beltBonusUsed = false;
     pac.moving = false;
 
     while (remaining > 1e-9 && guard++ < 32 && this.state === 'playing') {
@@ -11064,7 +14035,7 @@ class Game {
       }
 
       // Forgiving cornering: snap to the upcoming center when a perpendicular
-      // turn is queued and its target tile is open.
+      // turn is queued and its target tile is open. On ice the turn waits.
       let cx = Math.round(pac.x);
       let cy = Math.round(pac.y);
       const offAxis = Math.hypot(cx - pac.x, cy - pac.y);
@@ -11075,7 +14046,8 @@ class Game {
         !dirEquals(pac.nextDir, pac.dir) &&
         !isReverse(pac.nextDir, pac.dir) &&
         offAxis <= cornerLimit &&
-        isPacWalkable(maze.rows, cx + pac.nextDir.x, cy + pac.nextDir.y)
+        !this.shouldSlideTurn(cx, cy) &&
+        this.canPacEnter(cx, cy, pac.nextDir)
       ) {
         const old = cloneDir(pac.dir);
         pac.x = cx;
@@ -11084,6 +14056,7 @@ class Game {
         if (!dirEquals(old, pac.dir)) this.recordTurn(cx, cy);
         this.recordPacTrail(cx, cy);
         this.consumeAt(cx, cy);
+        this.handlePortal(cx, cy);
       }
 
       cx = Math.round(pac.x);
@@ -11093,14 +14066,45 @@ class Game {
       if (atCenter) {
         pac.x = cx;
         pac.y = cy;
-        if (pac.nextDir && isPacWalkable(maze.rows, cx + pac.nextDir.x, cy + pac.nextDir.y)) {
+        const onIce = this.shouldSlideTurn(cx, cy);
+        if (this.slidePending) {
+          // Finish the delayed slide turn on the next tile.
+          this.slidePending = false;
+          if (
+            pac.nextDir &&
+            !dirEquals(pac.nextDir, pac.dir) &&
+            !isReverse(pac.nextDir, pac.dir) &&
+            this.canPacEnter(cx, cy, pac.nextDir)
+          ) {
+            pac.dir = cloneDir(pac.nextDir);
+            this.recordTurn(cx, cy);
+          }
+        } else if (pac.nextDir && this.canPacEnter(cx, cy, pac.nextDir)) {
           const old = cloneDir(pac.dir);
-          if (!dirEquals(old, pac.nextDir)) {
+          const turning = !dirEquals(old, pac.nextDir);
+          const perpendicular = turning && !isReverse(old, pac.nextDir);
+          if (perpendicular && onIce && this.canPacEnter(cx, cy, pac.dir)) {
+            // Ice: slide one more tile before the queued turn applies.
+            this.slidePending = true;
+          } else if (turning) {
             pac.dir = cloneDir(pac.nextDir);
             if (!isReverse(old, pac.dir)) this.recordTurn(cx, cy);
           }
         }
-        if (!isPacWalkable(maze.rows, cx + pac.dir.x, cy + pac.dir.y)) {
+
+        // Conveyor belts shove Pac-Man along their arrow.
+        const beltDir = this.beltDirAt(cx, cy);
+        if (beltDir) {
+          if (!dirEquals(beltDir, pac.dir) && this.canPacEnter(cx, cy, beltDir)) {
+            pac.dir = cloneDir(beltDir);
+          }
+          if (!beltBonusUsed && dirEquals(beltDir, pac.dir)) {
+            remaining += BELT_SPEED * dt;
+            beltBonusUsed = true;
+          }
+        }
+
+        if (!this.canPacEnter(cx, cy, pac.dir)) {
           break;
         }
         this.recordPacTrail(cx, cy);
@@ -11133,6 +14137,7 @@ class Game {
         pac.y = ny;
         this.recordPacTrail(nx, ny);
         this.consumeAt(nx, ny);
+        this.handlePortal(nx, ny);
       }
     }
   }
@@ -11193,6 +14198,8 @@ class Game {
         magnetized: magnet,
       });
     } else {
+      this.powerPelletsThisWave++;
+      if (this.contract && this.contract.id === 'noPower') this.contractFail('power');
       const points = this.addScore(50 * this.stats.powerPelletValueMult);
       this.addFrenzy(FRENZY_CHARGE.power * this.stats.powerFrenzyMult);
       this.emit('pellet', {
@@ -11309,6 +14316,7 @@ class Game {
     fruit.active = false;
     fruit.timer = 0;
     this.runStats.fruits++;
+    if (this.contract && this.contract.id === 'crystal') this.contractProgress(1);
     const result = this.applyCrystalEffect(tier, { x: fruit.x, y: fruit.y });
     this.emit('fruitCollect', {
       x: fruit.x,
@@ -11345,6 +14353,10 @@ class Game {
 
     for (let i = 0; i < times; i++) {
       this.applyCrystalEffectOnce(info.effect, mult, { x, y, summary });
+    }
+    // Crystals also recharge the active abilities a little.
+    if (this.mode !== 'classic') {
+      this.addAbilityCharge(Math.round(12 * mult), 'crystal');
     }
     this.emit('crystalEffect', {
       tier,
@@ -11498,6 +14510,16 @@ class Game {
   }
 
   updateGhost(ghost, dt) {
+    if (ghost.isMinion) {
+      ghost.ttl -= dt;
+      if (ghost.ttl <= 0) {
+        ghost.state = 'despawn';
+        this.emit('ghostDespawn', { id: ghost.id, x: ghost.x, y: ghost.y });
+        return;
+      }
+    }
+    if (ghost.blinkFlash > 0) ghost.blinkFlash = Math.max(0, ghost.blinkFlash - dt);
+
     if (ghost.state === 'house') {
       ghost.bobPhase += dt * 4.3;
       ghost.x = ghost.home.x;
@@ -11515,7 +14537,14 @@ class Game {
       return;
     }
 
-    if (ghost.state === 'normal' && !this.isGhostEdible(ghost)) {
+    if (ghost.state !== 'normal') {
+      ghost.dashing = 0;
+      ghost.charging = 0;
+      this.moveGridGhost(ghost, dt);
+      return;
+    }
+
+    if (!this.isGhostEdible(ghost)) {
       if (ghost.ai === 'dasher') {
         if (ghost.dashing > 0) {
           ghost.dashing = Math.max(0, ghost.dashing - dt);
@@ -11537,11 +14566,298 @@ class Game {
           }
         }
       }
+
+      // --- v1.1 archetypes ------------------------------------------------
+      if (ghost.ai === 'mimik') {
+        if (ghost.disguised) {
+          ghost.mimikTimer -= dt;
+          const dist = Math.hypot(this.pac.x - ghost.x, this.pac.y - ghost.y);
+          if (dist <= MIMIK_AMBUSH_RADIUS || ghost.mimikTimer <= 0) this.revealMimik(ghost);
+          return;
+        }
+        if (ghost.ambushTimer > 0) {
+          ghost.ambushTimer = Math.max(0, ghost.ambushTimer - dt);
+        } else {
+          ghost.mimikCooldown = Math.max(0, (ghost.mimikCooldown || 0) - dt);
+          const cx = Math.round(ghost.x);
+          const cy = Math.round(ghost.y);
+          const atCenter =
+            Math.abs(ghost.x - cx) < 0.05 && Math.abs(ghost.y - cy) < 0.05;
+          const dist = Math.hypot(this.pac.x - cx, this.pac.y - cy);
+          if (ghost.mimikCooldown <= 0 && dist > 5.5 && atCenter) {
+            this.hideMimik(ghost, cx, cy);
+          }
+        }
+      } else if (ghost.ai === 'blinker') {
+        ghost.blinkTimer -= dt;
+        if (ghost.blinkTimer <= 0) {
+          if (this.blinkerTeleport(ghost)) {
+            ghost.blinkTimer = Math.max(2.1, 4.4 - this.level * 0.04);
+            ghost.blinkFlash = 0.4;
+          } else {
+            ghost.blinkTimer = 1.0;
+          }
+        }
+      }
+
+      if (ghost.ai === 'guardian' || ghost.bossStyle === 'gate') {
+        ghost.guardTimer -= dt;
+        if (ghost.guardTimer <= 0) {
+          const count = ghost.bossStyle === 'gate' ? 2 : 1;
+          if (this.placeGuardBlocks(ghost, count) > 0) {
+            ghost.guardTimer =
+              ghost.bossStyle === 'gate'
+                ? Math.max(4.2, 6.2 - this.level * 0.03)
+                : Math.max(4.6, 7.6 - this.level * 0.05);
+          } else {
+            ghost.guardTimer = 1.0;
+          }
+        }
+      }
+
+      // --- v1.1 boss / mini-boss patterns ---------------------------------
+      if (ghost.bossStyle === 'teleport') {
+        ghost.bossTimer -= dt;
+        if (ghost.bossTimer <= 0) {
+          if (
+            this.teleportGhostNear(ghost, {
+              minPac: 3,
+              maxPac: 6,
+              minGhost: 2,
+              maxGhost: 12,
+              extra: { boss: true },
+            })
+          ) {
+            ghost.bossTimer = Math.max(2.6, 5.4 - ghost.phase * 0.8 - this.level * 0.03);
+          } else {
+            ghost.bossTimer = 1.0;
+          }
+        }
+      } else if (ghost.bossStyle === 'charge') {
+        if (ghost.charging > 0) {
+          ghost.charging = Math.max(0, ghost.charging - dt);
+          if (ghost.charging <= 0) ghost.bossTimer = Math.max(1.6, 3.0 - ghost.phase * 0.4);
+        } else {
+          ghost.bossTimer -= dt;
+          if (ghost.bossTimer <= 0) {
+            ghost.charging = 1.45 + ghost.phase * 0.15;
+            this.emit('ghostDash', {
+              id: ghost.id,
+              boss: true,
+              x: ghost.x,
+              y: ghost.y,
+              charging: ghost.charging,
+            });
+          }
+        }
+      } else if (ghost.bossStyle === 'summon') {
+        ghost.bossTimer -= dt;
+        if (ghost.bossTimer <= 0) {
+          const summoned = this.summonMinions(ghost, 2);
+          ghost.bossTimer = summoned > 0 ? Math.max(5.5, 8.5 - ghost.phase * 1.2) : 1.5;
+        }
+      } else if (ghost.bossStyle === 'twins') {
+        if (ghost.charging > 0) {
+          ghost.charging = Math.max(0, ghost.charging - dt);
+        } else {
+          ghost.bossTimer -= dt;
+          if (ghost.bossTimer <= 0) {
+            ghost.charging = 1.1;
+            ghost.bossTimer = 3.4;
+            this.emit('ghostDash', {
+              id: ghost.id,
+              boss: true,
+              x: ghost.x,
+              y: ghost.y,
+              charging: ghost.charging,
+            });
+          }
+        }
+      }
     } else {
       ghost.dashing = 0;
+      ghost.charging = 0;
+      if (ghost.ai === 'mimik' && ghost.disguised) {
+        ghost.disguised = false;
+        ghost.ambushTimer = 0.8;
+      }
     }
 
     this.moveGridGhost(ghost, dt);
+  }
+
+  teleportGhostNear(
+    ghost,
+    { minPac = 3, maxPac = 8, minGhost = 0, maxGhost = 99, event = 'ghostTeleport', extra = {} } = {},
+  ) {
+    const rows = this.maze.rows;
+    const cols = this.maze.cols;
+    const rowCount = this.maze.rowCount;
+    const pc = Math.round(this.pac.x);
+    const pr = Math.round(this.pac.y);
+    const gc = Math.round(ghost.x);
+    const gr = Math.round(ghost.y);
+    const candidates = [];
+    for (let r = 1; r < rowCount - 1; r++) {
+      for (let c = 0; c < cols; c++) {
+        const ch = rows[r][c];
+        if (ch !== '.' && ch !== 'o' && ch !== ' ') continue;
+        if (ch === ' ') {
+          if (!isTunnel(c, r, cols, this.maze.tunnelRow)) continue;
+        }
+        const dxP = Math.abs(c - pc);
+        const dPac = Math.min(dxP, cols - dxP) + Math.abs(r - pr);
+        if (dPac < minPac || dPac > maxPac) continue;
+        const dxG = Math.abs(c - gc);
+        const dGhost = Math.min(dxG, cols - dxG) + Math.abs(r - gr);
+        if (dGhost < minGhost || dGhost > maxGhost) continue;
+        candidates.push({ c, r });
+      }
+    }
+    if (candidates.length === 0) return false;
+    const pick = candidates[Math.floor(this.rng() * candidates.length) % candidates.length];
+    const fromX = ghost.x;
+    const fromY = ghost.y;
+    ghost.x = pick.c;
+    ghost.y = pick.r;
+    ghost.dashing = 0;
+    ghost.charging = 0;
+    ghost.waypoints = [];
+    const options = DIR_LIST.filter((d) =>
+      isGhostWalkable(rows, pick.c + d.x, pick.r + d.y),
+    );
+    ghost.dir = options.length
+      ? cloneDir(options[Math.floor(this.rng() * options.length) % options.length])
+      : cloneDir(LEFT);
+    this.emit(event, {
+      id: ghost.id,
+      fromX,
+      fromY,
+      x: pick.c,
+      y: pick.r,
+      c: pick.c,
+      r: pick.r,
+      ...extra,
+    });
+    return true;
+  }
+
+  blinkerTeleport(ghost) {
+    const gc = Math.round(ghost.x);
+    const gr = Math.round(ghost.y);
+    const pc = Math.round(this.pac.x);
+    const pr = Math.round(this.pac.y);
+    const cols = this.maze.cols;
+    const dx = Math.abs(gc - pc);
+    const current = Math.min(dx, cols - dx) + Math.abs(gr - pr);
+    if (current <= 2) return false;
+    return this.teleportGhostNear(ghost, {
+      minPac: 2,
+      maxPac: current - 1,
+      minGhost: 2,
+      maxGhost: 5,
+      event: 'ghostBlink',
+      extra: { blinker: true },
+    });
+  }
+
+  revealMimik(ghost) {
+    if (!ghost.disguised) return;
+    ghost.disguised = false;
+    ghost.ambushTimer = 1.6;
+    ghost.mimikCooldown = 4.6;
+    this.emit('mimikReveal', { id: ghost.id, x: ghost.x, y: ghost.y });
+  }
+
+  hideMimik(ghost, cx, cy) {
+    ghost.disguised = true;
+    ghost.x = cx;
+    ghost.y = cy;
+    ghost.mimikTimer = MIMIK_HIDE_AFTER;
+    ghost.dir = cloneDir(LEFT);
+    this.emit('mimikHide', { id: ghost.id, x: cx, y: cy });
+  }
+
+  placeGuardBlocks(ghost, count = 1) {
+    const rows = this.maze.rows;
+    const cols = this.maze.cols;
+    const pc = Math.round(this.pac.x);
+    const pr = Math.round(this.pac.y);
+    const pd = this.pac.dir || LEFT;
+    if (!this.guardBlocks) this.guardBlocks = [];
+    const taken = (c, r) =>
+      this.guardBlocks.some((b) => b.key === `${c},${r}` && b.ttl > 0) ||
+      this.ghosts.some(
+        (g) => g !== ghost && g.state !== 'despawn' && Math.round(g.x) === c && Math.round(g.y) === r,
+      );
+    const free = (c, r) => {
+      if (!isPacWalkable(rows, c, r)) return false;
+      if (isTunnel(c, r, cols, this.maze.tunnelRow)) return false;
+      if (c === pc && r === pr) return false;
+      if (c === Math.round(ghost.x) && r === Math.round(ghost.y)) return false;
+      return !taken(c, r);
+    };
+    const spots = [];
+    const push = (c, r) => {
+      if (spots.length >= count) return;
+      if (!free(c, r)) return;
+      if (spots.some((s) => s.c === c && s.r === r)) return;
+      spots.push({ c, r });
+    };
+    for (const step of [2, 3, 1]) {
+      push(wrapCol(pc + pd.x * step, cols), pr + pd.y * step);
+    }
+    for (const d of DIR_LIST) push(wrapCol(pc + d.x, cols), pr + d.y);
+    if (spots.length === 0) return 0;
+    const ttl = ghost.bossStyle === 'gate' ? 3.4 : 3.0;
+    for (const spot of spots) {
+      const block = {
+        key: `${spot.c},${spot.r}`,
+        c: spot.c,
+        r: spot.r,
+        ttl,
+        ghostId: ghost.id,
+      };
+      this.guardBlocks.push(block);
+      ghost.guardBlock = { ...block };
+      this.emit('guardBlock', {
+        id: ghost.id,
+        c: spot.c,
+        r: spot.r,
+        x: spot.c,
+        y: spot.r,
+        ttl,
+      });
+    }
+    return spots.length;
+  }
+
+  summonMinions(ghost, count = 2) {
+    const alive =
+      this.ghosts.filter((g) => g.isMinion && g.state !== 'despawn').length +
+      this.pendingGhosts.filter((g) => g.isMinion).length;
+    const room = Math.max(0, 4 - alive);
+    const n = Math.min(count, room);
+    if (n <= 0) return 0;
+    const exit = this.maze.houseExit;
+    for (let i = 0; i < n; i++) {
+      const idx = this.ghosts.length + this.pendingGhosts.length + i;
+      const minion = this.createGhost('minion', idx, GHOST_DEFS.minion, {
+        isMinion: true,
+        ttl: 7.5,
+        x: exit.x,
+        y: exit.y,
+        state: 'normal',
+        startingOutside: true,
+        dir: cloneDir(LEFT),
+        speedMult: 1 + 0.04 * (ghost.phase - 1),
+      });
+      minion.armor = 0;
+      minion.maxArmor = 0;
+      this.pendingGhosts.push(minion);
+    }
+    this.emit('ghostSummon', { id: ghost.id, count: n, x: ghost.x, y: ghost.y });
+    return n;
   }
 
   wraithTeleport(ghost) {
@@ -11655,7 +14971,7 @@ class Game {
       }
       speed *= ghost.speedMult || 1;
     } else {
-      speed *= 1 + (stats.riskGhostSpeed || 0) + (mut.ghostSpeed || 0);
+      speed *= 1 + (stats.riskGhostSpeed || 0) + (stats.ghostSpeed || 0) + (mut.ghostSpeed || 0);
       speed *= 1 - Math.min(0.45, stats.ghostSlow || 0);
       speed *= ghost.speedMult || 1;
       // Past level 50 the base speed is capped, so uncapped scaling continues
@@ -11668,6 +14984,7 @@ class Game {
         else if (ratio <= ELROY_RATIO_1) speed *= ELROY_BOOST_1;
       }
       if (ghost.ai === 'dasher' && ghost.dashing > 0) speed *= 1.45;
+      if (ghost.charging > 0) speed *= 1.5;
       if (ghost.boss) speed *= 1.03;
     }
     if (
@@ -11681,6 +14998,7 @@ class Game {
       speed *= TUNNEL_SPEED_MULT * (1 - Math.min(0.5, stats.tunnelGhostSlow || 0));
     }
     if (this.slowTimer > 0) speed *= Math.max(0.25, 1 - (this.slowFactor || 0.45));
+    if (this.freezeTimer > 0) speed *= Math.max(0.15, this.freezeFactor || 0.42);
     return speed;
   }
 
@@ -11763,7 +15081,8 @@ class Game {
     }
 
     const dashing = ghost.ai === 'dasher' && ghost.dashing > 0;
-    const useScatter = this.ghostMode === 'scatter' && !ghost.boss && !dashing;
+    const charging = ghost.charging > 0;
+    const useScatter = this.ghostMode === 'scatter' && !ghost.boss && !dashing && !charging;
     const target = useScatter ? ghost.scatter : this.getChaseTarget(ghost);
     return this.pickClosest(candidates, cx, cy, target);
   }
@@ -11817,6 +15136,11 @@ class Game {
 
   reverseNormalGhosts() {
     for (const ghost of this.ghosts) {
+      if (ghost.ai === 'mimik' && ghost.disguised) {
+        ghost.disguised = false;
+        ghost.ambushTimer = 0.6;
+        ghost.mimikCooldown = 4.6;
+      }
       if (ghost.state === 'normal') {
         ghost.dir = { x: -ghost.dir.x, y: -ghost.dir.y };
       }
@@ -11842,7 +15166,12 @@ class Game {
   resolveCollisions() {
     if (this.invulnTimer > 0) return;
     for (const ghost of this.ghosts) {
-      if (ghost.state === 'house' || ghost.state === 'eaten' || ghost.state === 'entering') {
+      if (
+        ghost.state === 'house' ||
+        ghost.state === 'eaten' ||
+        ghost.state === 'entering' ||
+        ghost.state === 'despawn'
+      ) {
         continue;
       }
       const dx = ghost.x - this.pac.x;
@@ -11863,7 +15192,11 @@ class Game {
 
   biteGhost(ghost) {
     if (ghost.armor > 0) {
-      const dmg = Math.max(1, Math.round(this.stats.bossDamage || 1));
+      const mut = this.mutator ? this.mutator.mods : {};
+      const dmg = Math.max(
+        1,
+        Math.round((this.stats.bossDamage || 1) + (mut.bossDamageBonus || 0)),
+      );
       const before = ghost.armor;
       ghost.armor = Math.max(0, ghost.armor - dmg);
       const broken = before - ghost.armor;
@@ -11881,6 +15214,23 @@ class Game {
         boss: ghost.boss,
         armorBroken: ghost.armor <= 0,
       });
+      if (ghost.boss) {
+        const ratio = ghost.maxArmor > 0 ? ghost.armor / ghost.maxArmor : 0;
+        const newPhase = ghost.armor <= 0 ? 3 : ratio <= 0.5 ? 2 : 1;
+        if (newPhase > (ghost.phase || 1)) {
+          ghost.phase = newPhase;
+          this.emit('bossPhase', {
+            id: ghost.id,
+            name: ghost.name,
+            phase: newPhase,
+            armor: ghost.armor,
+            maxArmor: ghost.maxArmor,
+            x: ghost.x,
+            y: ghost.y,
+            boss: true,
+          });
+        }
+      }
       return;
     }
     this.eatGhost(ghost);
@@ -11909,6 +15259,12 @@ class Game {
       (this.stats.ghostFrenzyBonus || 0) +
       (mut.ghostFrenzy || 0);
     this.addFrenzy(charge);
+    if (this.mode !== 'classic') this.addAbilityCharge(10, 'ghost');
+
+    if (this.contract) {
+      if (this.contract.id === 'ghostChain') this.contractProgress(1);
+      if (this.contract.id === 'bossBane' && ghost.boss) this.contractProgress(1);
+    }
 
     let extended = false;
     if (this.stats.chainExtend > 0 && this.isPowerActive()) {
@@ -11951,6 +15307,7 @@ class Game {
 
     if (wasBoss) {
       this.runStats.bossKills++;
+      if (this.mode === 'bossrush') this.pendingBossRushClear = true;
       if (this.stats.bossLife > 0) {
         const before = this.lives;
         this.lives = Math.min(this.getMaxLives(), this.lives + Math.round(this.stats.bossLife));
@@ -11965,6 +15322,7 @@ class Game {
       }
       this.emit('bossDefeated', {
         id: ghost.id,
+        name: ghost.name,
         x: ghost.x,
         y: ghost.y,
         points,
@@ -11972,12 +15330,50 @@ class Game {
         level: this.level,
       });
     }
+    // Splitter: eating one releases two smaller splitlings.
+    if (ghost.ai === 'splitter' && !ghost.isSplitling) this.queueSplitlings(ghost);
+  }
+
+  queueSplitlings(ghost) {
+    const def = GHOST_DEFS.splitter;
+    let spot = { x: Math.round(ghost.x), y: Math.round(ghost.y) };
+    for (const off of DIR_LIST) {
+      const c = Math.round(ghost.x) + off.x;
+      const r = Math.round(ghost.y) + off.y;
+      if (isGhostWalkable(this.maze.rows, c, r)) {
+        spot = { x: c, y: r };
+        break;
+      }
+    }
+    const count = 2;
+    for (let i = 0; i < count; i++) {
+      const idx = this.ghosts.length + this.pendingGhosts.length + i;
+      const child = this.createGhost('splitling', idx, def, {
+        name: 'Odłamek',
+        title: 'Odłamek Splittera',
+        isSplitling: true,
+        startingOutside: true,
+        x: spot.x,
+        y: spot.y,
+        state: 'normal',
+        dir: cloneDir(i === 0 ? LEFT : RIGHT),
+        immunityPowerId: -1,
+        speedMult: 1.15,
+        pointsMult: 0.5,
+      });
+      child.armor = 0;
+      child.maxArmor = 0;
+      child.elite = null;
+      this.pendingGhosts.push(child);
+    }
+    this.emit('ghostSplit', { id: ghost.id, x: ghost.x, y: ghost.y, count });
   }
 
   breakShield() {
     this.shield = Math.max(0, this.shield - 1);
     this.invulnTimer = INVULN_AFTER_SHIELD + (this.stats.invulnBonus || 0);
     this.runStats.shieldBlocks++;
+    if (this.contract && this.contract.id === 'noShieldBreak') this.contractFail('shield');
     this.reverseNormalGhosts();
     let slowed = 0;
     if (this.stats.shieldBreakSlow > 0) {
@@ -12006,11 +15402,15 @@ class Game {
 
     this.lives = Math.max(0, this.lives - 1);
     this.runStats.deaths++;
+    if (this.contract && this.contract.id === 'flawless') this.contractFail('death');
     const hadPower = this.powerTimer > 0;
     const hadFrenzy = this.frenzyTimer > 0;
     this.powerTimer = 0;
     this.frenzyTimer = 0;
     this.invulnTimer = 0;
+    this.dashTimer = 0;
+    this.freezeTimer = 0;
+    this.slidePending = false;
     this.ghostCombo = 0;
     this.pendingCombo = 0;
     this.hasteTimer = 0;
@@ -12049,6 +15449,9 @@ class Game {
     this.slowTimer = 0;
     this.slowFactor = 0.45;
     this.afterFrenzyTimer = 0;
+    this.dashTimer = 0;
+    this.freezeTimer = 0;
+    this.slidePending = false;
     this.runStats.levelsCleared++;
 
     const baseBonus = 500 + this.level * 150;
@@ -12056,26 +15459,95 @@ class Game {
     this.addScore(bonus, { raw: true });
 
     const cycle = this.cycle || getCycle(this.level);
-    const cycleBonus = this.level % 4 === 0 ? 1000 + cycle * 250 : 0;
+    const isRogue = this.isRogueliteLike();
+    const cycleBonus = isRogue && this.level % 4 === 0 ? 1000 + cycle * 250 : 0;
     if (cycleBonus > 0) this.addScore(cycleBonus, { raw: true });
 
-    this.state = 'levelclear';
-    this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
-      (u) => u.id,
-    );
+    if (this.powerPelletsThisWave === 0) this.runStats.powerFreeWaves++;
+
+    const contractResult = isRogue ? this.resolveContract() : null;
+    let tokens = 0;
+    if (isRogue && this.level % 4 === 0) tokens = this.addTokens(2, 'boss');
+
+    if (isRogue) {
+      this.state = 'levelclear';
+      this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
+        (u) => u.id,
+      );
+      this.pactOffer = isPactWave(this.level) ? this.rollPactOffer() : null;
+      this.emit('levelClear', {
+        level: this.level,
+        bonus,
+        baseBonus,
+        cycle,
+        cycleBonus,
+        offers: [...this.offers],
+        score: this.score,
+        nextLevel: this.level + 1,
+        mode: this.mode,
+        tokens,
+        currentTokens: this.tokens,
+        contract:
+          contractResult && contractResult.status === 'done'
+            ? { id: contractResult.id, name: contractResult.name, status: contractResult.status }
+            : null,
+        pact: this.pactOffer
+          ? {
+              augmentId: this.pactOffer.augmentId,
+              augmentName: this.pactOffer.augment.name,
+              curse: { ...this.pactOffer.curse },
+            }
+          : null,
+      });
+      if (cycleBonus > 0) {
+        this.emit('cycleClear', { cycle, bonus: cycleBonus, score: this.score });
+      }
+      return;
+    }
+
+    // Classic arcade & Boss Rush: no draft — straight into the next wave.
+    const prevLevel = this.level;
+    const prevRings = this.maze.rings;
+    const prevCycle = getCycle(this.level);
+    if (this.mode === 'bossrush') {
+      this.bossrushStage++;
+      this.level = 4 * this.bossrushStage;
+    } else {
+      this.level++;
+    }
+    this.offers = [];
+    this.pactOffer = null;
+    this.doublePickRemaining = 0;
+    this.discardPending = false;
     this.emit('levelClear', {
-      level: this.level,
+      level: prevLevel,
       bonus,
       baseBonus,
       cycle,
       cycleBonus,
-      offers: [...this.offers],
+      offers: [],
       score: this.score,
-      nextLevel: this.level + 1,
+      nextLevel: this.level,
+      mode: this.mode,
+      tokens,
+      currentTokens: this.tokens,
+      time: this.runStats.time,
+      bossrushStage: this.mode === 'bossrush' ? this.bossrushStage : null,
     });
-    if (cycleBonus > 0) {
-      this.emit('cycleClear', { cycle, bonus: cycleBonus, score: this.score });
+    this.prepareLevel();
+    this.state = 'ready';
+    this.readyTimer = READY_TIME;
+    this.paused = false;
+    this.emit('levelStart', this.getLevelMeta());
+    if (this.maze.rings > prevRings) {
+      this.emit('mazeGrow', {
+        rings: this.maze.rings,
+        cols: this.maze.cols,
+        rowCount: this.maze.rowCount,
+      });
     }
+    if (this.cycle > prevCycle) this.emit('cycleStart', { cycle: this.cycle });
+    this.emit('ready', { level: this.level, intro: true });
   }
 }
   __e.Game = Game;

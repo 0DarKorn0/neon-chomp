@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   UPGRADE_LIST,
   OVERDRIVE_LIST,
+  EVOLUTION_LIST,
   UPGRADES,
   RARITIES,
   BASE_STATS,
@@ -13,6 +14,8 @@ import {
   synergyHints,
   getMaxLives,
   computeStats,
+  eligibleEvolutions,
+  isEvolutionEligible,
   rollUpgradeOffers,
   upgradeDescription,
 } from '../src/upgrades.js';
@@ -34,10 +37,11 @@ function statsWithoutSynergy(requiredIds) {
 // ---------------------------------------------------------------------------
 // Catalogue shape
 // ---------------------------------------------------------------------------
-test('augment catalogue: 108 regular cards + 4 overdrive fallbacks', () => {
+test('augment catalogue: 108 regular cards + 8 overdrive fallbacks + 6 evolutions', () => {
   assert.equal(UPGRADE_LIST.length, 108);
-  assert.equal(OVERDRIVE_LIST.length, 4);
-  assert.equal(Object.keys(UPGRADES).length, 112);
+  assert.equal(OVERDRIVE_LIST.length, 8);
+  assert.equal(EVOLUTION_LIST.length, 6);
+  assert.equal(Object.keys(UPGRADES).length, 122);
 
   const byRarity = {};
   for (const u of UPGRADE_LIST) byRarity[u.rarity] = (byRarity[u.rarity] || 0) + 1;
@@ -61,7 +65,7 @@ test('augment catalogue: 108 regular cards + 4 overdrive fallbacks', () => {
     assert.ok(!u.overdrive, `regular card ${u.id} is not marked overdrive`);
   }
 
-  assert.deepEqual(Object.keys(RARITIES), ['common', 'rare', 'epic', 'legendary', 'overdrive']);
+  assert.deepEqual(Object.keys(RARITIES), ['common', 'rare', 'epic', 'legendary', 'evolution', 'overdrive']);
   for (const o of OVERDRIVE_LIST) {
     assert.equal(o.rarity, 'overdrive');
     assert.equal(o.overdrive, true);
@@ -71,6 +75,17 @@ test('augment catalogue: 108 regular cards + 4 overdrive fallbacks', () => {
     assert.equal(UPGRADES[o.id], o);
     assert.match(o.icon, /^i-[a-z]+$/);
     assert.ok(o.desc.length >= 10);
+  }
+  for (const e of EVOLUTION_LIST) {
+    assert.equal(e.rarity, 'evolution');
+    assert.equal(e.evolution, true);
+    assert.equal(e.maxStacks, 1);
+    assert.equal(typeof e.apply, 'function');
+    assert.ok(!ids.has(e.id), `evolution id ${e.id} clashes with regular cards`);
+    assert.equal(UPGRADES[e.id], e);
+    assert.match(e.icon, /^i-[a-z]+$/);
+    assert.ok(e.name.length >= 3 && e.desc.length >= 10);
+    assert.ok(e.requires && (e.requires.synergy || Array.isArray(e.requires.maxed)));
   }
 });
 
@@ -238,7 +253,7 @@ test('every augment in the catalogue can be offered', () => {
     const owned = { ...MAXED };
     delete owned[upgrade.id];
     const desired = 3 + computeStats(owned).offerCountBonus;
-    const offers = rollUpgradeOffers(owned, 2, seededRng(7));
+    const offers = rollUpgradeOffers(owned, 2, seededRng(7), 3, { includeEvolutions: false });
     assert.equal(offers.length, desired);
     assert.equal(offers[0].id, upgrade.id, `expected ${upgrade.id} to be offered`);
     assert.equal(offers[0].rarity, upgrade.rarity);
@@ -253,7 +268,7 @@ test('maxed-out augments are excluded and the draft pads with overdrives', () =>
   const owned = { ...MAXED };
   owned.turbo = UPGRADES.turbo.maxStacks - 1;
   for (let seed = 1; seed <= 25; seed++) {
-    const offers = rollUpgradeOffers(owned, 3, seededRng(seed));
+    const offers = rollUpgradeOffers(owned, 3, seededRng(seed), 3, { includeEvolutions: false });
     assert.equal(offers.length, 4);
     assert.equal(offers[0].id, 'turbo');
     assert.equal(new Set(offers.map((u) => u.id)).size, 4);
@@ -261,19 +276,18 @@ test('maxed-out augments are excluded and the draft pads with overdrives', () =>
     for (const fallback of offers.slice(1)) assert.equal(fallback.rarity, 'overdrive');
   }
 
-  // Everything maxed: exactly the four overdrive cards, never a regular upgrade.
+  // Everything maxed: four distinct overdrive cards, never a regular upgrade.
   for (let seed = 1; seed <= 25; seed++) {
-    const offers = rollUpgradeOffers(MAXED, 5, seededRng(seed));
+    const offers = rollUpgradeOffers(MAXED, 5, seededRng(seed), 3, { includeEvolutions: false });
     assert.equal(offers.length, 4);
-    assert.deepEqual(
-      offers.map((u) => u.id).sort(),
-      OVERDRIVE_LIST.map((u) => u.id).sort(),
-    );
+    assert.equal(new Set(offers.map((u) => u.id)).size, 4);
+    assert.ok(offers.every((u) => u.overdrive));
+    for (const o of offers) assert.ok(OVERDRIVE_LIST.includes(o));
   }
 
   // Overdrive stacks never cap, so they stay eligible at 999 owned.
   const partly = { ...ALL_MAXED, odScore: 3, odSpeed: 3 };
-  const offers = rollUpgradeOffers(partly, 5, seededRng(11));
+  const offers = rollUpgradeOffers(partly, 5, seededRng(11), 3, { includeEvolutions: false });
   assert.equal(offers.length, 4);
   assert.equal(new Set(offers.map((u) => u.id)).size, 4);
   assert.ok(offers.every((u) => u.overdrive));
@@ -283,13 +297,13 @@ test('extraLife is only offered below the life cap', () => {
   const owned = { ...MAXED, extraLife: UPGRADES.extraLife.maxStacks - 1 };
   const lifeCap = getMaxLives(owned); // MAXED includes bigHeart, so the cap is 6.
   // At the cap extraLife is skipped, so the draft falls back to overdrives only.
-  const capped = rollUpgradeOffers(owned, lifeCap, seededRng(1));
+  const capped = rollUpgradeOffers(owned, lifeCap, seededRng(1), 3, { includeEvolutions: false });
   assert.equal(capped.length, 4);
   assert.equal(new Set(capped.map((u) => u.id)).size, 4);
   assert.ok(capped.every((u) => u.rarity === 'overdrive'));
 
   // With a free life slot it becomes the only regular card on offer.
-  const open = rollUpgradeOffers(owned, lifeCap - 1, seededRng(1));
+  const open = rollUpgradeOffers(owned, lifeCap - 1, seededRng(1), 3, { includeEvolutions: false });
   assert.equal(open.length, 4);
   assert.equal(open[0].id, 'extraLife');
   assert.deepEqual(open.slice(1).map((u) => u.rarity), ['overdrive', 'overdrive', 'overdrive']);
@@ -307,33 +321,35 @@ test('Szeroki Wybór (offerMore) expands the draft to 4 cards, padded if needed'
   const twoLeft = { ...MAXED };
   delete twoLeft.turbo;
   delete twoLeft.shield;
-  const padded = rollUpgradeOffers(twoLeft, 3, seededRng(9));
+  const padded = rollUpgradeOffers(twoLeft, 3, seededRng(9), 3, { includeEvolutions: false });
   assert.equal(padded.length, 4);
   assert.deepEqual(padded.slice(0, 2).map((u) => u.id).sort(), ['shield', 'turbo']);
   assert.equal(new Set(padded.map((u) => u.id)).size, 4);
   assert.ok(padded.slice(2).every((u) => u.overdrive));
 
-  // Full pool + offerMore → all 4 overdrives, no duplicates.
-  const endless = rollUpgradeOffers(MAXED, 5, seededRng(3));
+  // Full pool + offerMore → distinct overdrives only, no duplicates.
+  const endless = rollUpgradeOffers(MAXED, 5, seededRng(3), 3, { includeEvolutions: false });
   assert.equal(endless.length, 4);
-  assert.deepEqual(
-    endless.map((u) => u.id).sort(),
-    OVERDRIVE_LIST.map((u) => u.id).sort(),
-  );
+  assert.equal(new Set(endless.map((u) => u.id)).size, 4);
+  assert.ok(endless.every((u) => u.overdrive));
 });
 
 test('custom offer count pads with distinct overdrives, then wraps repeats', () => {
-  // MAXED includes offerMore (+1 card): count 3 → 4 cards = every overdrive once.
-  const four = rollUpgradeOffers(MAXED, 5, seededRng(2), 3);
+  // MAXED includes offerMore (+1 card): count 3 → 4 distinct overdrives.
+  const four = rollUpgradeOffers(MAXED, 5, seededRng(2), 3, { includeEvolutions: false });
   assert.equal(four.length, 4);
   assert.equal(new Set(four.map((u) => u.id)).size, 4);
 
-  // count 5 → 6 cards while only four overdrive fallbacks exist: unique first,
+  // count 9 → 10 cards while only eight overdrive fallbacks exist: unique first,
   // then wrapped repeats to keep the draft full.
-  const offers = rollUpgradeOffers(MAXED, 5, seededRng(2), 5);
-  assert.equal(offers.length, 6);
-  assert.equal(new Set(offers.slice(0, 4).map((u) => u.id)).size, 4, 'first four are distinct');
-  assert.equal(new Set(offers.map((u) => u.id)).size, 4);
+  const offers = rollUpgradeOffers(MAXED, 5, seededRng(2), 9, { includeEvolutions: false });
+  assert.equal(offers.length, 10);
+  assert.equal(new Set(offers.slice(0, 8).map((u) => u.id)).size, 8, 'first eight are distinct');
+  assert.deepEqual(
+    offers.slice(0, 8).map((u) => u.id).sort(),
+    OVERDRIVE_LIST.map((u) => u.id).sort(),
+  );
+  assert.equal(new Set(offers.map((u) => u.id)).size, 8);
   assert.ok(offers.every((u) => u.overdrive));
 });
 
