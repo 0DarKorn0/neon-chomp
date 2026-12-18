@@ -17,7 +17,7 @@
 - v1.0.0: commit `0973cac`, tag `v1.0.0`, release na GitHubie.
 - v1.1.0: commit `aec2d2d`, tag `v1.1.0`, release na GitHubie (29 funkcji + wymagania dodatkowe).
 - v1.1.1: commit `e72f2ee`, tag `v1.1.1`, release na GitHubie (8 poprawek UI/UX, `touchSwap`, progi 1600/2200, 174 testy).
-- v1.2.0: commit `c411213` na `main`, tag `v1.2.0`, release na GitHubie (zapis/wznowienie, 24 augmenty, 4 ewolucje, 6. świat Reaktor, wydarzenia, 3 klątwy, Iskry + Szata Neonów, statystyki per tryb/kapsuła, `src/ui/*.js`, wizualne CDP, cache SW per plik).
+- v1.2.0: commit `bed03ee` na `main`, tag `v1.2.0`, release na GitHubie (zapis/wznowienie, 24 augmenty, 4 ewolucje, 6. świat Reaktor, wydarzenia, 3 klątwy, Iskry + Szata Neonów, statystyki per tryb/kapsuła, `src/ui/*.js`, wizualne CDP, cache SW per plik).
 - Repo: https://github.com/0DarKorn0/neon-chomp (branch `main`).
 - Testy: **198/198** (`node --test`, 12 plików `tests/*.test.mjs` + `helpers.mjs`) + **e2e 15/15** (`npm run e2e`, Chromium, zero zależności) + **visual 6/6** (`npm run visual`, 6 viewportów).
 - Bundel offline: `neon-chomp-offline.html` — 38 modułów (w tym 5 `src/ui/*.js`), ok. 1,4 MB (1432 KB), zgodny ze źródłami (`npm run offline`; test `offline.test.mjs`). Działa z `file://` bez requestów sieciowych.
