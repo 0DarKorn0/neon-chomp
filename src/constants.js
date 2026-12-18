@@ -13,6 +13,9 @@ export const VIEW_H = ROWS * TILE + PAD * 2; // 718
 // Maze growth: every two loops the arena gains a perimeter ring up to +2.
 export const MAX_MAZE_RINGS = 2;
 export const RING_TILES = 3;
+// Clearing this wave (cycle 2 boss: Władca Popiołu) wins the run — the player
+// may then continue endlessly or finish, and unlocks the next Ascension level.
+export const VICTORY_LEVEL = 12;
 
 export const UP = Object.freeze({ x: 0, y: -1 });
 export const DOWN = Object.freeze({ x: 0, y: 1 });

@@ -36,10 +36,11 @@ export const FRENZY_AUGMENTS = [
     color: '#ff9f4a',
     maxStacks: 4,
     tags: ['frenzy'],
-    desc: 'Czas trwania Neonowego Szału +12%.',
+    desc: 'Czas trwania Neonowego Szału +12%, a każdy zjedzony w Szałie duch wydłuża go o +0,25 s.',
     flavor: 'Wdech. Wydech. Jeszcze jeden poziom mocy.',
     apply(stats) {
       stats.frenzyDurationMult += 0.12;
+      stats.frenzyGhostExtend += 0.25;
     },
   },
   {
@@ -50,10 +51,11 @@ export const FRENZY_AUGMENTS = [
     color: '#ff6fdc',
     maxStacks: 4,
     tags: ['frenzy', 'speed'],
-    desc: 'W Szałie zyskujesz dodatkowe +5% prędkości ponad bazowe przyspieszenie.',
+    desc: 'W Szałie zyskujesz dodatkowe +5% prędkości, a start Szału daje +15% prędkości na 0,8 s.',
     flavor: 'Hamulce zostały w innym wymiarze.',
     apply(stats) {
       stats.frenzySpeedBonus += 0.05;
+      stats.frenzyStartHaste += 0.8;
     },
   },
   {
@@ -64,10 +66,11 @@ export const FRENZY_AUGMENTS = [
     color: '#8fe8ff',
     maxStacks: 3,
     tags: ['frenzy', 'ghost'],
-    desc: 'W Szałie duchy są dodatkowo o 4% wolniejsze.',
+    desc: 'W Szałie duchy są dodatkowo o 4% wolniejsze, a zjedzenie ducha w Szałie zwalnia pozostałe duchy na 0,6 s.',
     flavor: 'Każdy ich krok brzmi jak skrzypienie lodu.',
     apply(stats) {
       stats.frenzyGhostSlow += 0.04;
+      stats.frenzyKillFreeze += 0.6;
     },
   },
   {
@@ -120,7 +123,7 @@ export const FRENZY_AUGMENTS = [
     color: '#ffb347',
     maxStacks: 1,
     tags: ['frenzy', 'auto'],
-    desc: 'Gdy Puls się zapełni, Neonowy Szał włącza się automatycznie.',
+    desc: 'Gdy Puls się zapełni, Neonowy Szał włącza się automatycznie (nie działa z Bankiem Pulsu).',
     flavor: 'Nie czekaj na sygnał. Sygnał jest w Tobie.',
     apply(stats) {
       stats.autoFrenzy = true;
@@ -206,10 +209,11 @@ export const FRENZY_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 2,
     tags: ['frenzy', 'score'],
-    desc: 'Mnożnik punktów w Szałie rośnie z ×2 do ×2,25 za stos.',
+    desc: 'Mnożnik punktów w Szałie rośnie z ×2 do ×2,25 za stos, a ukończenie fali w trakcie Szału daje +150 pkt.',
     flavor: 'Liczby płoną razem z Tobą.',
     apply(stats) {
       stats.frenzyScoreMult += 0.25;
+      stats.fullFrenzyWaveScore += 150;
     },
   },
   {
@@ -220,11 +224,12 @@ export const FRENZY_AUGMENTS = [
     color: '#ff8a3d',
     maxStacks: 4,
     tags: ['speed', 'frenzy'],
-    desc: '+3% prędkości zawsze oraz dodatkowe +3% w Szałie.',
+    desc: '+3% prędkości zawsze, +3% w Szałie, a start Szału daje +15% prędkości na 0,5 s.',
     flavor: 'Pierwszy krok jest najtrudniejszy. Potem już tylko szybciej.',
     apply(stats) {
       stats.speedMult += 0.03;
       stats.frenzySpeedBonus += 0.03;
+      stats.frenzyStartHaste += 0.5;
     },
   },
   {
@@ -235,11 +240,12 @@ export const FRENZY_AUGMENTS = [
     color: '#a8ff4f',
     maxStacks: 3,
     tags: ['frenzy', 'start'],
-    desc: 'Puls ładuje się +15% szybciej, a każdą falę zaczynasz z +8% naładowania.',
+    desc: 'Puls ładuje się +15% szybciej, każdą falę zaczynasz z +8% naładowania, a start Szału daje +15% prędkości na 0,4 s.',
     flavor: 'Wystarczy jedna iskra. Zawsze wystarczy.',
     apply(stats) {
       stats.frenzyRateMult += 0.15;
       stats.startCharge += 0.08;
+      stats.frenzyStartHaste += 0.4;
     },
   },
 ];

@@ -37,15 +37,15 @@ function statsWithoutSynergy(requiredIds) {
 // ---------------------------------------------------------------------------
 // Catalogue shape
 // ---------------------------------------------------------------------------
-test('augment catalogue: 132 regular cards + 8 overdrive fallbacks + 10 evolutions', () => {
-  assert.equal(UPGRADE_LIST.length, 132);
+test('augment catalogue: 140 regular cards + 8 overdrive fallbacks + 22 evolutions', () => {
+  assert.equal(UPGRADE_LIST.length, 140);
   assert.equal(OVERDRIVE_LIST.length, 8);
-  assert.equal(EVOLUTION_LIST.length, 10);
-  assert.equal(Object.keys(UPGRADES).length, 150);
+  assert.equal(EVOLUTION_LIST.length, 22);
+  assert.equal(Object.keys(UPGRADES).length, 170);
 
   const byRarity = {};
   for (const u of UPGRADE_LIST) byRarity[u.rarity] = (byRarity[u.rarity] || 0) + 1;
-  assert.deepEqual(byRarity, { common: 44, rare: 62, epic: 21, legendary: 5 });
+  assert.deepEqual(byRarity, { common: 44, rare: 66, epic: 24, legendary: 6 });
 
   const ids = new Set();
   for (const u of UPGRADE_LIST) {
@@ -89,12 +89,12 @@ test('augment catalogue: 132 regular cards + 8 overdrive fallbacks + 10 evolutio
   }
 });
 
-test('synergy catalogue: 32 pairs + 6 trios, every one has a real effect', () => {
+test('synergy catalogue: 44 pairs + 12 trios, every one has a real effect', () => {
   const pairs = SYNERGIES.filter((s) => !s.trio);
   const trios = SYNERGIES.filter((s) => s.trio);
-  assert.equal(SYNERGIES.length, 38);
-  assert.equal(pairs.length, 32);
-  assert.equal(trios.length, 6);
+  assert.equal(SYNERGIES.length, 56);
+  assert.equal(pairs.length, 44);
+  assert.equal(trios.length, 12);
 
   const ids = new Set();
   const names = new Set();

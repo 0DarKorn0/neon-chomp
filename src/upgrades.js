@@ -1,5 +1,6 @@
-// NEON CHOMP augment system — 132 draftable augments, 38 named synergies and
-// eight endless "Przeciążenie" fallback cards so the draft never dead-ends.
+// NEON CHOMP augment system — 140 draftable augments, 56 named synergies,
+// 22 ewolucje i osiem endless "Przeciążenie" fallback cards, dzięki którym
+// draft nigdy się nie zatyka.
 import { MAX_LIVES, HARD_MAX_LIVES, SHIELD_HARD_CAP } from './constants.js';
 import { LEGACY_AUGMENTS } from './augments/legacy.js';
 import { DOT_AUGMENTS } from './augments/dots.js';
@@ -9,6 +10,7 @@ import { CRYSTAL_AUGMENTS } from './augments/crystals.js';
 import { DEFENSE_AUGMENTS } from './augments/defense.js';
 import { UTILITY_AUGMENTS } from './augments/utility.js';
 import { V12_AUGMENTS } from './augments/v12.js';
+import { V13_AUGMENTS } from './augments/v13.js';
 
 export const RARITIES = Object.freeze({
   common: { label: 'ZWYCZAJNY', color: '#7fe9ff', weight: 10, order: 0 },
@@ -158,6 +160,33 @@ export const BASE_STATS = Object.freeze({
   slowAura: 0,
   breakFrenzyGain: 0,
   respawnInvulnBonus: 0,
+  // --- v1.3: zatwierdzone augmenty i przebudowane wyzwalacze ----------------
+  bankPulse: false,
+  fakeShadow: false,
+  tokenInterest: false,
+  spiritLoan: false,
+  lastBite: false,
+  crystalCascade: false,
+  vendingContract: false,
+  mirrorReward: false,
+  shadowDurationBonus: 0,
+  powerDotFrenzy: 0,
+  powerPelletFrenzyExtend: 0,
+  scoreMilestoneFrenzy: 0,
+  crystalPulseGain: 0,
+  crystalFrenzyExtend: 0,
+  frenzyGhostExtend: 0,
+  frenzyKillFreeze: 0,
+  dashFrenzyGain: 0,
+  frenzyStartHaste: 0,
+  critHaste: 0,
+  critMagnet: 0,
+  critFrenzyExtend: 0,
+  shieldBreakInvuln: 0,
+  ghostChainScore: 0,
+  powerEndFrenzy: 0,
+  fullFrenzyWaveScore: 0,
+  crystalFeverFrenzy: 0,
 });
 
 export const UPGRADE_LIST = Object.freeze([
@@ -169,6 +198,7 @@ export const UPGRADE_LIST = Object.freeze([
   ...DEFENSE_AUGMENTS,
   ...UTILITY_AUGMENTS,
   ...V12_AUGMENTS,
+  ...V13_AUGMENTS,
 ]);
 
 // Endless fallback cards, added only when the regular pool cannot fill the draft.
@@ -492,6 +522,223 @@ export const EVOLUTION_LIST = Object.freeze([
       stats.ghostValueMult += 0.2;
       stats.slowAura += 0.06;
       stats.comboCashout += 100;
+    },
+  },
+  // --- v1.3 evolutions -------------------------------------------------------
+  {
+    id: 'evoOverflowSingularity',
+    name: 'Osobliwość Nadmiaru',
+    icon: 'i-orbit',
+    rarity: 'evolution',
+    color: '#ffe14a',
+    maxStacks: 1,
+    tags: ['evolution', 'frenzy', 'magnet'],
+    evolution: true,
+    requires: { synergy: 'overflowEngine' },
+    desc: 'Puls ładuje się +20% szybciej, magnes rośnie o +0,4 kratki, a każdą falę zaczynasz z +20% Pulsu.',
+    flavor: 'Zbiornik jest pełny, a i tak wciąż chce więcej.',
+    apply(stats) {
+      stats.frenzyRateMult += 0.2;
+      stats.magnetRadius += 0.4;
+      stats.startCharge += 0.2;
+    },
+  },
+  {
+    id: 'evoShadowSovereign',
+    name: 'Władca Cieni',
+    icon: 'i-ghost',
+    rarity: 'evolution',
+    color: '#9ff7ff',
+    maxStacks: 1,
+    tags: ['evolution', 'ghost', 'ability'],
+    evolution: true,
+    requires: { synergy: 'phantomTrap' },
+    desc: 'Fałszywe cienie trwają +1 s, fala uderzeniowa Szału +1,0 kratki, a Szał trwa +0,8 s.',
+    flavor: 'Cienie nie służą już Tobie. Ty służysz im.',
+    apply(stats) {
+      stats.shadowDurationBonus += 1;
+      stats.frenzyBlast += 1.0;
+      stats.frenzyDuration += 0.8;
+    },
+  },
+  {
+    id: 'evoGoldenLedger',
+    name: 'Złota Księga',
+    icon: 'i-diamond',
+    rarity: 'evolution',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['evolution', 'token', 'score'],
+    evolution: true,
+    requires: { synergy: 'compoundInterest' },
+    desc: 'Wszystkie punkty +15%, bonus za falę +25%, a żetony z nagród +20%.',
+    flavor: 'Każda pozycja w księdze świeci na złoto.',
+    apply(stats) {
+      stats.scoreMult += 0.15;
+      stats.levelBonusMult += 0.25;
+      stats.tokensMult += 0.2;
+    },
+  },
+  {
+    id: 'evoDebtThrone',
+    name: 'Tron Długu',
+    icon: 'i-crown',
+    rarity: 'evolution',
+    color: '#5ce1e6',
+    maxStacks: 1,
+    tags: ['evolution', 'token', 'shop'],
+    evolution: true,
+    requires: { synergy: 'debtCollector' },
+    desc: 'Zakupy w automacie są tańsze o dodatkowe 15%, dają +20 Pulsu i +8% wszystkich punktów.',
+    flavor: 'Zasiadasz na stosie pokwitowań.',
+    apply(stats) {
+      stats.shopDiscount += 0.15;
+      stats.shopFrenzy += 20;
+      stats.scoreMult += 0.08;
+    },
+  },
+  {
+    id: 'evoLastSupper',
+    name: 'Ostatnia Wieczerza',
+    icon: 'i-flame',
+    rarity: 'evolution',
+    color: '#ff7a3d',
+    maxStacks: 1,
+    tags: ['evolution', 'dot', 'power'],
+    evolution: true,
+    requires: { synergy: 'finalFeast' },
+    desc: 'Bonus serii +100 pkt, bonus za falę +25%, a Moc trwa +1,0 s dłużej.',
+    flavor: 'Ostatni kęs smakuje najlepiej, gdy nikt nie patrzy.',
+    apply(stats) {
+      stats.streakBonus += 100;
+      stats.levelBonusMult += 0.25;
+      stats.powerBonus += 1.0;
+    },
+  },
+  {
+    id: 'evoPrismNova',
+    name: 'Pryzmatyczna Supernowa',
+    icon: 'i-gem',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal'],
+    evolution: true,
+    requires: { synergy: 'crystalNova' },
+    desc: 'Efekty kryształów +30%, każdy kryształ ładuje +15 Pulsu i zostaje na planszy +1,5 s.',
+    flavor: 'Jeden kryształ rozświetla cały sektor.',
+    apply(stats) {
+      stats.fruitEffectMult += 0.3;
+      stats.crystalFrenzyBonus += 15;
+      stats.crystalDurationBonus += 1.5;
+    },
+  },
+  {
+    id: 'evoMirrorMonarch',
+    name: 'Lustrzany Monarcha',
+    icon: 'i-eye',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal', 'score'],
+    evolution: true,
+    requires: { synergy: 'mirrorEcho' },
+    desc: '+10% wszystkich punktów, +15% szans na podwójny efekt kryształu i +25% wartości kryształów.',
+    flavor: 'W lustrze jest Was dwóch. Oba głodne.',
+    apply(stats) {
+      stats.scoreMult += 0.1;
+      stats.crystalDoubleChance += 0.15;
+      stats.fruitValueMult += 0.25;
+    },
+  },
+  {
+    id: 'evoUmbralWeb',
+    name: 'Sieć Mroku',
+    icon: 'i-orbit',
+    rarity: 'evolution',
+    color: '#b69bff',
+    maxStacks: 1,
+    tags: ['evolution', 'ghost', 'control'],
+    evolution: true,
+    requires: { synergy: 'webOfShadows' },
+    desc: 'Duchy są o dodatkowe 8% wolniejsze, fałszywe cienie trwają +1 s, a każdą falę zaczynasz z +1 tarczą.',
+    flavor: 'Każdy ich ruch wpada w lepką nić.',
+    apply(stats) {
+      stats.ghostSlow += 0.08;
+      stats.shadowDurationBonus += 1;
+      stats.startShieldBonus += 1;
+    },
+  },
+  {
+    id: 'evoCascadeCore',
+    name: 'Kaskadowy Rdzeń',
+    icon: 'i-burst',
+    rarity: 'evolution',
+    color: '#9ff7ff',
+    maxStacks: 1,
+    tags: ['evolution', 'power', 'crystal'],
+    evolution: true,
+    requires: { synergy: 'powerCascade' },
+    desc: 'Moc trwa +1,2 s, kulki energii ładują +35% Pulsu, a każdy kryształ daje +10 Pulsu.',
+    flavor: 'Reakcja łańcuchowa nie ma zamiaru wygasnąć.',
+    apply(stats) {
+      stats.powerBonus += 1.2;
+      stats.powerFrenzyMult += 0.35;
+      stats.crystalFrenzyBonus += 10;
+    },
+  },
+  {
+    id: 'evoAegisVault',
+    name: 'Skarbiec Egidy',
+    icon: 'i-shield',
+    rarity: 'evolution',
+    color: '#4fe9ff',
+    maxStacks: 1,
+    tags: ['evolution', 'shield', 'defense'],
+    evolution: true,
+    requires: { synergy: 'savingsShield' },
+    desc: '+1 tarcza na start fali, +0,6 s nietykalności i +1 tarcza z efektów kryształów.',
+    flavor: 'Oszczędności leżą pod trzema warstwami szkła.',
+    apply(stats) {
+      stats.startShieldBonus += 1;
+      stats.invulnBonus += 0.6;
+      stats.crystalShieldBonus += 1;
+    },
+  },
+  {
+    id: 'evoBloodCrown',
+    name: 'Korona z Krwi',
+    icon: 'i-sword',
+    rarity: 'evolution',
+    color: '#ff5d6c',
+    maxStacks: 1,
+    tags: ['evolution', 'risk', 'life'],
+    evolution: true,
+    requires: { synergy: 'bloodContract' },
+    desc: 'Przy 1 życiu +12% prędkości, wszystkie punkty +12%, a po odrodzeniu +0,6 s nietykalności.',
+    flavor: 'Im ciężej rana krwawi, tym mocniej błyszczy korona.',
+    apply(stats) {
+      stats.lastStandSpeed += 0.12;
+      stats.riskScoreMult += 0.12;
+      stats.respawnInvulnBonus += 0.6;
+    },
+  },
+  {
+    id: 'evoTempest',
+    name: 'Burza Żetonów',
+    icon: 'i-dice',
+    rarity: 'evolution',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['evolution', 'token', 'ghost'],
+    evolution: true,
+    requires: { synergy: 'tokenStorm' },
+    desc: 'Duchy dają +30% punktów i +1 żeton za drugiego ducha w Mocy, a Puls ładuje się +15% szybciej.',
+    flavor: 'Z nieba lecą żetony. Nikt nie pyta, skąd.',
+    apply(stats) {
+      stats.ghostValueMult += 0.3;
+      stats.ghostTokens += 1;
+      stats.frenzyRateMult += 0.15;
     },
   },
 ]);
@@ -901,6 +1148,200 @@ export const SYNERGIES = Object.freeze([
       stats.comboStep += 0.3;
       stats.comboKeep += 0.15;
       stats.ghostValueMult += 0.3;
+    },
+  },
+  // --- v1.3 pair synergies ---------------------------------------------------
+  {
+    id: 'overflowEngine',
+    name: 'Silnik Przepełnienia',
+    requires: ['bankPulse', 'overclock'],
+    desc: '+15% tempa ładowania Pulsu i +0,5 kratki zasięgu magnesu.',
+    apply(stats) {
+      stats.frenzyRateMult += 0.15;
+      stats.magnetRadius += 0.5;
+    },
+  },
+  {
+    id: 'phantomTrap',
+    name: 'Pułapka Cieni',
+    requires: ['fakeShadow', 'blast'],
+    desc: 'Fala uderzeniowa Szału +1,0 kratki, a fałszywe cienie trwają +0,8 s.',
+    apply(stats) {
+      stats.frenzyBlast += 1.0;
+      stats.shadowDurationBonus += 0.8;
+    },
+  },
+  {
+    id: 'compoundInterest',
+    name: 'Procent Składany',
+    requires: ['tokenInterest', 'mirrorReward'],
+    desc: '+8% wszystkich punktów i +15% bonusu za falę.',
+    apply(stats) {
+      stats.scoreMult += 0.08;
+      stats.levelBonusMult += 0.15;
+    },
+  },
+  {
+    id: 'debtCollector',
+    name: 'Windykator Ducha',
+    requires: ['spiritLoan', 'vendingContract'],
+    desc: 'Zakupy w automacie ładują +15 Pulsu i są tańsze o 12%.',
+    apply(stats) {
+      stats.shopFrenzy += 15;
+      stats.shopDiscount += 0.12;
+    },
+  },
+  {
+    id: 'finalFeast',
+    name: 'Ostatnia Uczta',
+    requires: ['lastBite', 'streak'],
+    desc: 'Bonus serii +60 pkt, a bonus za ukończenie fali +20%.',
+    apply(stats) {
+      stats.streakBonus += 60;
+      stats.levelBonusMult += 0.2;
+    },
+  },
+  {
+    id: 'crystalNova',
+    name: 'Kryształowa Supernowa',
+    requires: ['crystalCascade', 'crystalCore'],
+    desc: 'Efekty kryształów +15%, a każdy kryształ ładuje +8 Pulsu.',
+    apply(stats) {
+      stats.fruitEffectMult += 0.15;
+      stats.crystalFrenzyBonus += 8;
+    },
+  },
+  {
+    id: 'mirrorEcho',
+    name: 'Lustrzane Echo',
+    requires: ['mirrorReward', 'crystalDouble'],
+    desc: 'Kryształy dają +10% punktów i +10% szans na podwójny efekt.',
+    apply(stats) {
+      stats.fruitValueMult += 0.1;
+      stats.crystalDoubleChance += 0.1;
+    },
+  },
+  {
+    id: 'webOfShadows',
+    name: 'Sieć Cieni',
+    requires: ['fakeShadow', 'ghostSlow'],
+    desc: 'Duchy są o dodatkowe 4% wolniejsze, a fałszywe cienie trwają +0,6 s.',
+    apply(stats) {
+      stats.ghostSlow += 0.04;
+      stats.shadowDurationBonus += 0.6;
+    },
+  },
+  {
+    id: 'powerCascade',
+    name: 'Kaskadowa Moc',
+    requires: ['crystalCascade', 'powerLong'],
+    desc: 'Moc trwa +0,7 s dłużej, a kulki energii dają +25% punktów.',
+    apply(stats) {
+      stats.powerBonus += 0.7;
+      stats.powerPelletValueMult += 0.25;
+    },
+  },
+  {
+    id: 'savingsShield',
+    name: 'Poduszka Oszczędności',
+    requires: ['bankPulse', 'shield'],
+    desc: 'Dodatkowa tarcza na starcie fali i +0,4 s nietykalności po jej pęknięciu.',
+    apply(stats) {
+      stats.startShieldBonus += 1;
+      stats.invulnBonus += 0.4;
+    },
+  },
+  {
+    id: 'bloodContract',
+    name: 'Krwawy Kontrakt',
+    requires: ['lastBite', 'berserk'],
+    desc: '+8% wszystkich punktów i +8% prędkości przy 1 życiu.',
+    apply(stats) {
+      stats.riskScoreMult += 0.08;
+      stats.lastStandSpeed += 0.08;
+    },
+  },
+  {
+    id: 'tokenStorm',
+    name: 'Żetonowa Burza',
+    requires: ['tokenInterest', 'ghostTax'],
+    desc: 'Duchy dają +20% punktów, a druga dwójka duchów w Mocy daje dodatkowy +1 żeton.',
+    apply(stats) {
+      stats.ghostValueMult += 0.2;
+      stats.ghostTokens += 1;
+    },
+  },
+  // --- v1.3 trio capstones ---------------------------------------------------
+  {
+    id: 'perfectVault',
+    name: 'Idealny Skarbiec',
+    trio: true,
+    requires: ['bankPulse', 'crystalCascade', 'crystalGreed'],
+    desc: 'KAPSTON: efekty kryształów +25%, wartość kryształów +15% i +1 tarcza na start fali.',
+    apply(stats) {
+      stats.fruitEffectMult += 0.25;
+      stats.fruitValueMult += 0.15;
+      stats.startShieldBonus += 1;
+    },
+  },
+  {
+    id: 'shadowLegion',
+    name: 'Legion Cieni',
+    trio: true,
+    requires: ['fakeShadow', 'dashMagnet', 'heavyPresence'],
+    desc: 'KAPSTON: aura spowalnia duchy o dodatkowe 6%, fałszywe cienie trwają +1 s i magnes +0,5 kratki.',
+    apply(stats) {
+      stats.slowAura += 0.06;
+      stats.shadowDurationBonus += 1;
+      stats.magnetRadius += 0.5;
+    },
+  },
+  {
+    id: 'goldenEconomy',
+    name: 'Złota Ekonomia',
+    trio: true,
+    requires: ['tokenInterest', 'vendingContract', 'goldenTouch'],
+    desc: 'KAPSTON: +5% szans na złotą kropkę, +8% wszystkich punktów i +10 Pulsu za zakup w automacie.',
+    apply(stats) {
+      stats.goldenDotChance += 0.05;
+      stats.scoreMult += 0.08;
+      stats.shopFrenzy += 10;
+    },
+  },
+  {
+    id: 'undyingGreed',
+    name: 'Nieśmiertelna Chciwość',
+    trio: true,
+    requires: ['lastBite', 'spiritLoan', 'crystalFever'],
+    desc: 'KAPSTON: +0,5 s nietykalności, mnożnik Gorączki Złota +0,2 i +10% wszystkich punktów.',
+    apply(stats) {
+      stats.invulnBonus += 0.5;
+      stats.crystalFeverBonus += 0.2;
+      stats.scoreMult += 0.1;
+    },
+  },
+  {
+    id: 'mirrorEmpire',
+    name: 'Lustrzane Imperium',
+    trio: true,
+    requires: ['mirrorReward', 'highScore', 'comboStepPlus'],
+    desc: 'KAPSTON: mnożnik łańcucha +0,25, duchy +25% punktów i +5% wszystkich punktów.',
+    apply(stats) {
+      stats.comboStep += 0.25;
+      stats.ghostValueMult += 0.25;
+      stats.scoreMult += 0.05;
+    },
+  },
+  {
+    id: 'singularity',
+    name: 'Osobliwość',
+    trio: true,
+    requires: ['magnet', 'crystalMagnet', 'prismDash'],
+    desc: 'KAPSTON: magnes +0,8 kratki, kryształy przyciągane z +0,8 kratki i +5% prędkości.',
+    apply(stats) {
+      stats.magnetRadius += 0.8;
+      stats.crystalMagnetRadius += 0.8;
+      stats.speedMult += 0.05;
     },
   },
 ]);

@@ -660,9 +660,9 @@ test('replay: event choice inputs are recorded, sanitised and round-trip', () =>
 // v1.2 catalogue: upgrades, pacts, hazards, biomes
 // ---------------------------------------------------------------------------
 test('v12 augment catalogue: 4 new evolutions chain off new synergies with real stats', () => {
-  assert.equal(UPGRADE_LIST.length, 132);
-  assert.equal(EVOLUTION_LIST.length, 10);
-  assert.equal(SYNERGIES.length, 38);
+  assert.equal(UPGRADE_LIST.length, 140);
+  assert.equal(EVOLUTION_LIST.length, 22);
+  assert.equal(SYNERGIES.length, 56);
   const v12Ids = [
     'kineticBattery', 'dashMagnet', 'deflector', 'ghostTax', 'comboCashout', 'mirrorFear',
     'crystalPreserve', 'gemHaste', 'prismBattery', 'crystalOverflow', 'lastStand', 'ghostShield',

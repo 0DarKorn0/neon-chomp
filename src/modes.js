@@ -197,6 +197,35 @@ export function getAscension(level) {
   return { ...base, level: lv, mods: getAscensionMods(lv) };
 }
 
+/** Ascension progression: level N+1 unlocks after clearing VICTORY_LEVEL on N. */
+export function clampAscensionUnlocked(level) {
+  return clampAscension(level);
+}
+
+/** The highest ascension selectable given the unlocked cap. */
+export function highestAscensionFor(unlocked) {
+  return clampAscension(unlocked);
+}
+
+export function isAscensionUnlocked(level, unlocked) {
+  return clampAscension(level) <= highestAscensionFor(unlocked);
+}
+
+/** Next ascension unlocked after winning on `level` (capped at ASCENSION_MAX). */
+export function nextAscensionUnlock(level) {
+  return Math.min(ASCENSION_MAX, clampAscension(level) + 1);
+}
+
+/** Ascension that must be completed to unlock `level` (0 for level 0/1). */
+export function ascensionUnlockRequirement(level) {
+  return Math.max(0, clampAscension(level) - 1);
+}
+
+/** Clamp a requested ascension to what the player has unlocked. */
+export function clampAscensionToUnlocked(level, unlocked) {
+  return Math.min(clampAscension(level), highestAscensionFor(unlocked));
+}
+
 /** Clamp + validate a mode id. */
 export function normalizeMode(mode) {
   return MODE_IDS.includes(mode) ? mode : 'roguelite';

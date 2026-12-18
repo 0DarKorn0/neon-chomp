@@ -94,7 +94,47 @@ export const CURSES = Object.freeze([
   },
 ]);
 
-export const CURSE_BY_ID = Object.freeze(Object.fromEntries(CURSES.map((c) => [c.id, c])));
+// Worse-tier curses ("klątwy o jeden poziom gorsze") used by Umowa z Automatem.
+// Kept in a separate list so the base pact pool, its order and its RNG stay intact.
+export const ELITE_CURSES = Object.freeze([
+  {
+    id: 'voraciousShadows',
+    name: 'Żarłoczne Cienie',
+    icon: 'i-ghost',
+    color: '#ff3d6e',
+    elite: true,
+    desc: 'Duchy są o 15% szybsze.',
+    apply(stats) {
+      stats.ghostSpeed = (stats.ghostSpeed || 0) + 0.15;
+    },
+  },
+  {
+    id: 'shatteredPower',
+    name: 'Zgaszona Moc',
+    icon: 'i-battery',
+    color: '#ff6a3d',
+    elite: true,
+    desc: 'Moc z kulek energii trwa o 2,0 s krócej.',
+    apply(stats) {
+      stats.powerBonus -= 2.0;
+    },
+  },
+  {
+    id: 'hollowFrenzy',
+    name: 'Pusty Szał',
+    icon: 'i-frenzy',
+    color: '#ff8a3d',
+    elite: true,
+    desc: 'Neonowy Szał trwa o 25% krócej.',
+    apply(stats) {
+      stats.frenzyDurationMult -= 0.25;
+    },
+  },
+]);
+
+export const CURSE_BY_ID = Object.freeze(
+  Object.fromEntries([...CURSES, ...ELITE_CURSES].map((c) => [c.id, c])),
+);
 
 export function getCurse(id) {
   return CURSE_BY_ID[id] || null;
@@ -114,6 +154,15 @@ export function curseAppliers(curseIds = []) {
 export function pickCurse(owned = [], salt = 0) {
   const taken = new Set(owned || []);
   const pool = CURSES.filter((c) => !taken.has(c.id));
+  if (pool.length === 0) return null;
+  const idx = Math.abs(Math.floor(Number(salt) || 0)) % pool.length;
+  return pool[idx];
+}
+
+/** Deterministic worse-tier curse pick (Umowa z Automatem); null if all owned. */
+export function pickWorseCurse(owned = [], salt = 0) {
+  const taken = new Set(owned || []);
+  const pool = ELITE_CURSES.filter((c) => !taken.has(c.id));
   if (pool.length === 0) return null;
   const idx = Math.abs(Math.floor(Number(salt) || 0)) % pool.length;
   return pool[idx];

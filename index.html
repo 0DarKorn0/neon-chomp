@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#05030f" />
     <meta
       name="description"
-      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, 132 augmentami, wydarzeniami między falami, zapisem biegu i sześcioma zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
+      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, 140 augmentami, 22 ewolucjami, proceduralnymi labiryntami, Ascension, wydarzeniami między falami, zapisem biegu i sześcioma zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
     />
     <title>NEON CHOMP — neonowy Pac-Man roguelite</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
@@ -374,9 +374,9 @@
                     </h1>
                     <p class="menu-tagline">Zjedz kropki. Przechytrz duchy.<br /><em>Wpadnij w szał.</em></p>
                     <div class="menu-features">
-                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 132 augmentów + 10 ewolucji</span>
-                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, wydarzenia</span>
-                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> 20 osiągnięć, iskry i kosmetyki</span>
+                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 140 augmentów, 22 ewolucje, 56 synergii</span>
+                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, proceduralne labirynty</span>
+                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> Ascension 0–10, 20 osiągnięć, iskry i kosmetyki</span>
                     </div>
 
                     <div class="menu-setup">
@@ -394,12 +394,12 @@
                             <button id="btnWeekly" class="btn btn-chip" type="button" title="Wyzwanie tygodnia"><svg class="icon icon-xs"><use href="#i-clock"></use></svg> <span data-i18n="menu.weekly">WYZWANIE TYGODNIA</span></button>
                           </span>
                         </label>
-                        <label class="menu-field menu-asc-field">
+                        <div class="menu-field menu-asc-field">
                           <span class="menu-label" data-i18n="menu.ascension">ASCENSION</span>
-                          <select id="ascSelect" class="menu-select" aria-label="Poziom ascension"></select>
-                        </label>
+                          <div id="ascSelect" class="asc-select" role="radiogroup" aria-label="Poziom ascension"></div>
+                        </div>
                       </div>
-                      <p id="ascDesc" class="menu-field-desc"></p>
+                      <p id="ascDesc" class="menu-field-desc asc-detail" aria-live="polite"></p>
                       <div class="menu-field">
                         <span class="menu-label" data-i18n="menu.character">KAPSUŁA STARTOWA</span>
                         <div id="characterList" class="character-list" role="radiogroup" aria-label="Kapsuła startowa"></div>
@@ -570,9 +570,39 @@
                         <strong id="shopTokens">0</strong>
                       </div>
                     </div>
+                    <div id="shopNotice" class="shop-notice" hidden></div>
                     <div id="shopItems" class="shop-items"></div>
-                    <div class="dialog-actions">
+                    <div class="dialog-actions shop-actions">
+                      <button id="shopLoan" class="btn btn-loan" type="button" hidden>
+                        <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg>
+                        <span data-i18n="shop.loan">WEŹ KREDYT: +2 ŻETONY</span>
+                      </button>
                       <button id="shopClose" class="btn btn-primary" type="button">WRÓĆ DO DRAFTU</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VICTORY -->
+                <div id="victoryOverlay" class="overlay overlay-dim overlay-victory" role="dialog" aria-label="Zwycięstwo" hidden>
+                  <div class="dialog-card victory-card">
+                    <div class="dialog-kicker" id="victoryKicker">FALA 12 • WŁADCA POPIOŁU POKONANY</div>
+                    <div id="victoryBadge" class="record-badge victory-badge">
+                      <svg class="icon icon-xs" aria-hidden="true"><use href="#i-crown"></use></svg>
+                      <span data-i18n="victory.badge">ZWYCIĘSTWO</span>
+                    </div>
+                    <h2 class="dialog-title" id="victoryTitle" data-i18n="victory.title">ZWYCIĘSTWO!</h2>
+                    <p class="dialog-text" id="victoryText" data-i18n="victory.text"></p>
+                    <div id="victoryUnlock" class="victory-unlock" hidden></div>
+                    <div id="victoryGrid" class="result-grid"></div>
+                    <div class="dialog-actions victory-actions">
+                      <button id="btnVictoryContinue" class="btn btn-primary btn-lg" type="button">
+                        <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+                        <span class="btn-label" data-i18n="victory.continue">KONTYNUUJ BEZ KOŃCA</span>
+                      </button>
+                      <button id="btnVictoryEnd" class="btn btn-ghost" type="button">
+                        <svg class="icon" aria-hidden="true"><use href="#i-crown"></use></svg>
+                        <span class="btn-label" data-i18n="victory.end">ZAKOŃCZ BIEG</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -834,7 +864,7 @@
                     <div class="help-grid">
                       <div class="help-block">
                         <h3><span>01</span> Cel i rozwój</h3>
-                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>132 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>10 ewolucji</strong>. Gra nie ma ostatniej fali, a bieg możesz zapisać w pauzie i wznowić z menu.</p>
+                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>140 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>22 ewolucje</strong>. Fala 12 to finał biegu: po pokonaniu Władcy Popiołu możesz kontynuować bez końca albo zakończyć bieg, a zwycięstwo odblokowuje kolejny poziom <strong>Ascension (0–10)</strong>. Bieg możesz zapisać w pauzie i wznowić z menu.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>02</span> Sterowanie i zdolności</h3>
@@ -842,7 +872,7 @@
                       </div>
                       <div class="help-block help-highlight">
                         <h3><span>03</span> Puls Szału i synergie <svg class="icon icon-xs"><use href="#i-frenzy"></use></svg></h3>
-                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>38 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji.</p>
+                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>56 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji. Niektóre karty zmieniają ekonomię żetonów, zostawiają fałszywe cienie, kaskadują kryształy albo wymagają wyboru: pełny Puls, oszczędzanie w automacie lub finisz fali w Szałie.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>04</span> Duchy, elity, bossy i mini-bossy</h3>
@@ -850,7 +880,7 @@
                       </div>
                       <div class="help-block">
                         <h3><span>05</span> Sześć światów, kryształy i hazardy</h3>
-                        <p>Światy: <b>Neon Harbor</b>, <b>Sunset Grid</b>, <b>Toxic Garden</b>, <b>Void Royale</b>, <b>Prism Cathedral</b> i <b>Stopiony Reaktor</b>. Każdy z <strong>8 poziomów kryształów</strong> daje realny efekt: ładunek Pulsu i przyspieszenie, Moc, Gold Fever, tarczę, życie, magnes, bańkę czasu albo Rdzeń. Od 5. fali plansza zyskuje <strong>hazardy</strong>: taśmy, lód, portale, jednokierunkowe drzwi i pulsujące <strong>bramy laserowe</strong> (od 9. fali po dwa typy naraz). Labirynt rośnie na 9. i 17. fali: <strong>28×31 → 34×37 → 40×43</strong>.</p>
+                        <p>Światy: <b>Neon Harbor</b>, <b>Sunset Grid</b>, <b>Toxic Garden</b>, <b>Void Royale</b>, <b>Prism Cathedral</b> i <b>Stopiony Reaktor</b>. Każdy z <strong>8 poziomów kryształów</strong> daje realny efekt: ładunek Pulsu i przyspieszenie, Moc, Gold Fever, tarczę, życie, magnes, bańkę czasu albo Rdzeń. Labirynty w Roguelite i Dziennym Biegu są <strong>generowane proceduralnie z seeda</strong> (stałe układy zostały w Klasycznym Arcade i Boss Rush). Od 5. fali plansza zyskuje <strong>hazardy</strong>: taśmy, lód, portale, jednokierunkowe drzwi i pulsujące <strong>bramy laserowe</strong> (od 9. fali po dwa typy naraz). Labirynt rośnie na 9. i 17. fali: <strong>28×31 → 34×37 → 40×43</strong>.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>06</span> Zakłócenia, kontrakty, automat, pakt i wydarzenia</h3>
@@ -858,7 +888,7 @@
                       </div>
                     </div>
                     <div class="help-extra">
-                      <span><b>Tryby:</b> Roguelite, Dzienny Bieg (jeden seed UTC na dzień), Klasyczny Arcade (top 10), Boss Rush i Ascension 0–10 (wyższe poziomy dają więcej Iskier)</span>
+                      <span><b>Tryby:</b> Roguelite, Dzienny Bieg (jeden seed UTC na dzień), Klasyczny Arcade (top 10), Boss Rush i Ascension 0–10 (kolejne poziomy odblokowujesz zwycięstwem na poprzednim; wyższe dają więcej Iskier)</span>
                       <span><b>Pancerz</b> wymaga kilku ugryzień — atakuj w Szału lub z augmentami obrażeń</span>
                       <span><b>Tarcze</b> kumulują się do 5 i chronią przed jednym zderzeniem każda</span>
                       <span><b>Karty z synergią</b> mają złotą ramkę i podpowiedź, co dopełnisz</span>
@@ -997,7 +1027,7 @@
             </div>
             <div class="synergy-head">
               <span>SYNERGIE</span>
-              <span id="uiSynCount">0 / 38</span>
+              <span id="uiSynCount">0 / 56</span>
             </div>
             <div id="uiSynergies" class="synergy-list">
               <p class="empty-note">Łącz augmenty, aby aktywować synergie.</p>

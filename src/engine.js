@@ -41,6 +41,7 @@ import {
   ELROY_BOOST_2,
   GHOST_DEFS,
   GHOST_ORDER,
+  VICTORY_LEVEL,
   getGhostRoster,
   isBossLevel,
   isMiniBossLevel,
@@ -73,7 +74,7 @@ import {
   hash01,
 } from './modes.js';
 import { CHARACTERS } from './meta.js';
-import { curseAppliers, pickCurse, getCurse, isPactWave } from './pacts.js';
+import { curseAppliers, pickCurse, pickWorseCurse, getCurse, isPactWave } from './pacts.js';
 import { rollContract } from './contracts.js';
 import { getShopItem, shopCost } from './shop.js';
 import {
@@ -314,7 +315,7 @@ export class Game {
     this.ghosts = [];
     this.pendingGhosts = [];
     this.walls = [];
-    this.maze = createMazeForLevel(1);
+    this.maze = createMazeForLevel(1, this.isRogueliteLike() ? this.seed : null);
     this.cycle = 1;
     // v1.1 active abilities & hazard state
     this.abilities = blankAbilityState();
@@ -334,6 +335,23 @@ export class Game {
     this.discardPending = false;
     // Modes
     this.pendingBossRushClear = false;
+    // v1.3: victory at VICTORY_LEVEL (once per run, then endless continuation)
+    this.victoryShown = false;
+    // v1.3: state for the approved augments and reworked trigger cards
+    this.bankPulseRemainder = 0;
+    this.dashCounter = 0;
+    this.fakeShadows = [];
+    this.nextShadowId = 1;
+    this.tokensAtWaveStart = this.tokens;
+    this.shopSpentThisWave = 0;
+    this.spiritLoanDebt = 0;
+    this.spiritLoanUsed = false;
+    this.lastBiteTimer = 0;
+    this.lastBiteTriggered = false;
+    this.vendingContractUsed = false;
+    this.vendingWorsePactPending = false;
+    this.dashUsedThisWave = false;
+    this.waveScore = 0;
   }
 
   toMenu() {
@@ -431,13 +449,23 @@ export class Game {
   }
 
   prepareLevel() {
-    this.maze = this.mode === 'classic' ? createMazeForLevel(1) : createMazeForLevel(this.level);
+    this.maze = this.mode === 'classic'
+      ? createMazeForLevel(1)
+      : this.mode === 'bossrush'
+        ? createMazeForLevel(this.level)
+        : createMazeForLevel(this.level, this.seed);
     this.mutator = this.getActiveMutator(this.level);
     this.mutatorMods = this.mutator ? this.mutator.mods : {};
     this.cycle = getCycle(this.mode === 'classic' ? 1 : this.level);
     this.pelletsRemaining = this.maze.totalPellets;
     this.dotsEatenLevel = 0;
     this.powerPelletsThisWave = 0;
+    this.dashUsedThisWave = false;
+    this.waveScore = 0;
+    this.lastBiteTriggered = false;
+    this.lastBiteTimer = 0;
+    this.fakeShadows = [];
+    this.tokensAtWaveStart = this.tokens;
     this.walls = [];
 
     // Deterministic board hazards (roguelite/daily, from wave 5).
@@ -489,10 +517,6 @@ export class Game {
       x: this.maze.fruitSpot.x,
       y: this.maze.fruitSpot.y,
     };
-    const maxMeter = this.getMaxFrenzyMeter();
-    const startMeter =
-      Math.round((Math.max(0, this.frenzyMeter) + this.stats.startCharge * 100) * 1e6) / 1e6;
-    this.frenzyMeter = Math.min(maxMeter, startMeter);
     const mut = this.mutatorMods || {};
     this.shield = this.stats.noStartShield
       ? 0
@@ -500,6 +524,17 @@ export class Game {
           SHIELD_HARD_CAP,
           Math.max(0, this.stats.shieldMax + this.stats.startShieldBonus + (mut.startShield || 0)),
         );
+    const maxMeter = this.getMaxFrenzyMeter();
+    const startRaw = Math.max(0, this.frenzyMeter) + this.stats.startCharge * 100;
+    if (this.stats.bankPulse) {
+      const excess = Math.max(0, startRaw - 100);
+      this.frenzyMeter = Math.min(100, startRaw);
+      // Bank overflow must run after the base start shield is assigned so the
+      // earned shields are added on top instead of being overwritten.
+      if (excess > 0) this.applyBankOverflow(excess);
+    } else {
+      this.frenzyMeter = Math.min(maxMeter, Math.round(startRaw * 1e6) / 1e6);
+    }
     if ((this.stats.abilityStartChargeBonus || 0) > 0 && this.mode !== 'classic') {
       this.addAbilityCharge(this.stats.abilityStartChargeBonus, 'wave', { silent: true });
     }
@@ -564,6 +599,7 @@ export class Game {
       bobPhase: index * 1.7 + 0.6,
       releaseOverride: null,
       immunityPowerId: -1,
+      shadowTarget: null,
       startedOutside: startingOutside,
       index,
       dashTimer: 2.2 + index * 0.35,
@@ -627,6 +663,7 @@ export class Game {
     this.beltPushed = false;
     this.guardBlocks = [];
     this.dashSpeed = 1.6;
+    this.fakeShadows = [];
 
     const roster =
       this.mode === 'classic'
@@ -755,6 +792,9 @@ export class Game {
 
     let pulled = [];
     if (this.stats.frenzyBlast > 0) pulled = this.applyFrenzyBlast(this.stats.frenzyBlast);
+    if ((this.stats.frenzyStartHaste || 0) > 0) {
+      this.applyHaste(this.stats.frenzyStartHaste, 1.15);
+    }
 
     this.emit('frenzyStart', {
       duration,
@@ -918,6 +958,7 @@ export class Game {
       if (this.tokens < cost) return false;
       this.tokens -= cost;
       this.runStats.tokensSpent += cost;
+      this.shopSpentThisWave = (this.shopSpentThisWave || 0) + cost;
     } else {
       if (this.lives <= 1) return false;
       this.lives -= 1;
@@ -943,12 +984,54 @@ export class Game {
     return this.state === 'levelclear' && this.isRogueliteLike();
   }
 
+  /** Can the next shop purchase use the once-per-run free item from Umowa z Automatem? */
+  canUseVendingFree() {
+    return !!this.stats.vendingContract && !this.vendingContractUsed;
+  }
+
+  /** Whether a shop item would be accepted right now (ignoring token cost). */
+  isShopItemUsable(id) {
+    const item = getShopItem(id);
+    if (!item) return false;
+    if (id === 'life' && this.lives >= this.getMaxLives()) return false;
+    if (id === 'stack') {
+      const candidates = Object.keys(this.upgradeCounts).filter((uid) => {
+        const card = UPGRADES[uid];
+        return (
+          card &&
+          !card.evolution &&
+          (this.upgradeCounts[uid] || 0) > 0 &&
+          this.upgradeCounts[uid] < card.maxStacks
+        );
+      });
+      if (!candidates.length) return false;
+    }
+    if (id === 'discard' && this.offers.length <= 1) return false;
+    return true;
+  }
+
+  /** Kredyt u Ducha: borrow 2 tokens once per run, repay 1 token for 3 waves. */
+  canTakeSpiritLoan() {
+    return this.canUseShop() && !!this.stats.spiritLoan && !this.spiritLoanUsed;
+  }
+
+  takeSpiritLoan() {
+    if (!this.canTakeSpiritLoan()) return null;
+    this.spiritLoanUsed = true;
+    this.spiritLoanDebt = (this.spiritLoanDebt || 0) + 3;
+    this.tokens += 2;
+    this.runStats.tokens += 2;
+    const payload = { amount: 2, debt: this.spiritLoanDebt, tokens: this.tokens };
+    this.emit('tokenGain', { amount: 2, total: this.tokens, source: 'loan' });
+    this.emit('spiritLoan', payload);
+    return payload;
+  }
+
   buyShopItem(id) {
     if (!this.canUseShop()) return null;
     const item = getShopItem(id);
     if (!item) return null;
-    const cost = this.getShopCost(id);
-    if (this.tokens < cost) return null;
+    const listedCost = this.getShopCost(id);
     if (id === 'life' && this.lives >= this.getMaxLives()) return null;
     if (id === 'stack') {
       const candidates = Object.keys(this.upgradeCounts).filter((uid) => {
@@ -964,9 +1047,16 @@ export class Game {
     }
     if (id === 'discard' && this.offers.length <= 1) return null;
 
-    this.tokens -= cost;
-    this.runStats.tokensSpent += cost;
-    const result = { item: id, cost, tokens: this.tokens };
+    const free = this.canUseVendingFree();
+    if (!free && this.tokens < listedCost) return null;
+    const cost = free ? 0 : listedCost;
+    if (free) this.vendingContractUsed = true;
+    if (cost > 0) {
+      this.tokens -= cost;
+      this.runStats.tokensSpent += cost;
+      this.shopSpentThisWave = (this.shopSpentThisWave || 0) + cost;
+    }
+    const result = { item: id, cost, listedCost, tokens: this.tokens, free };
 
     if (id === 'reroll') {
       this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
@@ -1034,7 +1124,14 @@ export class Game {
     const legendary = pool.filter((u) => u.rarity === 'legendary');
     const source = legendary.length ? legendary : pool;
     const augment = source[Math.floor(this.rng() * source.length) % source.length];
-    const curse = pickCurse(this.curses, this.level * 5 + 3);
+    const salt = this.level * 5 + 3;
+    let curse = null;
+    if (this.vendingWorsePactPending) {
+      curse = pickWorseCurse(this.curses, salt) || pickCurse(this.curses, salt);
+      this.vendingWorsePactPending = false;
+    } else {
+      curse = pickCurse(this.curses, salt);
+    }
     if (!curse) return null;
     return { augmentId: augment.id, augment, curse };
   }
@@ -1289,6 +1386,22 @@ export class Game {
       ghostMode: this.ghostMode,
       ghostModeIndex: this.ghostModeIndex,
       ghostModeTimer: Number.isFinite(this.ghostModeTimer) ? this.ghostModeTimer : null,
+      victoryShown: !!this.victoryShown,
+      // v1.3 augment state
+      bankPulseRemainder: this.bankPulseRemainder || 0,
+      dashCounter: this.dashCounter || 0,
+      fakeShadows: plainClone(this.fakeShadows || []),
+      nextShadowId: this.nextShadowId || 1,
+      tokensAtWaveStart: this.tokensAtWaveStart,
+      shopSpentThisWave: this.shopSpentThisWave || 0,
+      spiritLoanDebt: this.spiritLoanDebt || 0,
+      spiritLoanUsed: !!this.spiritLoanUsed,
+      lastBiteTimer: this.lastBiteTimer || 0,
+      lastBiteTriggered: !!this.lastBiteTriggered,
+      vendingContractUsed: !!this.vendingContractUsed,
+      vendingWorsePactPending: !!this.vendingWorsePactPending,
+      dashUsedThisWave: !!this.dashUsedThisWave,
+      waveScore: this.waveScore || 0,
     };
   }
 
@@ -1373,8 +1486,47 @@ export class Game {
       this.discardPending = !!snapshot.discardPending;
       this.doublePickRemaining = Math.max(0, Math.floor(numOr(snapshot.doublePickRemaining, 0)));
       this.pendingBossRushClear = !!snapshot.pendingBossRushClear;
+      this.victoryShown = !!snapshot.victoryShown;
+      this.bankPulseRemainder = Math.max(0, Math.min(25, numOr(snapshot.bankPulseRemainder, 0)));
+      this.dashCounter = Math.max(0, Math.floor(numOr(snapshot.dashCounter, 0)));
+      this.nextShadowId = Math.max(1, Math.floor(numOr(snapshot.nextShadowId, 1)));
+      this.fakeShadows = [];
+      const rawShadows = Array.isArray(snapshot.fakeShadows) ? snapshot.fakeShadows : [];
+      for (const raw of rawShadows) {
+        if (!raw || typeof raw !== 'object') continue;
+        const id = Math.floor(numOr(raw.id, 0));
+        if (id <= 0 || this.fakeShadows.some((s) => s.id === id)) continue;
+        const duration = Math.max(0.1, numOr(raw.duration, 2));
+        const timer = Math.min(duration, Math.max(0, numOr(raw.timer, 0)));
+        if (timer <= 0) continue;
+        this.fakeShadows.push({
+          id,
+          x: numOr(raw.x, this.maze.pacStart.x),
+          y: numOr(raw.y, this.maze.pacStart.y),
+          timer,
+          duration,
+          targets: [],
+        });
+      }
+      if (this.fakeShadows.length > 0) {
+        const maxId = Math.max(...this.fakeShadows.map((s) => s.id));
+        if (this.nextShadowId <= maxId) this.nextShadowId = maxId + 1;
+      }
+      this.tokensAtWaveStart = Math.max(0, Math.floor(numOr(snapshot.tokensAtWaveStart, this.tokens)));
+      this.shopSpentThisWave = Math.max(0, Math.floor(numOr(snapshot.shopSpentThisWave, 0)));
+      this.spiritLoanDebt = Math.max(0, Math.floor(numOr(snapshot.spiritLoanDebt, 0)));
+      this.spiritLoanUsed = !!snapshot.spiritLoanUsed;
+      this.lastBiteTimer = Math.max(0, Math.min(3, numOr(snapshot.lastBiteTimer, 0)));
+      this.lastBiteTriggered = !!snapshot.lastBiteTriggered;
+      this.vendingContractUsed = !!snapshot.vendingContractUsed;
+      this.vendingWorsePactPending = !!snapshot.vendingWorsePactPending;
+      this.dashUsedThisWave = !!snapshot.dashUsedThisWave;
+      this.waveScore = Math.max(0, Math.floor(numOr(snapshot.waveScore, 0)));
 
-      this.maze = createMazeForLevel(mode === 'classic' ? 1 : level);
+      this.maze = createMazeForLevel(
+        mode === 'classic' ? 1 : level,
+        mode === 'roguelite' || mode === 'daily' ? seed : null,
+      );
       const eatenSet = new Set(
         Array.isArray(snapshot.eatenPellets)
           ? snapshot.eatenPellets.filter((key) => typeof key === 'string')
@@ -1563,6 +1715,21 @@ export class Game {
       this.ghosts = rawGhosts.map((g, i) => sanitizeGhost(g, i)).filter(Boolean);
       const rawPending = Array.isArray(snapshot.pendingGhosts) ? snapshot.pendingGhosts : [];
       this.pendingGhosts = rawPending.map((g, i) => sanitizeGhost(g, i)).filter(Boolean);
+      const shadowIds = new Set(this.fakeShadows.map((s) => s.id));
+      for (const ghost of [...this.ghosts, ...this.pendingGhosts]) {
+        if (!shadowIds.has(ghost.shadowTarget)) ghost.shadowTarget = null;
+      }
+      for (const shadow of this.fakeShadows) {
+        shadow.targets = this.ghosts
+          .filter((ghost) => ghost.shadowTarget === shadow.id)
+          .map((ghost) => ghost.index)
+          .slice(0, 2);
+        for (const ghost of this.ghosts) {
+          if (ghost.shadowTarget === shadow.id && !shadow.targets.includes(ghost.index)) {
+            ghost.shadowTarget = null;
+          }
+        }
+      }
 
       this.modeSchedule = buildModeSchedule(level);
       this.ghostModeIndex = Math.max(
@@ -1607,6 +1774,9 @@ export class Game {
   }
 
   getMaxFrenzyMeter() {
+    // Bank Pulsu converts every point above 100 into shields, so the meter
+    // itself never stores a second charge while the augment is active.
+    if (this.stats && this.stats.bankPulse) return 100;
     return 100 * Math.max(1, Math.floor(this.stats.frenzyCharges || 1));
   }
 
@@ -1650,6 +1820,7 @@ export class Game {
     if (this.feverTimer > 0) mult *= 1.5 + this.stats.crystalFeverBonus;
     if (this.stats.clutch && this.lives === 1) mult *= this.stats.clutchMult;
     mult *= this.stats.riskScoreMult;
+    if (this.stats.mirrorReward && this.mutator && this.mutator.id === 'mirror') mult *= 1.25;
     return mult;
   }
 
@@ -1783,9 +1954,17 @@ export class Game {
       this.dashTimer = Math.max(this.dashTimer, vals.duration);
       this.dashSpeed = vals.speedMult;
       this.invulnTimer = Math.max(this.invulnTimer, vals.invuln);
+      this.dashUsedThisWave = true;
       if ((this.stats.dashMagnet || 0) > 0) {
         this.magnetTimer = Math.max(this.magnetTimer, this.stats.dashMagnet);
         payload.magnet = this.stats.dashMagnet;
+      }
+      if (this.stats.fakeShadow) {
+        this.dashCounter = (this.dashCounter || 0) + 1;
+        if (this.dashCounter % 3 === 0) {
+          const shadow = this.spawnFakeShadow();
+          payload.shadow = shadow.id;
+        }
       }
       payload.duration = vals.duration;
       payload.invuln = vals.invuln;
@@ -1801,10 +1980,13 @@ export class Game {
       payload.duration = vals.duration;
       payload.slow = vals.slow;
     }
-    // Kinetic Battery: every ability use feeds the frenzy meter.
-    if ((this.stats.abilityFrenzyGain || 0) > 0) {
-      this.addFrenzy(this.stats.abilityFrenzyGain);
-      payload.frenzy = this.stats.abilityFrenzyGain;
+    // Kinetic Battery: every ability use feeds the frenzy meter. Prism Dash
+    // adds an extra feed on Dash uses only.
+    const abilityFrenzyGain =
+      (this.stats.abilityFrenzyGain || 0) + (id === 'dash' ? this.stats.dashFrenzyGain || 0 : 0);
+    if (abilityFrenzyGain > 0) {
+      this.addFrenzy(abilityFrenzyGain);
+      payload.frenzy = abilityFrenzyGain;
     }
     // Ability Echo: recharges the other two abilities a little.
     if ((this.stats.abilityEchoCharge || 0) > 0) {
@@ -1822,6 +2004,117 @@ export class Game {
     }
     this.emit('abilityUsed', payload);
     return true;
+  }
+
+  spawnFakeShadow() {
+    const x = this.pac.x;
+    const y = this.pac.y;
+    const id = this.nextShadowId || 1;
+    this.nextShadowId = id + 1;
+    const timer = 2 + Math.max(0, this.stats.shadowDurationBonus || 0);
+    const shadow = { id, x, y, timer, duration: timer, targets: [] };
+    const candidates = this.ghosts
+      .filter((g) => g && (g.state === 'normal' || g.state === 'leaving') && !g.boss)
+      .map((g) => ({ index: g.index, dist: Math.hypot(g.x - x, g.y - y) }))
+      .sort((a, b) => a.dist - b.dist || a.index - b.index)
+      .slice(0, 2);
+    shadow.targets = candidates.map((c) => c.index);
+    if (!this.fakeShadows) this.fakeShadows = [];
+    this.fakeShadows.push(shadow);
+    for (const ghost of this.ghosts) {
+      if (shadow.targets.includes(ghost.index)) ghost.shadowTarget = shadow.id;
+    }
+    this.emit('fakeShadow', { id, x, y, timer, targets: [...shadow.targets] });
+    return shadow;
+  }
+
+  getFakeShadowTarget(ghost) {
+    if (!ghost || !this.fakeShadows || this.fakeShadows.length === 0) return null;
+    for (const shadow of this.fakeShadows) {
+      if (shadow.timer > 0 && ghost.shadowTarget === shadow.id) {
+        return { x: shadow.x, y: shadow.y };
+      }
+    }
+    return null;
+  }
+
+  /** Extend an active Frenzy (and the shared Power timer) by a number of seconds. */
+  extendFrenzy(seconds) {
+    if (!(seconds > 0) || this.frenzyTimer <= 0) return 0;
+    this.frenzyTimer = Math.round((this.frenzyTimer + seconds) * 100) / 100;
+    this.powerTimer = Math.max(this.powerTimer + seconds, this.frenzyTimer);
+    return seconds;
+  }
+
+  /**
+   * Last Bite ("Ostatni Kęs"): the final pellet pays +150 Puls and 2 s of
+   * invulnerability, then the wave ends after a 3 s grace window.
+   */
+  triggerLastBite() {
+    if (!this.stats.lastBite || this.lastBiteTriggered) return false;
+    this.lastBiteTriggered = true;
+    this.lastBiteTimer = 3;
+    this.invulnTimer = Math.max(this.invulnTimer, 2);
+    const before = this.frenzyMeter;
+    this.addFrenzyMeter(150);
+    if (before < 100 && this.frenzyMeter >= 100) this.emit('frenzyReady');
+    this.emit('lastBite', {
+      x: this.pac.x,
+      y: this.pac.y,
+      timer: 3,
+      invuln: 2,
+      pulse: 150,
+    });
+    return true;
+  }
+
+  /** True once the board is empty and any Last Bite countdown has elapsed. */
+  waveReadyToComplete() {
+    if (this.pelletsRemaining > 0) return false;
+    if (this.stats.lastBite && !this.lastBiteTriggered) {
+      this.triggerLastBite();
+      return false;
+    }
+    if (this.lastBiteTimer > 0) return false;
+    return true;
+  }
+
+  /** Crystals eaten in Power ("Kaskada Kryształów"): radius-1 Puls-only sweep. */
+  applyCrystalCascade(cx, cy) {
+    const centerC = wrapCol(Math.round(cx), this.maze.cols);
+    const centerR = Math.round(cy);
+    const rows = this.maze.rowCount;
+    const eaten = [];
+    let pulse = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dc === 0 && dr === 0) continue;
+        const r = centerR + dr;
+        if (r < 0 || r >= rows) continue;
+        const c = wrapCol(centerC + dc, this.maze.cols);
+        const pellet = this.maze.pelletGrid[r]?.[c];
+        if (!pellet || pellet.eaten || pellet.type !== 'dot') continue;
+        pellet.eaten = true;
+        this.pelletsRemaining--;
+        this.dotsEatenLevel++;
+        this.dotsLife++;
+        this.runStats.dots++;
+        const charge = FRENZY_CHARGE.dot * this.stats.dotFrenzyMult;
+        this.addFrenzy(charge);
+        pulse += charge;
+        eaten.push({ c, r });
+      }
+    }
+    if (eaten.length > 0) {
+      this.emit('crystalCascade', {
+        x: centerC,
+        y: centerR,
+        count: eaten.length,
+        pulse,
+        eaten,
+      });
+    }
+    return { count: eaten.length, pulse, eaten };
   }
 
   /** Boss Feast: breaking boss armor pays out and recharges abilities. */
@@ -2116,6 +2409,7 @@ export class Game {
         });
       }
       this.emit('powerEnd');
+      if ((this.stats.powerEndFrenzy || 0) > 0) this.addFrenzy(this.stats.powerEndFrenzy);
       if (this.ghostCombo > 0) {
         if (this.stats.comboKeep > 0 && this.rng() < this.stats.comboKeep) {
           this.emit('comboKept', { combo: this.ghostCombo });
@@ -2141,8 +2435,11 @@ export class Game {
 
     this.movePac(dt);
     if (this.pelletsRemaining <= 0) {
-      this.completeLevel();
-      return;
+      if (this.waveReadyToComplete()) {
+        this.completeLevel();
+        return;
+      }
+      if (this.state !== 'playing') return;
     }
     if (this.state !== 'playing') return;
 
@@ -2168,7 +2465,7 @@ export class Game {
       return;
     }
 
-    if (this.pelletsRemaining <= 0) this.completeLevel();
+    if (this.pelletsRemaining <= 0 && this.waveReadyToComplete()) this.completeLevel();
   }
 
   flushPendingGhosts() {
@@ -2193,6 +2490,22 @@ export class Game {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
       if (this.feverTimer <= 0) this.emit('goldFeverEnd');
     }
+    if (this.fakeShadows && this.fakeShadows.length > 0) {
+      for (const shadow of this.fakeShadows) {
+        if (shadow.timer > 0) shadow.timer = Math.max(0, shadow.timer - dt);
+      }
+      const expired = this.fakeShadows.filter((shadow) => shadow.timer <= 0);
+      if (expired.length > 0) {
+        this.fakeShadows = this.fakeShadows.filter((shadow) => shadow.timer > 0);
+        for (const shadow of expired) {
+          for (const ghost of this.ghosts) {
+            if (ghost.shadowTarget === shadow.id) ghost.shadowTarget = null;
+          }
+          this.emit('fakeShadowEnd', { id: shadow.id, x: shadow.x, y: shadow.y });
+        }
+      }
+    }
+    if (this.lastBiteTimer > 0) this.lastBiteTimer = Math.max(0, this.lastBiteTimer - dt);
     if (this.dashTimer > 0) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
       if (this.dashTimer <= 0) this.emit('dashEnd');
@@ -2274,18 +2587,80 @@ export class Game {
     }
   }
 
+  /** Finish a run early from a non-death screen (e.g. "Zakończ bieg" after winning). */
+  retireRun(cause = 'victory') {
+    if (!['ready', 'playing', 'levelclear', 'dying'].includes(this.state)) return false;
+    this.powerTimer = 0;
+    this.frenzyTimer = 0;
+    this.invulnTimer = 0;
+    this.dashTimer = 0;
+    this.freezeTimer = 0;
+    this.slidePending = false;
+    this.paused = false;
+    this.state = 'gameover';
+    this.emit('gameOver', {
+      score: this.score,
+      level: this.level,
+      mode: this.mode,
+      seed: this.seed,
+      ascension: this.ascension,
+      character: this.character || 'classic',
+      tokens: this.tokens,
+      time: this.runStats.time,
+      bossrushStage: this.mode === 'bossrush' ? this.bossrushStage : null,
+      stats: { ...this.runStats },
+      cause: typeof cause === 'string' ? cause : 'victory',
+      victory: cause === 'victory',
+    });
+    return true;
+  }
+
   // -------------------------------------------------------------------------
   // Scoring / charge helpers
   // -------------------------------------------------------------------------
   addFrenzyMeter(delta) {
+    if (this.stats.bankPulse) {
+      const raw = this.frenzyMeter + delta;
+      if (raw > 100) {
+        this.frenzyMeter = 100;
+        if (delta > 0) this.applyBankOverflow(raw - 100);
+      } else {
+        this.frenzyMeter = Math.max(0, raw);
+      }
+      return this.frenzyMeter;
+    }
     const max = this.getMaxFrenzyMeter();
     this.frenzyMeter = Math.max(0, Math.min(max, this.frenzyMeter + delta));
     return this.frenzyMeter;
   }
 
+  /**
+   * Bank Pulsu: excess meter above 100 becomes shields, 1 shield per 25
+   * excess points. A fractional remainder carries over between pickups.
+   */
+  applyBankOverflow(amount) {
+    if (!this.stats.bankPulse) return 0;
+    let excess = amount;
+    if (excess === undefined) {
+      excess = Math.max(0, this.frenzyMeter - 100);
+      if (excess > 0) this.frenzyMeter = 100;
+    }
+    if (!(excess > 0)) return 0;
+    this.bankPulseRemainder = (this.bankPulseRemainder || 0) + excess;
+    let gained = 0;
+    while (this.bankPulseRemainder >= 25) {
+      this.bankPulseRemainder -= 25;
+      gained += this.addShield(1, 'bankPulse');
+    }
+    if (this.bankPulseRemainder < 0) this.bankPulseRemainder = 0;
+    return gained;
+  }
+
   addScore(base, { raw = false } = {}) {
     const points = Math.round(raw ? base : base * this.getGlobalScoreMult());
+    const beforeMilestone = Math.floor(Math.max(0, this.score) / 1000);
     this.score += points;
+    if (points > 0) this.waveScore = (this.waveScore || 0) + points;
     let guard = 0;
     while (this.score >= this.nextExtraLife && guard++ < 1000) {
       const threshold = this.nextExtraLife;
@@ -2295,6 +2670,10 @@ export class Game {
         this.emit('extraLife', { lives: this.lives, reason: 'score' });
       }
       this.nextExtraLife = threshold + gap;
+    }
+    if ((this.stats.scoreMilestoneFrenzy || 0) > 0 && points > 0) {
+      const crossed = Math.floor(this.score / 1000) - beforeMilestone;
+      if (crossed > 0) this.addFrenzy(this.stats.scoreMilestoneFrenzy * crossed);
     }
     return points;
   }
@@ -2310,6 +2689,7 @@ export class Game {
     if (before < 100 && this.frenzyMeter >= 100) this.emit('frenzyReady');
     if (
       this.stats.autoFrenzy &&
+      !this.stats.bankPulse &&
       this.state === 'playing' &&
       !this.paused &&
       this.frenzyTimer <= 0 &&
@@ -2515,7 +2895,21 @@ export class Game {
       if (magnet) charge *= this.stats.magnetFrenzyMult;
       this.addFrenzy(charge);
       if (crit && this.stats.critFrenzy > 0) this.addFrenzy(this.stats.critFrenzy);
-      if (golden) this.addFrenzy(FRENZY_CHARGE.golden);
+      if (golden) {
+        this.addFrenzy(FRENZY_CHARGE.golden + (this.stats.goldenDotFrenzy || 0));
+      }
+      if ((this.stats.powerDotFrenzy || 0) > 0 && this.isPowerActive()) {
+        this.addFrenzy(this.stats.powerDotFrenzy);
+      }
+      if (crit) {
+        if ((this.stats.critHaste || 0) > 0) this.applyHaste(this.stats.critHaste, 1.15);
+        if ((this.stats.critMagnet || 0) > 0) {
+          this.magnetTimer = Math.max(this.magnetTimer, this.stats.critMagnet);
+        }
+        if ((this.stats.critFrenzyExtend || 0) > 0 && this.frenzyTimer > 0) {
+          this.extendFrenzy(this.stats.critFrenzyExtend);
+        }
+      }
       if (crit && (this.stats.critAbilityCharge || 0) > 0 && this.mode !== 'classic') {
         this.addAbilityCharge(this.stats.critAbilityCharge, 'crit');
       }
@@ -2559,6 +2953,7 @@ export class Game {
     } else {
       this.powerPelletsThisWave++;
       if (this.contract && this.contract.id === 'noPower') this.contractFail('power');
+      const wasPowered = this.isPowerActive();
       const points = this.addScore(50 * this.stats.powerPelletValueMult);
       this.addFrenzy(FRENZY_CHARGE.power * this.stats.powerFrenzyMult);
       this.emit('pellet', {
@@ -2572,14 +2967,26 @@ export class Game {
         power: true,
         magnet,
       });
-      if ((this.stats.powerStackExtend || 0) > 0 && this.isPowerActive()) {
+      this.startPowerFromPellet(c, r);
+      if ((this.stats.powerStackExtend || 0) > 0 && wasPowered) {
         const ext = this.stats.powerStackExtend;
-        if (this.frenzyTimer > 0) this.frenzyTimer = Math.round((this.frenzyTimer + ext) * 100) / 100;
         this.powerTimer = Math.round((this.powerTimer + ext) * 100) / 100;
+        if (this.frenzyTimer > 0) {
+          this.frenzyTimer = Math.round((this.frenzyTimer + ext) * 100) / 100;
+          this.powerTimer = Math.max(this.powerTimer, this.frenzyTimer);
+        }
         const bonus = this.addScore(100 * ext, { raw: true });
         this.emit('powerExtend', { seconds: ext, points: bonus, source: 'augment' });
       }
-      this.startPowerFromPellet(c, r);
+      if ((this.stats.powerPelletFrenzyExtend || 0) > 0 && wasPowered) {
+        const ext = this.stats.powerPelletFrenzyExtend;
+        this.powerTimer = Math.round((this.powerTimer + ext) * 100) / 100;
+        if (this.frenzyTimer > 0) {
+          this.frenzyTimer = Math.round((this.frenzyTimer + ext) * 100) / 100;
+          this.powerTimer = Math.max(this.powerTimer, this.frenzyTimer);
+        }
+        this.emit('powerExtend', { seconds: ext, points: 0, source: 'powerFever', x: c, y: r });
+      }
     }
     return true;
   }
@@ -2680,6 +3087,7 @@ export class Game {
     const tier = this.getFruitTierIndex();
     const info = FRUIT_TIERS[tier] || FRUIT_TIERS[0];
     const base = this.getFruitValue();
+    const powerActiveOnEat = this.isPowerActive();
     let points = this.addScore(base);
     if (
       (this.stats.crystalFrenzyScore || 0) > 0 &&
@@ -2688,11 +3096,29 @@ export class Game {
       points += this.addScore(this.stats.crystalFrenzyScore, { raw: true });
     }
     this.addFrenzy(FRENZY_CHARGE.fruit + (this.stats.crystalFrenzyBonus || 0));
+    if ((this.stats.crystalPulseGain || 0) > 0) this.addFrenzy(this.stats.crystalPulseGain);
+    let frenzyExtend = 0;
+    if ((this.stats.crystalFrenzyExtend || 0) > 0 && this.frenzyTimer > 0) {
+      frenzyExtend = this.extendFrenzy(this.stats.crystalFrenzyExtend);
+      if (frenzyExtend > 0) {
+        this.emit('powerExtend', {
+          seconds: frenzyExtend,
+          points: 0,
+          source: 'crystalFrenzy',
+          x: fruit.x,
+          y: fruit.y,
+        });
+      }
+    }
     fruit.active = false;
     fruit.timer = 0;
     this.runStats.fruits++;
     if (this.contract && this.contract.id === 'crystal') this.contractProgress(1);
     const result = this.applyCrystalEffect(tier, { x: fruit.x, y: fruit.y });
+    let cascade = null;
+    if (this.stats.crystalCascade && powerActiveOnEat) {
+      cascade = this.applyCrystalCascade(fruit.x, fruit.y);
+    }
     this.emit('fruitCollect', {
       x: fruit.x,
       y: fruit.y,
@@ -2702,6 +3128,8 @@ export class Game {
       effect: info.effect,
       effectName: info.effectName,
       doubled: result.doubled,
+      frenzyExtend,
+      cascade: cascade ? { count: cascade.count, pulse: cascade.pulse } : null,
     });
   }
 
@@ -2780,6 +3208,11 @@ export class Game {
         this.feverTimer = Math.max(this.feverTimer, duration);
         this.emit('goldFever', { duration });
         gains.fever = duration;
+        if ((stats.crystalFeverFrenzy || 0) > 0) {
+          const charge = stats.crystalFeverFrenzy;
+          this.addFrenzy(charge);
+          add('charge', charge);
+        }
         break;
       }
       case 'shield': {
@@ -2835,6 +3268,11 @@ export class Game {
         const fever = Math.max(1, 4 * mult + (stats.crystalDurationBonus || 0));
         this.feverTimer = Math.max(this.feverTimer, fever);
         this.emit('goldFever', { duration: fever });
+        if ((stats.crystalFeverFrenzy || 0) > 0) {
+          const feverCharge = stats.crystalFeverFrenzy;
+          this.addFrenzy(feverCharge);
+          add('charge', feverCharge);
+        }
         const shield = this.addShield(
           Math.max(1, Math.round((1 + (stats.crystalShieldBonus || 0)) * mult)),
           'crystal',
@@ -3463,6 +3901,14 @@ export class Game {
       return candidates[Math.floor(this.rng() * candidates.length) % candidates.length];
     }
 
+    const shadowSpot = this.getFakeShadowTarget(ghost);
+    if (shadowSpot) {
+      return this.pickClosest(candidates, cx, cy, {
+        x: Math.round(shadowSpot.x),
+        y: Math.round(shadowSpot.y),
+      });
+    }
+
     const dashing = ghost.ai === 'dasher' && ghost.dashing > 0;
     const charging = ghost.charging > 0;
     const useScatter = this.ghostMode === 'scatter' && !ghost.boss && !dashing && !charging;
@@ -3631,6 +4077,12 @@ export class Game {
       (ghost.pointsMult || 1);
     const points = this.addScore(base);
     this.ghostCombo++;
+    let chainBonus = 0;
+    if ((this.stats.ghostChainScore || 0) > 0) {
+      chainBonus = this.addScore(this.stats.ghostChainScore * Math.max(1, this.ghostCombo), {
+        raw: true,
+      });
+    }
     this.powerGhostsEaten++;
     this.runStats.ghosts++;
     this.runStats.bestCombo = Math.max(
@@ -3644,6 +4096,7 @@ export class Game {
       (mut.ghostFrenzy || 0);
     this.addFrenzy(charge);
     if (this.mode !== 'classic') this.addAbilityCharge(10, 'ghost');
+    if ((this.stats.eatHaste || 0) > 0) this.applyHaste(this.stats.eatHaste, 1.25);
 
     if (this.contract) {
       if (this.contract.id === 'ghostChain') this.contractProgress(1);
@@ -3660,6 +4113,26 @@ export class Game {
       } else {
         this.powerTimer += ext;
       }
+    }
+    let frenzyExtended = 0;
+    if ((this.stats.frenzyGhostExtend || 0) > 0 && this.frenzyTimer > 0) {
+      frenzyExtended = this.extendFrenzy(this.stats.frenzyGhostExtend);
+      if (frenzyExtended > 0) {
+        extended = true;
+        this.emit('powerExtend', {
+          seconds: frenzyExtended,
+          points: 0,
+          source: 'frenzyFeast',
+          x: ghost.x,
+          y: ghost.y,
+        });
+      }
+    }
+    let frozen = 0;
+    if ((this.stats.frenzyKillFreeze || 0) > 0 && this.frenzyTimer > 0) {
+      frozen = this.stats.frenzyKillFreeze;
+      this.slowTimer = Math.max(this.slowTimer, frozen);
+      this.slowFactor = Math.max(this.slowFactor || 0.45, 0.5);
     }
 
     if (
@@ -3690,9 +4163,12 @@ export class Game {
       x: ghost.x,
       y: ghost.y,
       points,
+      chainBonus,
       multiplier,
       combo: this.ghostCombo,
       extended,
+      frenzyExtended,
+      frozen,
       armored: ghost.maxArmor > 0,
       boss: wasBoss,
       elite: !!ghost.elite,
@@ -3764,7 +4240,8 @@ export class Game {
 
   breakShield() {
     this.shield = Math.max(0, this.shield - 1);
-    this.invulnTimer = INVULN_AFTER_SHIELD + (this.stats.invulnBonus || 0);
+    this.invulnTimer =
+      INVULN_AFTER_SHIELD + (this.stats.invulnBonus || 0) + (this.stats.shieldBreakInvuln || 0);
     this.runStats.shieldBlocks++;
     if (this.contract && this.contract.id === 'noShieldBreak') this.contractFail('shield');
     this.reverseNormalGhosts();
@@ -3818,6 +4295,8 @@ export class Game {
     this.slowTimer = 0;
     this.slowFactor = 0.45;
     this.afterFrenzyTimer = 0;
+    this.fakeShadows = [];
+    for (const ghost of this.ghosts) ghost.shadowTarget = null;
     if (hadFrenzy) this.emit('frenzyEnd', { interrupted: true });
     if (hadPower) this.emit('powerEnd', { interrupted: true });
     this.state = 'dying';
@@ -3835,6 +4314,7 @@ export class Game {
   // Level clear / endless loop
   // -------------------------------------------------------------------------
   completeLevel() {
+    const endedInFrenzy = this.frenzyTimer > 0;
     this.powerTimer = 0;
     this.frenzyTimer = 0;
     this.invulnTimer = 0;
@@ -3851,11 +4331,18 @@ export class Game {
     this.dashTimer = 0;
     this.freezeTimer = 0;
     this.slidePending = false;
+    this.fakeShadows = [];
+    this.lastBiteTimer = 0;
+    this.lastBiteTriggered = false;
     this.runStats.levelsCleared++;
 
     const baseBonus = 500 + this.level * 150;
     const bonus = Math.round(baseBonus * (this.stats.levelBonusMult || 1));
     this.addScore(bonus, { raw: true });
+    let frenzyFinishBonus = 0;
+    if ((this.stats.fullFrenzyWaveScore || 0) > 0 && endedInFrenzy) {
+      frenzyFinishBonus = this.addScore(this.stats.fullFrenzyWaveScore, { raw: true });
+    }
 
     const cycle = this.cycle || getCycle(this.level);
     const isRogue = this.isRogueliteLike();
@@ -3868,6 +4355,40 @@ export class Game {
     const contractResult = isRogue ? this.resolveContract() : null;
     let tokens = 0;
     if (isRogue && this.level % 4 === 0) tokens = this.addTokens(2, 'boss');
+
+    // v1.3 wave-end economy: token interest, mirror dash bonus and spirit debt.
+    let interestTokens = 0;
+    let mirrorTokens = 0;
+    let loanPaid = 0;
+    if (isRogue) {
+      if (this.stats.tokenInterest) {
+        if ((this.shopSpentThisWave || 0) === 0) interestTokens += this.addTokens(1, 'interest');
+        if ((this.tokensAtWaveStart || 0) >= 6) {
+          interestTokens += this.addTokens(2, 'interestStash');
+        }
+      }
+      // The next intermission shop starts a fresh "spent this wave" tally.
+      this.shopSpentThisWave = 0;
+      if (
+        this.stats.mirrorReward &&
+        this.mutator &&
+        this.mutator.id === 'mirror' &&
+        !this.dashUsedThisWave
+      ) {
+        mirrorTokens = this.addTokens(1, 'mirror');
+      }
+      if ((this.spiritLoanDebt || 0) > 0) {
+        const owed = Math.min(1, this.tokens);
+        this.tokens -= owed;
+        loanPaid = owed;
+        this.spiritLoanDebt = Math.max(0, this.spiritLoanDebt - 1);
+        this.emit('tokenDebt', {
+          amount: owed,
+          debtLeft: this.spiritLoanDebt,
+          tokens: this.tokens,
+        });
+      }
+    }
 
     if (isRogue) {
       this.state = 'levelclear';
@@ -3900,6 +4421,11 @@ export class Game {
         mode: this.mode,
         tokens,
         currentTokens: this.tokens,
+        interestTokens,
+        mirrorTokens,
+        loanPaid,
+        bonusTokens: interestTokens + mirrorTokens,
+        frenzyFinishBonus,
         contract:
           contractResult && contractResult.status === 'done'
             ? { id: contractResult.id, name: contractResult.name, status: contractResult.status }
@@ -3915,6 +4441,23 @@ export class Game {
       });
       if (cycleBonus > 0) {
         this.emit('cycleClear', { cycle, bonus: cycleBonus, score: this.score });
+      }
+      // Victory: clearing wave 12 (the second biome cycle / Władca Popiołu)
+      // wins the run once. The draft still opens so the player can continue
+      // endlessly, or main.js may retire the run from the victory screen.
+      if (this.isRogueliteLike() && this.level === VICTORY_LEVEL && !this.victoryShown) {
+        this.victoryShown = true;
+        this.emit('victory', {
+          level: this.level,
+          mode: this.mode,
+          ascension: this.ascension,
+          character: this.character || 'classic',
+          score: this.score,
+          tokens: this.tokens,
+          lives: this.lives,
+          time: this.runStats.time,
+          stats: { ...this.runStats },
+        });
       }
       return;
     }

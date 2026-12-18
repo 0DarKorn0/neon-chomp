@@ -190,12 +190,13 @@ export const DEFENSE_AUGMENTS = [
     color: '#ff5d5d',
     maxStacks: 2,
     tags: ['risk', 'speed', 'score'],
-    desc: '+4% prędkości i +12% punktów, ale duchy są o 5% szybsze.',
+    desc: '+4% prędkości, +12% punktów i +8% prędkości przy 1 życiu, ale duchy są o 5% szybsze.',
     flavor: 'Uśmiech nie schodzi z twarzy. Ani z kłów.',
     apply(stats) {
       stats.speedMult += 0.04;
       stats.riskScoreMult += 0.12;
       stats.riskGhostSpeed += 0.05;
+      stats.lastStandSpeed += 0.08;
     },
   },
   {
@@ -221,11 +222,12 @@ export const DEFENSE_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 4,
     tags: ['shield', 'start'],
-    desc: '+0,35 s nietykalności po tarczy, po kryształe i na starcie fali.',
+    desc: '+0,35 s nietykalności po tarczy, po kryształe i na starcie fali oraz dodatkowe +0,3 s po pęknięciu tarczy.',
     flavor: 'Trochę jak pancerz, tylko wygodniejszy.',
     apply(stats) {
       stats.invulnBonus += 0.35;
       stats.startInvuln += 0.35;
+      stats.shieldBreakInvuln += 0.3;
     },
   },
 ];

@@ -51,10 +51,11 @@ export const CRYSTAL_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 4,
     tags: ['crystal', 'frenzy'],
-    desc: 'Każdy kryształ ładuje +12% Pulsu Szału.',
+    desc: 'Każdy kryształ ładuje +12% Pulsu Szału i natychmiast daje +4 Pulsu.',
     flavor: 'Błysk prosto do zbiornika.',
     apply(stats) {
       stats.crystalFrenzyBonus += 12;
+      stats.crystalPulseGain += 4;
     },
   },
   {
@@ -107,10 +108,11 @@ export const CRYSTAL_AUGMENTS = [
     color: '#ffe9a8',
     maxStacks: 3,
     tags: ['crystal', 'shield'],
-    desc: 'Po zebraniu kryształu zyskujesz 0,8 s nietykalności.',
+    desc: 'Po zebraniu kryształu zyskujesz 0,8 s nietykalności, a trwający Szał wydłuża się o +0,5 s.',
     flavor: 'Przez chwilę jesteś zrobiony ze światła.',
     apply(stats) {
       stats.crystalInvuln += 0.8;
+      stats.crystalFrenzyExtend += 0.5;
     },
   },
   {
@@ -179,10 +181,11 @@ export const CRYSTAL_AUGMENTS = [
     color: '#ffbf3d',
     maxStacks: 3,
     tags: ['crystal', 'score'],
-    desc: 'Gorączka Złota (Złoty Brylant) ma mnożnik punktów +0,25.',
+    desc: 'Gorączka Złota ma mnożnik punktów +0,25, a jej rozpoczęcie ładuje +12 Pulsu Szału.',
     flavor: 'Im więcej złota, tym więcej złota.',
     apply(stats) {
       stats.crystalFeverBonus += 0.25;
+      stats.crystalFeverFrenzy += 12;
     },
   },
   {
@@ -193,11 +196,12 @@ export const CRYSTAL_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 3,
     tags: ['crystal', 'frenzy'],
-    desc: 'Efekty kryształów +12%, a każdy kryształ ładuje +6% Pulsu.',
+    desc: 'Efekty kryształów +12%, każdy kryształ ładuje +6% Pulsu i daje +2 Pulsu.',
     flavor: 'Okruchy światła wirują wokół Ciebie.',
     apply(stats) {
       stats.fruitEffectMult += 0.12;
       stats.crystalFrenzyBonus += 6;
+      stats.crystalPulseGain += 2;
     },
   },
   {

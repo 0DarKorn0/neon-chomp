@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   MAZE,
   createMaze,
+  createMazeForLevel,
+  createProceduralMaze,
   validateMaze,
   isPacWalkable,
   isGhostWalkable,
@@ -144,4 +146,61 @@ test('fruit tiers match scoring table and carry distinct gems', () => {
     assert.match(tier.color2, /^#[0-9a-f]{6}$/i);
     assert.ok(tier.name.length > 3);
   }
+});
+
+// ---------------------------------------------------------------------------
+// v1.3 procedural seeded board generation
+// ---------------------------------------------------------------------------
+test('procedural mazes: valid, deterministic, varied and monotonic across rings', () => {
+  const levels = [1, 9, 17];
+  const seeds = ['NEON2026', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIET', 'KILO'];
+  let prevMaxPellets = 0;
+  for (const level of levels) {
+    const signatures = new Set();
+    let minPellets = Infinity;
+    let maxPellets = 0;
+    for (const seed of seeds) {
+      const maze = createProceduralMaze(level, seed);
+      const rows = maze.rows;
+      assert.deepEqual(validateMaze(rows), [], `${seed} lvl ${level} valid`);
+      assert.equal(rows.length, maze.rowCount);
+      assert.equal(maze.cols, maze.rowCount - 3, 'boards keep the classic height - 3 aspect');
+      const power = maze.pellets.filter((p) => p.type === 'power');
+      assert.equal(power.length, 4, `${seed} lvl ${level} has four power pellets`);
+      minPellets = Math.min(minPellets, maze.totalPellets);
+      maxPellets = Math.max(maxPellets, maze.totalPellets);
+      assert.ok(isPacWalkable(rows, Math.floor(maze.pacStart.x), maze.pacStart.y));
+      assert.ok(isGhostWalkable(rows, HOUSE_EXIT.x + maze.rings * 3, HOUSE_EXIT.y + maze.rings * 3));
+      assert.ok(maze.fruitSpot && isPacWalkable(rows, Math.floor(maze.fruitSpot.x), maze.fruitSpot.y));
+      signatures.add(rows.join('|'));
+      // mirror symmetry of walls
+      for (let r = 0; r < rows.length; r++) {
+        for (let c = 0; c < maze.cols; c++) {
+          assert.equal(rows[r][c] === '#', rows[r][maze.cols - 1 - c] === '#', `symmetry r${r} c${c}`);
+        }
+      }
+    }
+    assert.equal(signatures.size, seeds.length, 'every seed produces a distinct layout');
+    assert.ok(minPellets > prevMaxPellets, `ring ${level} pellets exceed smaller boards`);
+    prevMaxPellets = maxPellets;
+  }
+  // Same (seed, level) is stable; same seed on a different wave rolls a new board.
+  const a = createProceduralMaze(1, 'NEON2026');
+  const b = createProceduralMaze(1, 'NEON2026');
+  const c = createProceduralMaze(2, 'NEON2026');
+  assert.deepEqual(a.rows, b.rows);
+  assert.notDeepEqual(a.rows, c.rows);
+  assert.equal(a.rings, 0);
+  assert.equal(createProceduralMaze(9, 'NEON2026').rings, 1);
+  assert.equal(createProceduralMaze(17, 'NEON2026').rings, 2);
+});
+
+test('createMazeForLevel keeps the legacy static board unseeded and uses procedure when seeded', () => {
+  const legacy = createMazeForLevel(1);
+  assert.deepEqual(legacy.rows, MAZE);
+  assert.equal(legacy.totalPellets, 244);
+  const seeded = createMazeForLevel(1, 'NEON2026');
+  assert.deepEqual(seeded.rows, createProceduralMaze(1, 'NEON2026').rows);
+  assert.notDeepEqual(seeded.rows, MAZE);
+  assert.equal(createMazeForLevel(9).rows.length, 37);
 });

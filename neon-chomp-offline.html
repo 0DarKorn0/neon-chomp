@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#05030f" />
     <meta
       name="description"
-      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, 132 augmentami, wydarzeniami między falami, zapisem biegu i sześcioma zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
+      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, 140 augmentami, 22 ewolucjami, proceduralnymi labiryntami, Ascension, wydarzeniami między falami, zapisem biegu i sześcioma zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
     />
     <title>NEON CHOMP — neonowy Pac-Man roguelite</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImJnIiBjeD0iMzAlIiBjeT0iMjIlIiByPSI5MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyNDFhNjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDUwMzBmIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJwYWMiIGN4PSIzNSUiIGN5PSIzMCUiIHI9IjgwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmJkNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjZmZlMTRhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmOWYwYSIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjYmcpIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJlZTlmZiIgc3Ryb2tlLW9wYWNpdHk9Ii40NSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI0IDUiLz4KICA8cGF0aCBkPSJNMzIgMzIgNTcgMjEuN0EyNyAyNyAwIDEgMCA1NyA0Mi4zTDMyIDMyWiIgZmlsbD0idXJsKCNwYWMpIi8+CiAgPGNpcmNsZSBjeD0iMzQiIGN5PSIyMSIgcj0iMy4yIiBmaWxsPSIjMTYxMzM1Ii8+CiAgPGNpcmNsZSBjeD0iNDIiIGN5PSI1MCIgcj0iMi42IiBmaWxsPSIjZmY0ZmQ4Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI1MSIgcj0iMiIgZmlsbD0iI2ZmN2JlOCIvPgo8L3N2Zz4K" />
@@ -7843,6 +7843,62 @@ kbd {
   width: min(100%, 620px);
 }
 
+.shop-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px dashed rgba(10, 13, 24, 0.35);
+  background: #fff9ec;
+}
+
+.shop-notice[hidden] {
+  display: none;
+}
+
+.shop-notice-line {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #2a2e42;
+}
+
+.shop-notice-line.is-good {
+  color: #0b6b4f;
+}
+
+.shop-notice-line.is-warn {
+  color: #a30f2b;
+}
+
+.shop-notice-line.is-debt {
+  color: #5b2a9c;
+}
+
+.btn-loan {
+  border-color: #5b2a9c;
+  background: #e8d8ff;
+  color: #2a1250;
+  box-shadow: 3px 3px 0 #5b2a9c;
+}
+
+.btn-loan:hover,
+.btn-loan:focus-visible {
+  background: #d9c0ff;
+}
+
+.btn-loan[hidden] {
+  display: none;
+}
+
+.shop-actions {
+  flex-wrap: wrap;
+}
+
 .shop-items {
   display: flex;
   flex-direction: column;
@@ -7943,6 +7999,31 @@ kbd {
   font-size: 8px;
   letter-spacing: 0.04em;
   color: #a30f2b;
+}
+
+.shop-cost em.shop-free {
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  background: #8dffdc;
+  color: #0b3b2d;
+  font-size: 8.5px;
+  font-weight: 700;
+}
+
+.shop-cost s {
+  opacity: 0.6;
+  font-size: 11px;
+  text-decoration-thickness: 1.5px;
+}
+
+.shop-item.is-free {
+  background: #effff8;
+}
+
+.shop-item.is-free:hover:not(:disabled),
+.shop-item.is-free:focus-visible {
+  background: #dcfff1;
 }
 
 .shop-cost b {
@@ -9389,9 +9470,10 @@ body.reduce-fx *::after {
     font-size: 48px;
   }
 
+  /* The ascension chips row adds height; drop the tagline and compact the
+     setup fields so the whole menu (Start, best score) still fits 1024x768. */
   .menu-content-v11 .menu-tagline {
-    margin: 2px 0 5px;
-    font-size: 15px;
+    display: none;
   }
 
   .menu-content-v11 .menu-features {
@@ -9399,14 +9481,31 @@ body.reduce-fx *::after {
   }
 
   .menu-setup {
-    gap: 6px;
+    gap: 4px;
     margin-bottom: 7px;
     padding: 8px 10px;
   }
 
   .character-card {
-    min-height: 54px;
-    padding: 5px 7px 5px;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    min-height: 42px;
+    padding: 4px 6px;
+  }
+
+  .character-ico {
+    width: 20px;
+    height: 20px;
+  }
+
+  .character-detail {
+    min-height: 34px;
+    padding: 4px 7px;
+  }
+
+  .character-detail-flavor {
+    display: none;
   }
 
   .menu-content-v11 .menu-actions {
@@ -9418,7 +9517,7 @@ body.reduce-fx *::after {
   }
 
   .menu-content-v11 .menu-best {
-    margin-top: 6px;
+    margin-top: 4px;
   }
 }
 
@@ -10101,6 +10200,22 @@ body.reduce-fx *::after {
 @media (min-width: 1600px) and (min-height: 900px) and (max-height: 940px) {
   .menu-content-v11 .menu-kicker {
     display: none;
+  }
+
+  /* 1600x900 cabinet canvas leaves ~20px of slack once the ascension chips
+     are rendered — trim setup rhythm and chip height to fit without scroll. */
+  .menu-setup {
+    gap: 4px;
+    margin-bottom: 6px;
+    padding: 6px 10px;
+  }
+
+  .character-detail-flavor {
+    display: none;
+  }
+
+  .menu-content-v11 .menu-best {
+    margin-top: 3px;
   }
 }
 
@@ -11695,6 +11810,218 @@ body.high-contrast .event-foot {
   }
 }
 
+/* ==========================================================================
+   NEON CHOMP v1.3 — ascension chips, victory screen
+   ========================================================================== */
+.menu-field-row {
+  flex-wrap: wrap;
+}
+
+.menu-seed-field,
+.menu-asc-field {
+  flex: 1 1 100%;
+}
+
+.asc-select {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.asc-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 2px;
+  border-radius: 7px;
+  border: 2px solid rgba(244, 236, 216, 0.34);
+  background: rgba(244, 236, 216, 0.06);
+  color: #e9e2d0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.asc-chip:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.asc-chip.is-selected {
+  background: var(--yellow);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--red);
+}
+
+.asc-chip.is-locked {
+  border-style: dashed;
+  border-color: rgba(244, 236, 216, 0.22);
+  color: #8f8a9c;
+}
+
+.asc-chip.is-locked:hover {
+  border-color: #ff93a5;
+  color: #ffb1bd;
+}
+
+.asc-chip:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.asc-chip-lock {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 9px;
+  color: #ffb1bd;
+  pointer-events: none;
+}
+
+.asc-chip.is-locked .asc-chip-lock {
+  display: block;
+}
+
+.asc-chip-lock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.asc-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 19px;
+}
+
+.asc-detail-title {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--yellow);
+}
+
+.asc-detail-desc {
+  color: #d7d2c4;
+}
+
+.asc-detail-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffb1bd;
+  font-weight: 700;
+}
+
+.overlay-victory {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(58, 46, 8, 0.5), rgba(6, 8, 16, 0.9) 76%);
+}
+
+.victory-card {
+  width: min(100%, 520px);
+  border-color: var(--ink);
+}
+
+.victory-card .dialog-kicker {
+  color: #c2183a;
+}
+
+.victory-badge {
+  margin-bottom: 6px;
+}
+
+.victory-card .dialog-text {
+  margin: 4px auto 10px;
+}
+
+.victory-unlock {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 2px solid var(--ink);
+  background: var(--cyan);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.victory-unlock[hidden] {
+  display: none;
+}
+
+.victory-unlock.is-new {
+  background: var(--yellow);
+}
+
+.victory-actions {
+  flex-wrap: wrap;
+}
+
+.victory-actions .btn {
+  flex: 1 1 150px;
+}
+
+@media (max-width: 420px) {
+  .asc-chip {
+    font-size: 11px;
+    min-height: 32px;
+  }
+
+  .asc-select {
+    gap: 3px;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 1200px) {
+  .asc-chip {
+    min-height: 30px;
+  }
+}
+
+/* Compact ascension selector for short tablets (1024x768) and 1600x900
+   laptops; kept after the v1.3 base rules so it wins at equal specificity. */
+@media (min-width: 761px) and (max-width: 1199px) and (min-height: 501px) and (max-height: 800px) {
+  .asc-chip {
+    min-height: 30px;
+  }
+
+  .asc-detail {
+    gap: 0;
+    min-height: 0;
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+
+  .asc-detail-title {
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 900px) and (max-height: 940px) {
+  .asc-chip {
+    min-height: 30px;
+  }
+
+  .asc-detail {
+    gap: 1px;
+  }
+}
+
 </style>
   </head>
   <body>
@@ -12059,9 +12386,9 @@ body.high-contrast .event-foot {
                     </h1>
                     <p class="menu-tagline">Zjedz kropki. Przechytrz duchy.<br /><em>Wpadnij w szał.</em></p>
                     <div class="menu-features">
-                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 132 augmentów + 10 ewolucji</span>
-                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, wydarzenia</span>
-                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> 20 osiągnięć, iskry i kosmetyki</span>
+                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 140 augmentów, 22 ewolucje, 56 synergii</span>
+                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, proceduralne labirynty</span>
+                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> Ascension 0–10, 20 osiągnięć, iskry i kosmetyki</span>
                     </div>
 
                     <div class="menu-setup">
@@ -12079,12 +12406,12 @@ body.high-contrast .event-foot {
                             <button id="btnWeekly" class="btn btn-chip" type="button" title="Wyzwanie tygodnia"><svg class="icon icon-xs"><use href="#i-clock"></use></svg> <span data-i18n="menu.weekly">WYZWANIE TYGODNIA</span></button>
                           </span>
                         </label>
-                        <label class="menu-field menu-asc-field">
+                        <div class="menu-field menu-asc-field">
                           <span class="menu-label" data-i18n="menu.ascension">ASCENSION</span>
-                          <select id="ascSelect" class="menu-select" aria-label="Poziom ascension"></select>
-                        </label>
+                          <div id="ascSelect" class="asc-select" role="radiogroup" aria-label="Poziom ascension"></div>
+                        </div>
                       </div>
-                      <p id="ascDesc" class="menu-field-desc"></p>
+                      <p id="ascDesc" class="menu-field-desc asc-detail" aria-live="polite"></p>
                       <div class="menu-field">
                         <span class="menu-label" data-i18n="menu.character">KAPSUŁA STARTOWA</span>
                         <div id="characterList" class="character-list" role="radiogroup" aria-label="Kapsuła startowa"></div>
@@ -12255,9 +12582,39 @@ body.high-contrast .event-foot {
                         <strong id="shopTokens">0</strong>
                       </div>
                     </div>
+                    <div id="shopNotice" class="shop-notice" hidden></div>
                     <div id="shopItems" class="shop-items"></div>
-                    <div class="dialog-actions">
+                    <div class="dialog-actions shop-actions">
+                      <button id="shopLoan" class="btn btn-loan" type="button" hidden>
+                        <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg>
+                        <span data-i18n="shop.loan">WEŹ KREDYT: +2 ŻETONY</span>
+                      </button>
                       <button id="shopClose" class="btn btn-primary" type="button">WRÓĆ DO DRAFTU</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- VICTORY -->
+                <div id="victoryOverlay" class="overlay overlay-dim overlay-victory" role="dialog" aria-label="Zwycięstwo" hidden>
+                  <div class="dialog-card victory-card">
+                    <div class="dialog-kicker" id="victoryKicker">FALA 12 • WŁADCA POPIOŁU POKONANY</div>
+                    <div id="victoryBadge" class="record-badge victory-badge">
+                      <svg class="icon icon-xs" aria-hidden="true"><use href="#i-crown"></use></svg>
+                      <span data-i18n="victory.badge">ZWYCIĘSTWO</span>
+                    </div>
+                    <h2 class="dialog-title" id="victoryTitle" data-i18n="victory.title">ZWYCIĘSTWO!</h2>
+                    <p class="dialog-text" id="victoryText" data-i18n="victory.text"></p>
+                    <div id="victoryUnlock" class="victory-unlock" hidden></div>
+                    <div id="victoryGrid" class="result-grid"></div>
+                    <div class="dialog-actions victory-actions">
+                      <button id="btnVictoryContinue" class="btn btn-primary btn-lg" type="button">
+                        <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+                        <span class="btn-label" data-i18n="victory.continue">KONTYNUUJ BEZ KOŃCA</span>
+                      </button>
+                      <button id="btnVictoryEnd" class="btn btn-ghost" type="button">
+                        <svg class="icon" aria-hidden="true"><use href="#i-crown"></use></svg>
+                        <span class="btn-label" data-i18n="victory.end">ZAKOŃCZ BIEG</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -12519,7 +12876,7 @@ body.high-contrast .event-foot {
                     <div class="help-grid">
                       <div class="help-block">
                         <h3><span>01</span> Cel i rozwój</h3>
-                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>132 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>10 ewolucji</strong>. Gra nie ma ostatniej fali, a bieg możesz zapisać w pauzie i wznowić z menu.</p>
+                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>140 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>22 ewolucje</strong>. Fala 12 to finał biegu: po pokonaniu Władcy Popiołu możesz kontynuować bez końca albo zakończyć bieg, a zwycięstwo odblokowuje kolejny poziom <strong>Ascension (0–10)</strong>. Bieg możesz zapisać w pauzie i wznowić z menu.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>02</span> Sterowanie i zdolności</h3>
@@ -12527,7 +12884,7 @@ body.high-contrast .event-foot {
                       </div>
                       <div class="help-block help-highlight">
                         <h3><span>03</span> Puls Szału i synergie <svg class="icon icon-xs"><use href="#i-frenzy"></use></svg></h3>
-                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>38 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji.</p>
+                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>56 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji. Niektóre karty zmieniają ekonomię żetonów, zostawiają fałszywe cienie, kaskadują kryształy albo wymagają wyboru: pełny Puls, oszczędzanie w automacie lub finisz fali w Szałie.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>04</span> Duchy, elity, bossy i mini-bossy</h3>
@@ -12535,7 +12892,7 @@ body.high-contrast .event-foot {
                       </div>
                       <div class="help-block">
                         <h3><span>05</span> Sześć światów, kryształy i hazardy</h3>
-                        <p>Światy: <b>Neon Harbor</b>, <b>Sunset Grid</b>, <b>Toxic Garden</b>, <b>Void Royale</b>, <b>Prism Cathedral</b> i <b>Stopiony Reaktor</b>. Każdy z <strong>8 poziomów kryształów</strong> daje realny efekt: ładunek Pulsu i przyspieszenie, Moc, Gold Fever, tarczę, życie, magnes, bańkę czasu albo Rdzeń. Od 5. fali plansza zyskuje <strong>hazardy</strong>: taśmy, lód, portale, jednokierunkowe drzwi i pulsujące <strong>bramy laserowe</strong> (od 9. fali po dwa typy naraz). Labirynt rośnie na 9. i 17. fali: <strong>28×31 → 34×37 → 40×43</strong>.</p>
+                        <p>Światy: <b>Neon Harbor</b>, <b>Sunset Grid</b>, <b>Toxic Garden</b>, <b>Void Royale</b>, <b>Prism Cathedral</b> i <b>Stopiony Reaktor</b>. Każdy z <strong>8 poziomów kryształów</strong> daje realny efekt: ładunek Pulsu i przyspieszenie, Moc, Gold Fever, tarczę, życie, magnes, bańkę czasu albo Rdzeń. Labirynty w Roguelite i Dziennym Biegu są <strong>generowane proceduralnie z seeda</strong> (stałe układy zostały w Klasycznym Arcade i Boss Rush). Od 5. fali plansza zyskuje <strong>hazardy</strong>: taśmy, lód, portale, jednokierunkowe drzwi i pulsujące <strong>bramy laserowe</strong> (od 9. fali po dwa typy naraz). Labirynt rośnie na 9. i 17. fali: <strong>28×31 → 34×37 → 40×43</strong>.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>06</span> Zakłócenia, kontrakty, automat, pakt i wydarzenia</h3>
@@ -12543,7 +12900,7 @@ body.high-contrast .event-foot {
                       </div>
                     </div>
                     <div class="help-extra">
-                      <span><b>Tryby:</b> Roguelite, Dzienny Bieg (jeden seed UTC na dzień), Klasyczny Arcade (top 10), Boss Rush i Ascension 0–10 (wyższe poziomy dają więcej Iskier)</span>
+                      <span><b>Tryby:</b> Roguelite, Dzienny Bieg (jeden seed UTC na dzień), Klasyczny Arcade (top 10), Boss Rush i Ascension 0–10 (kolejne poziomy odblokowujesz zwycięstwem na poprzednim; wyższe dają więcej Iskier)</span>
                       <span><b>Pancerz</b> wymaga kilku ugryzień — atakuj w Szału lub z augmentami obrażeń</span>
                       <span><b>Tarcze</b> kumulują się do 5 i chronią przed jednym zderzeniem każda</span>
                       <span><b>Karty z synergią</b> mają złotą ramkę i podpowiedź, co dopełnisz</span>
@@ -12682,7 +13039,7 @@ body.high-contrast .event-foot {
             </div>
             <div class="synergy-head">
               <span>SYNERGIE</span>
-              <span id="uiSynCount">0 / 38</span>
+              <span id="uiSynCount">0 / 56</span>
             </div>
             <div id="uiSynergies" class="synergy-list">
               <p class="empty-note">Łącz augmenty, aby aktywować synergie.</p>
@@ -12729,6 +13086,9 @@ const VIEW_H = ROWS * TILE + PAD * 2; // 718
 // Maze growth: every two loops the arena gains a perimeter ring up to +2.
 const MAX_MAZE_RINGS = 2;
 const RING_TILES = 3;
+// Clearing this wave (cycle 2 boss: Władca Popiołu) wins the run — the player
+// may then continue endlessly or finish, and unlocks the next Ascension level.
+const VICTORY_LEVEL = 12;
 
 const UP = Object.freeze({ x: 0, y: -1 });
 const DOWN = Object.freeze({ x: 0, y: 1 });
@@ -13174,6 +13534,7 @@ function buildModeSchedule(level) {
   __e.VIEW_H = VIEW_H;
   __e.MAX_MAZE_RINGS = MAX_MAZE_RINGS;
   __e.RING_TILES = RING_TILES;
+  __e.VICTORY_LEVEL = VICTORY_LEVEL;
   __e.UP = UP;
   __e.DOWN = DOWN;
   __e.LEFT = LEFT;
@@ -13226,12 +13587,283 @@ function buildModeSchedule(level) {
   __e.buildModeSchedule = buildModeSchedule;
 };
 
+__mods["src/modes.js"] = function (__m, __e, __require) {
+// Game modes, deterministic seeds, daily/weekly challenges and ascension.
+// Pure module (no DOM, no timers) — safe for engine, UI and Node tests.
+
+const MODE_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
+
+const MODE_DEFS = Object.freeze({
+  roguelite: {
+    id: 'roguelite',
+    name: 'ROGUELITE',
+    short: 'ROGUELITE',
+    icon: 'i-spark',
+    desc: 'Pełny bieg: augmenty, sklep, pakt, bossy i nieskończone fale.',
+  },
+  daily: {
+    id: 'daily',
+    name: 'DZIENNY BIEG',
+    short: 'DAILY',
+    icon: 'i-clock',
+    desc: 'Ten sam seed dla wszystkich przez cały dzień (UTC). Jedna próba dziennie.',
+  },
+  classic: {
+    id: 'classic',
+    name: 'KLASYCZNY ARCADE',
+    short: 'ARCADE',
+    icon: 'i-ghost',
+    desc: 'Bez augmentów i zakłóceń: 3 życia, 4 duchy, klasyczna plansza i ranking top 10.',
+  },
+  bossrush: {
+    id: 'bossrush',
+    name: 'BOSS RUSH',
+    short: 'BOSS RUSH',
+    icon: 'i-crown',
+    desc: 'Same walki z bossami i mini-bossami. Liczy się czas i wynik.',
+  },
+});
+
+const SEED_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SEED_MAX_LENGTH = 16;
+
+/** Normalise a user-entered seed into uppercase A-Z / 0-9 (max 16 chars). */
+function normalizeSeed(value) {
+  if (value === null || value === undefined) return null;
+  const cleaned = String(value)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, SEED_MAX_LENGTH);
+  return cleaned.length ? cleaned : null;
+}
+
+/** FNV-1a 32-bit string hash. */
+function hashString(text) {
+  const str = String(text ?? '');
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+/** Deterministic mulberry32 PRNG returning floats in [0, 1). */
+function mulberry32(seed) {
+  const initial = (Number(seed) >>> 0) || 0x9e3779b9;
+  let state = initial;
+  const next = function next() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // Save/resume snapshot hooks: pure read + restore of the 32-bit stream state.
+  next.getState = () => state >>> 0;
+  next.setState = (value) => {
+    const n = Number(value);
+    state = Number.isFinite(n) ? (n >>> 0) || initial : initial;
+    return state;
+  };
+  return next;
+}
+
+/** Stable 32-bit integer derived from a seed code. */
+function seedToInt(seed) {
+  const normalised = normalizeSeed(seed);
+  return hashString(normalised ? `NEONCHOMP:${normalised}` : 'NEONCHOMP');
+}
+
+/** Deterministic RNG function for a seed code. */
+function makeRng(seed) {
+  return mulberry32(seedToInt(seed));
+}
+
+/** Deterministic 0..1 value from integer coordinates (no RNG stream needed). */
+function hash01(a, b = 0, c = 0) {
+  let h = hashString(`${Math.floor(a)}:${Math.floor(b)}:${Math.floor(c)}`);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
+}
+
+/** Random 6-character seed code (uses crypto when available). */
+function randomSeedCode(length = 6) {
+  const n = Math.max(4, Math.min(SEED_MAX_LENGTH, Math.floor(length)));
+  const out = [];
+  const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+    const buf = new Uint32Array(n);
+    cryptoObj.getRandomValues(buf);
+    for (let i = 0; i < n; i++) out.push(SEED_ALPHABET[buf[i] % SEED_ALPHABET.length]);
+    return out.join('');
+  }
+  for (let i = 0; i < n; i++) {
+    out.push(SEED_ALPHABET[Math.floor(Math.random() * SEED_ALPHABET.length)]);
+  }
+  return out.join('');
+}
+
+function toDate(date) {
+  if (date instanceof Date) return Number.isNaN(date.getTime()) ? new Date(0) : date;
+  const parsed = new Date(date ?? Date.now());
+  return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
+}
+
+/** UTC calendar day key, e.g. 2026-12-17. */
+function dateKeyUTC(date = new Date()) {
+  const d = toDate(date);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** ISO-8601 week key in UTC, e.g. 2026-W51. */
+function weekKeyUTC(date = new Date()) {
+  const d = toDate(date);
+  const copy = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNum = copy.getUTCDay() || 7;
+  copy.setUTCDate(copy.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(copy.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((copy - yearStart) / 86400000 + 1) / 7);
+  return `${copy.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Seed shared by every player for the given UTC day. */
+function dailySeed(date = new Date()) {
+  return `D${dateKeyUTC(date).replace(/-/g, '')}`;
+}
+
+/** Seed shared by every player for the given ISO week. */
+function weeklySeed(date = new Date()) {
+  return `W${weekKeyUTC(date).replace(/[^0-9]/g, '').slice(0, 6)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Ascension 0..10
+// ---------------------------------------------------------------------------
+const ASCENSION_MAX = 10;
+
+const ASCENSION_DEFS = Object.freeze([
+  { level: 0, name: 'Normalny', desc: 'Bez dodatkowych utrudnień.' },
+  { level: 1, name: 'Rykoszet', desc: 'Duchy +4% prędkości, Moc −0,15 s.' },
+  { level: 2, name: 'Nerwy', desc: 'Duchy +8% prędkości, Moc −0,3 s, Szał −4%.' },
+  { level: 3, name: 'Pancerna Gra', desc: 'Duchy +12%, bossy +1 pancerza.' },
+  { level: 4, name: 'Głód', desc: 'Duchy +16%, Moc −0,6 s.' },
+  { level: 5, name: 'Krótki Lont', desc: 'Duchy +20%, Szał −10%, Moc −0,75 s.' },
+  { level: 6, name: 'Szklane Życie', desc: 'Startujesz z 2 życiami, bossy +2 pancerza.' },
+  { level: 7, name: 'Tempo', desc: 'Duchy +28%, Moc −1,05 s.' },
+  { level: 8, name: 'Ciemność', desc: 'Duchy +32%, Szał −16%, bossy +2 pancerza.' },
+  { level: 9, name: 'Piekło', desc: 'Duchy +36%, bossy +3 pancerza, start z 2 życiami.' },
+  { level: 10, name: 'Ostatni Krąg', desc: 'Duchy +40%, Moc −1,5 s, Szał −20%, bossy +3 pancerza, 2 życia.' },
+]);
+
+function clampAscension(level) {
+  const n = Math.floor(Number(level) || 0);
+  return Math.max(0, Math.min(ASCENSION_MAX, n));
+}
+
+/** Numeric modifiers granted by an ascension level. */
+function getAscensionMods(level) {
+  const lv = clampAscension(level);
+  return {
+    ghostSpeed: 0.04 * lv,
+    powerBonus: -0.15 * lv,
+    frenzyDurationMult: -0.02 * lv,
+    startLives: lv >= 6 ? -1 : 0,
+    bossArmor: Math.floor(lv / 3),
+    scoreMult: 1 + 0.15 * lv,
+    tokensMult: 1 + 0.05 * lv,
+  };
+}
+
+/** Full ascension descriptor for UI. */
+function getAscension(level) {
+  const lv = clampAscension(level);
+  const base = ASCENSION_DEFS[lv] || ASCENSION_DEFS[0];
+  return { ...base, level: lv, mods: getAscensionMods(lv) };
+}
+
+/** Ascension progression: level N+1 unlocks after clearing VICTORY_LEVEL on N. */
+function clampAscensionUnlocked(level) {
+  return clampAscension(level);
+}
+
+/** The highest ascension selectable given the unlocked cap. */
+function highestAscensionFor(unlocked) {
+  return clampAscension(unlocked);
+}
+
+function isAscensionUnlocked(level, unlocked) {
+  return clampAscension(level) <= highestAscensionFor(unlocked);
+}
+
+/** Next ascension unlocked after winning on `level` (capped at ASCENSION_MAX). */
+function nextAscensionUnlock(level) {
+  return Math.min(ASCENSION_MAX, clampAscension(level) + 1);
+}
+
+/** Ascension that must be completed to unlock `level` (0 for level 0/1). */
+function ascensionUnlockRequirement(level) {
+  return Math.max(0, clampAscension(level) - 1);
+}
+
+/** Clamp a requested ascension to what the player has unlocked. */
+function clampAscensionToUnlocked(level, unlocked) {
+  return Math.min(clampAscension(level), highestAscensionFor(unlocked));
+}
+
+/** Clamp + validate a mode id. */
+function normalizeMode(mode) {
+  return MODE_IDS.includes(mode) ? mode : 'roguelite';
+}
+
+/** Human-readable seed label for HUD/pause (never empty). */
+function displaySeed(seed) {
+  const normalised = normalizeSeed(seed);
+  return normalised ? normalised : 'LOSOWY';
+}
+  __e.MODE_IDS = MODE_IDS;
+  __e.MODE_DEFS = MODE_DEFS;
+  __e.SEED_ALPHABET = SEED_ALPHABET;
+  __e.SEED_MAX_LENGTH = SEED_MAX_LENGTH;
+  __e.normalizeSeed = normalizeSeed;
+  __e.hashString = hashString;
+  __e.mulberry32 = mulberry32;
+  __e.seedToInt = seedToInt;
+  __e.makeRng = makeRng;
+  __e.hash01 = hash01;
+  __e.randomSeedCode = randomSeedCode;
+  __e.dateKeyUTC = dateKeyUTC;
+  __e.weekKeyUTC = weekKeyUTC;
+  __e.dailySeed = dailySeed;
+  __e.weeklySeed = weeklySeed;
+  __e.ASCENSION_MAX = ASCENSION_MAX;
+  __e.ASCENSION_DEFS = ASCENSION_DEFS;
+  __e.clampAscension = clampAscension;
+  __e.getAscensionMods = getAscensionMods;
+  __e.getAscension = getAscension;
+  __e.clampAscensionUnlocked = clampAscensionUnlocked;
+  __e.highestAscensionFor = highestAscensionFor;
+  __e.isAscensionUnlocked = isAscensionUnlocked;
+  __e.nextAscensionUnlock = nextAscensionUnlock;
+  __e.ascensionUnlockRequirement = ascensionUnlockRequirement;
+  __e.clampAscensionToUnlocked = clampAscensionToUnlocked;
+  __e.normalizeMode = normalizeMode;
+  __e.displaySeed = displaySeed;
+};
+
 __mods["src/maze.js"] = function (__m, __e, __require) {
   const { COLS, ROWS, GHOST_DEFS, GHOST_ROSTER, MAX_MAZE_RINGS, RING_TILES } = __require("src/constants.js");
+  const { mulberry32, hashString } = __require("src/modes.js");
 // The arcade board. The base board is 28 x 31 tiles, mirror-symmetric, with a
 // wrap-around tunnel and a ghost house guarded by a two-tile gate ('-').
 // Larger boards (up to 40 x 43) are produced by wrapping the previous board in
 // an extra three-tile neon ring, keeping the same layout and metadata.
+
 
 
 const MAZE = Object.freeze([
@@ -13462,8 +14094,270 @@ function createMaze(rows = MAZE) {
   };
 }
 
-/** Maze for a specific wave (grows with getMazeRings). */
-function createMazeForLevel(level) {
+/**
+ * Procedural, mirror-symmetric board for a given ring count and seed. A
+ * seeded randomized spanning tree on a lattice of walkable nodes is braided
+ * with extra loops and 1–2 open "plazas" (2×2 node squares); the ghost house
+ * block (with its gate, frame and tunnel row) is stamped in the middle so the
+ * metadata contract of `inferMazeMeta` always holds. Deterministic for a
+ * given (rings, seedInt); every result passes `validateMaze`.
+ */
+function buildProceduralRows(rings, seedInt) {
+  const dims = getMazeDimensions(rings);
+  const { cols, rowCount, pad } = dims;
+  const dx = pad;
+  const dy = pad;
+  const rng = mulberry32(seedInt >>> 0);
+  const half = cols / 2;
+  const colPos = [];
+  for (let c = 1; c < half; c += 4) colPos.push(c);
+  if (colPos[colPos.length - 1] !== half - 1) colPos.push(half - 1);
+  const rowPos = [];
+  for (let r = 1; r <= rowCount - 3; r += 4) rowPos.push(r);
+  const W = colPos.length;
+  const H = rowPos.length;
+  const exC0 = 9 + dx;
+  const exC1 = 18 + dx;
+  const exR0 = 11 + dy;
+  const exR1 = 17 + dy;
+  const inZone = (c, r) => c >= exC0 && c <= exC1 && r >= exR0 && r <= exR1;
+  const mirrorC = (c) => cols - 1 - c;
+  const g = Array.from({ length: rowCount }, () => Array(cols).fill('#'));
+
+  const nodeOpen = Array.from({ length: H }, () => Array(W).fill(false));
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      if (!inZone(colPos[i], rowPos[j])) nodeOpen[j][i] = true;
+    }
+  }
+  const openCell = (c, r, ch = '.') => {
+    if (r <= 0 || r >= rowCount - 1) return;
+    if (c <= 0 || c >= cols - 1) return;
+    g[r][c] = ch;
+  };
+  const carveEdge = (i, j, ni, nj, ch = '.') => {
+    const c1 = colPos[i];
+    const r1 = rowPos[j];
+    const c2 = colPos[ni];
+    const r2 = rowPos[nj];
+    if (c1 === c2) {
+      for (let r = r1 + 1; r < r2; r++) {
+        openCell(c1, r, ch);
+        openCell(mirrorC(c1), r, ch);
+      }
+    } else {
+      for (let c = c1 + 1; c < c2; c++) {
+        openCell(c, r1, ch);
+        openCell(mirrorC(c), r1, ch);
+      }
+    }
+  };
+
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      if (!nodeOpen[j][i]) continue;
+      openCell(colPos[i], rowPos[j], '.');
+      openCell(mirrorC(colPos[i]), rowPos[j], '.');
+    }
+  }
+
+  const edges = [];
+  const idx = (i, j) => j * W + i;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      if (!nodeOpen[j][i]) continue;
+      if (i + 1 < W && nodeOpen[j][i + 1]) edges.push({ i, j, ni: i + 1, nj: j });
+      if (j + 1 < H && nodeOpen[j + 1][i]) edges.push({ i, j, ni: i, nj: j + 1 });
+    }
+  }
+  const order = edges.map((e, k) => k);
+  for (let k = order.length - 1; k > 0; k--) {
+    const r = Math.floor(rng() * (k + 1));
+    [order[k], order[r]] = [order[r], order[k]];
+  }
+  const par = Array.from({ length: W * H }, (_, k) => k);
+  const find = (x) => {
+    while (par[x] !== x) {
+      par[x] = par[par[x]];
+      x = par[x];
+    }
+    return x;
+  };
+  const union = (a, b) => {
+    a = find(a);
+    b = find(b);
+    if (a === b) return false;
+    par[a] = b;
+    return true;
+  };
+  const carved = new Set();
+  for (const k of order) {
+    const e = edges[k];
+    if (union(idx(e.i, e.j), idx(e.ni, e.nj))) {
+      carved.add(k);
+      carveEdge(e.i, e.j, e.ni, e.nj, '.');
+    }
+  }
+  // Braid: open a few extra non-tree edges so the board has loops, not just
+  // dead ends (about 7–22% of the remaining lattice edges).
+  const openProb = 0.07 + rng() * 0.15;
+  for (let k = 0; k < edges.length; k++) {
+    if (carved.has(k)) continue;
+    if (rng() < openProb) {
+      const e = edges[k];
+      carveEdge(e.i, e.j, e.ni, e.nj, '.');
+    }
+  }
+  // Plazas: open 2×2 node squares (with the pillar between them removed).
+  const plazaCandidates = [];
+  for (let j = 0; j < H - 1; j++) {
+    for (let i = 0; i < W - 2; i++) {
+      if (!nodeOpen[j][i] || !nodeOpen[j][i + 1] || !nodeOpen[j + 1][i] || !nodeOpen[j + 1][i + 1]) continue;
+      if (colPos[i + 1] - colPos[i] === 1) continue;
+      const bc0 = colPos[i] - 1;
+      const bc1 = colPos[i + 1] + 1;
+      const br0 = rowPos[j] - 1;
+      const br1 = rowPos[j + 1] + 1;
+      if (bc0 <= exC1 + 1 && bc1 >= exC0 - 1 && br0 <= exR1 + 1 && br1 >= exR0 - 1) continue;
+      plazaCandidates.push({ i, j });
+    }
+  }
+  for (let k = plazaCandidates.length - 1; k > 0; k--) {
+    const r = Math.floor(rng() * (k + 1));
+    [plazaCandidates[k], plazaCandidates[r]] = [plazaCandidates[r], plazaCandidates[k]];
+  }
+  const plazas = Math.min(plazaCandidates.length, 1 + Math.floor(rng() * 2.3));
+  for (let p = 0; p < plazas; p++) {
+    const { i, j } = plazaCandidates[p];
+    carveEdge(i, j, i + 1, j);
+    carveEdge(i, j + 1, i + 1, j + 1);
+    carveEdge(i, j, i, j + 1);
+    carveEdge(i + 1, j, i + 1, j + 1);
+    for (let c = colPos[i] + 1; c < colPos[i + 1]; c++) {
+      for (let r = rowPos[j] + 1; r < rowPos[j + 1]; r++) {
+        openCell(c, r, '.');
+        openCell(mirrorC(c), r, '.');
+      }
+    }
+  }
+
+  // Stamp the ghost-house anchor zone (frame lanes + house + gate).
+  const set = (c, r, ch) => {
+    if (r >= 0 && r < rowCount && c >= 0 && c < cols) g[r][c] = ch;
+  };
+  for (let r = exR0; r <= exR1; r++) {
+    set(exC0, r, ' ');
+    set(exC1, r, ' ');
+  }
+  for (let c = exC0; c <= exC1; c++) {
+    set(c, exR0, ' ');
+    set(c, exR1, ' ');
+  }
+  for (let c = exC0 + 1; c <= exC1 - 1; c++) {
+    set(c, exR0 + 1, '#');
+    set(c, exR1 - 1, '#');
+  }
+  set(13 + dx, exR0 + 1, '-');
+  set(14 + dx, exR0 + 1, '-');
+  for (let r = exR0 + 2; r <= exR1 - 2; r++) {
+    set(exC0 + 1, r, '#');
+    set(exC1 - 1, r, '#');
+    for (let c = exC0 + 2; c <= exC1 - 2; c++) set(c, r, ' ');
+  }
+  // Tunnel row.
+  const tunnelRow = 14 + dy;
+  set(0, tunnelRow, ' ');
+  set(cols - 1, tunnelRow, ' ');
+  for (let c = 1; c <= exC0 - 1; c++) set(c, tunnelRow, '.');
+  for (let c = exC1 + 1; c <= cols - 2; c++) set(c, tunnelRow, '.');
+
+  // Carve connectors from the house frame out to the outer lattice.
+  const carve = (c, r, ch = '.') => {
+    if (r <= 0 || r >= rowCount - 1 || c <= 0 || c >= cols - 1) return;
+    if (g[r][c] === '#') g[r][c] = ch;
+  };
+  const isOpen = (c, r) => r > 0 && r < rowCount - 1 && c >= 0 && c < cols && g[r][c] !== '#';
+  for (const rEdge of [exR0, exR1]) {
+    const dir = rEdge === exR0 ? -1 : 1;
+    for (let c = exC0; c <= exC1; c++) {
+      for (let step = 1; step <= 4; step++) {
+        const r = rEdge + dir * step;
+        if (r <= 0 || r >= rowCount - 1) break;
+        if (g[r][c] !== '#') {
+          for (let k = 1; k < step; k++) carve(c, rEdge + dir * k, '.');
+          break;
+        }
+      }
+    }
+  }
+  for (const cEdge of [exC0, exC1]) {
+    const dir = cEdge === exC0 ? -1 : 1;
+    for (let r = exR0; r <= exR1; r++) {
+      for (let step = 1; step <= 4; step++) {
+        const c = cEdge + dir * step;
+        if (c <= 0 || c >= cols - 1) break;
+        if (g[r][c] !== '#') {
+          for (let k = 1; k < step; k++) carve(cEdge + dir * k, r, '.');
+          break;
+        }
+      }
+    }
+  }
+
+  // Pac-Man start pair (13/14 + dx, 23 + dy) — always open and connected.
+  const py = 23 + dy;
+  const cc0 = 13 + dx;
+  const cc1 = 14 + dx;
+  carve(cc0, py, '.');
+  carve(cc1, py, '.');
+  for (const cc of [cc0, cc1]) {
+    if (!isOpen(cc, py - 1)) {
+      for (let step = 2; step <= 5; step++) {
+        if (g[py - step] && isOpen(cc, py - step)) {
+          for (let k = 1; k < step; k++) carve(cc, py - k, '.');
+          break;
+        }
+      }
+    } else if (!isOpen(cc, py + 1)) {
+      for (let step = 2; step <= 5; step++) {
+        if (g[py + step] && isOpen(cc, py + step)) {
+          for (let k = 1; k < step; k++) carve(cc, py + k, '.');
+          break;
+        }
+      }
+    }
+  }
+
+  // Symmetric power pellets in the outer lanes (always on open '.' cells).
+  const topChoices = [rowPos[1] || rowPos[0], rowPos[0], rowPos[2] || rowPos[0]];
+  const bottomChoices = [rowPos[H - 2], rowPos[H - 1], rowPos[H - 3]];
+  const topRow = topChoices[Math.floor(rng() * topChoices.length)];
+  const botRow = bottomChoices[Math.floor(rng() * bottomChoices.length)];
+  const setPower = (c, r) => {
+    if (g[r] && g[r][c] === '.') g[r][c] = 'o';
+  };
+  setPower(1, topRow);
+  setPower(cols - 2, topRow);
+  setPower(1, botRow);
+  setPower(cols - 2, botRow);
+
+  return g.map((row) => row.join(''));
+}
+
+/** Procedural maze for a wave, deterministic from (seed, level). */
+function createProceduralMaze(level, seed) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  const rings = getMazeRings(lv);
+  const seedInt = hashString(`${seed === null || seed === undefined ? 'NEON' : seed}|${lv}`);
+  return createMaze(buildProceduralRows(rings, seedInt));
+}
+
+/** Maze for a specific wave: legacy static layout without a seed, procedural
+ *  seeded layout when a run seed is given (classic mode always stays static). */
+function createMazeForLevel(level, seed = null) {
+  if (seed !== null && seed !== undefined && seed !== '') {
+    return createProceduralMaze(level, seed);
+  }
   return createMaze(getMazeRows(getMazeRings(level)));
 }
 
@@ -13559,6 +14453,8 @@ function validateMaze(rows = MAZE) {
   __e.getMazeRows = getMazeRows;
   __e.inferMazeMeta = inferMazeMeta;
   __e.createMaze = createMaze;
+  __e.buildProceduralRows = buildProceduralRows;
+  __e.createProceduralMaze = createProceduralMaze;
   __e.createMazeForLevel = createMazeForLevel;
   __e.ghostHomeFor = ghostHomeFor;
   __e.validateMaze = validateMaze;
@@ -13793,11 +14689,12 @@ const DOT_AUGMENTS = [
     color: '#ffbf3d',
     maxStacks: 3,
     tags: ['dot', 'gold'],
-    desc: '+4% szans na Złotą Kropkę i +3 do mnożnika Złotych Kropek.',
+    desc: '+4% szans na Złotą Kropkę, +3 do jej mnożnika i +1,5 Pulsu za każdą Złotą Kropkę.',
     flavor: 'Wszystko, czego dotknie, zamienia się w combo.',
     apply(stats) {
       stats.goldenDotChance = Math.min(0.7, stats.goldenDotChance + 0.04);
       stats.goldenDotValue += 3;
+      stats.goldenDotFrenzy += 1.5;
     },
   },
   {
@@ -13808,10 +14705,11 @@ const DOT_AUGMENTS = [
     color: '#ffcf5c',
     maxStacks: 4,
     tags: ['crit', 'dot'],
-    desc: 'Krytyczne kropki dają +60 punktów bazowych.',
+    desc: 'Krytyczne kropki dają +60 punktów bazowych, a każdy kryt daje +15% prędkości na 0,8 s.',
     flavor: 'Zęby jak brzytwa, apetyt jak rekin.',
     apply(stats) {
       stats.critValueBonus += 60;
+      stats.critHaste += 0.8;
     },
   },
   {
@@ -13837,10 +14735,11 @@ const DOT_AUGMENTS = [
     color: '#ff9b4a',
     maxStacks: 4,
     tags: ['dot', 'frenzy'],
-    desc: 'Kropki ładują Puls Szału o 30% mocniej.',
+    desc: 'Kropki ładują Puls Szału o 30% mocniej, a w trakcie Mocy każda kropka daje dodatkowe +0,8 Pulsu.',
     flavor: 'Każda kropka to mały łyk energii.',
     apply(stats) {
       stats.dotFrenzyMult += 0.3;
+      stats.powerDotFrenzy += 0.8;
     },
   },
   {
@@ -13851,10 +14750,11 @@ const DOT_AUGMENTS = [
     color: '#7fffe1',
     maxStacks: 3,
     tags: ['power', 'frenzy'],
-    desc: 'Kulki energii ładują Puls Szału o 50% mocniej.',
+    desc: 'Kulki energii ładują Puls Szału o 50% mocniej, a zjedzone w trakcie Mocy wydłużają ją o +0,5 s.',
     flavor: 'Podwójne spożycie, podwójny ładunek.',
     apply(stats) {
       stats.powerFrenzyMult += 0.5;
+      stats.powerPelletFrenzyExtend += 0.5;
     },
   },
   {
@@ -13885,10 +14785,11 @@ const DOT_AUGMENTS = [
     color: '#9ff4ff',
     maxStacks: 5,
     tags: ['dot', 'score'],
-    desc: 'Zwykłe kropki dają +15% punktów.',
+    desc: 'Zwykłe kropki dają +15% punktów, a kropki zjedzone w trakcie Mocy ładują +0,6 Pulsu.',
     flavor: 'Więcej mięsa w każdym kęsie.',
     apply(stats) {
       stats.dotValueMult += 0.15;
+      stats.powerDotFrenzy += 0.6;
     },
   },
   {
@@ -13899,10 +14800,11 @@ const DOT_AUGMENTS = [
     color: '#ff7be8',
     maxStacks: 4,
     tags: ['power', 'score'],
-    desc: 'Kulki energii dają +50% punktów.',
+    desc: 'Kulki energii dają +50% punktów, a zjedzone w trakcie Mocy wydłużają ją o +0,4 s.',
     flavor: 'Trzy gwiazdki Michelin w kategorii radioaktywności.',
     apply(stats) {
       stats.powerPelletValueMult += 0.5;
+      stats.powerPelletFrenzyExtend += 0.4;
     },
   },
   {
@@ -13913,10 +14815,11 @@ const DOT_AUGMENTS = [
     color: '#c7a6ff',
     maxStacks: 5,
     tags: ['score'],
-    desc: 'Wszystkie zdobywane punkty +6%.',
+    desc: 'Wszystkie zdobywane punkty +6%, a każde przekroczone 1000 pkt ładuje +4 Pulsu Szału.',
     flavor: 'Matematyka jest po Twojej stronie.',
     apply(stats) {
       stats.scoreMult += 0.06;
+      stats.scoreMilestoneFrenzy += 4;
     },
   },
   {
@@ -13955,10 +14858,11 @@ const DOT_AUGMENTS = [
     color: '#ffd45c',
     maxStacks: 3,
     tags: ['score', 'utility'],
-    desc: 'Bonus za ukończenie fali +20%.',
+    desc: 'Bonus za ukończenie fali +20%, a koniec Mocy ładuje +10 Pulsu Szału.',
     flavor: 'Każdy sektor ma swoją cenę. Znasz ją na pamięć.',
     apply(stats) {
       stats.levelBonusMult += 0.2;
+      stats.powerEndFrenzy += 10;
     },
   },
   {
@@ -13969,11 +14873,12 @@ const DOT_AUGMENTS = [
     color: '#a8ff4f',
     maxStacks: 3,
     tags: ['dot', 'crit', 'gold'],
-    desc: '+3% szans na Złotą Kropkę oraz +3% szans na kryt.',
+    desc: '+3% szans na Złotą Kropkę, +3% szans na kryt i +1,5 Pulsu za każdą Złotą Kropkę.',
     flavor: 'Los sprzyja głodnym.',
     apply(stats) {
       stats.goldenDotChance = Math.min(0.7, stats.goldenDotChance + 0.03);
       stats.critChance = Math.min(0.6, stats.critChance + 0.03);
+      stats.goldenDotFrenzy += 1.5;
     },
   },
 ];
@@ -14019,10 +14924,11 @@ const FRENZY_AUGMENTS = [
     color: '#ff9f4a',
     maxStacks: 4,
     tags: ['frenzy'],
-    desc: 'Czas trwania Neonowego Szału +12%.',
+    desc: 'Czas trwania Neonowego Szału +12%, a każdy zjedzony w Szałie duch wydłuża go o +0,25 s.',
     flavor: 'Wdech. Wydech. Jeszcze jeden poziom mocy.',
     apply(stats) {
       stats.frenzyDurationMult += 0.12;
+      stats.frenzyGhostExtend += 0.25;
     },
   },
   {
@@ -14033,10 +14939,11 @@ const FRENZY_AUGMENTS = [
     color: '#ff6fdc',
     maxStacks: 4,
     tags: ['frenzy', 'speed'],
-    desc: 'W Szałie zyskujesz dodatkowe +5% prędkości ponad bazowe przyspieszenie.',
+    desc: 'W Szałie zyskujesz dodatkowe +5% prędkości, a start Szału daje +15% prędkości na 0,8 s.',
     flavor: 'Hamulce zostały w innym wymiarze.',
     apply(stats) {
       stats.frenzySpeedBonus += 0.05;
+      stats.frenzyStartHaste += 0.8;
     },
   },
   {
@@ -14047,10 +14954,11 @@ const FRENZY_AUGMENTS = [
     color: '#8fe8ff',
     maxStacks: 3,
     tags: ['frenzy', 'ghost'],
-    desc: 'W Szałie duchy są dodatkowo o 4% wolniejsze.',
+    desc: 'W Szałie duchy są dodatkowo o 4% wolniejsze, a zjedzenie ducha w Szałie zwalnia pozostałe duchy na 0,6 s.',
     flavor: 'Każdy ich krok brzmi jak skrzypienie lodu.',
     apply(stats) {
       stats.frenzyGhostSlow += 0.04;
+      stats.frenzyKillFreeze += 0.6;
     },
   },
   {
@@ -14103,7 +15011,7 @@ const FRENZY_AUGMENTS = [
     color: '#ffb347',
     maxStacks: 1,
     tags: ['frenzy', 'auto'],
-    desc: 'Gdy Puls się zapełni, Neonowy Szał włącza się automatycznie.',
+    desc: 'Gdy Puls się zapełni, Neonowy Szał włącza się automatycznie (nie działa z Bankiem Pulsu).',
     flavor: 'Nie czekaj na sygnał. Sygnał jest w Tobie.',
     apply(stats) {
       stats.autoFrenzy = true;
@@ -14189,10 +15097,11 @@ const FRENZY_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 2,
     tags: ['frenzy', 'score'],
-    desc: 'Mnożnik punktów w Szałie rośnie z ×2 do ×2,25 za stos.',
+    desc: 'Mnożnik punktów w Szałie rośnie z ×2 do ×2,25 za stos, a ukończenie fali w trakcie Szału daje +150 pkt.',
     flavor: 'Liczby płoną razem z Tobą.',
     apply(stats) {
       stats.frenzyScoreMult += 0.25;
+      stats.fullFrenzyWaveScore += 150;
     },
   },
   {
@@ -14203,11 +15112,12 @@ const FRENZY_AUGMENTS = [
     color: '#ff8a3d',
     maxStacks: 4,
     tags: ['speed', 'frenzy'],
-    desc: '+3% prędkości zawsze oraz dodatkowe +3% w Szałie.',
+    desc: '+3% prędkości zawsze, +3% w Szałie, a start Szału daje +15% prędkości na 0,5 s.',
     flavor: 'Pierwszy krok jest najtrudniejszy. Potem już tylko szybciej.',
     apply(stats) {
       stats.speedMult += 0.03;
       stats.frenzySpeedBonus += 0.03;
+      stats.frenzyStartHaste += 0.5;
     },
   },
   {
@@ -14218,11 +15128,12 @@ const FRENZY_AUGMENTS = [
     color: '#a8ff4f',
     maxStacks: 3,
     tags: ['frenzy', 'start'],
-    desc: 'Puls ładuje się +15% szybciej, a każdą falę zaczynasz z +8% naładowania.',
+    desc: 'Puls ładuje się +15% szybciej, każdą falę zaczynasz z +8% naładowania, a start Szału daje +15% prędkości na 0,4 s.',
     flavor: 'Wystarczy jedna iskra. Zawsze wystarczy.',
     apply(stats) {
       stats.frenzyRateMult += 0.15;
       stats.startCharge += 0.08;
+      stats.frenzyStartHaste += 0.4;
     },
   },
 ];
@@ -14521,10 +15432,11 @@ const CRYSTAL_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 4,
     tags: ['crystal', 'frenzy'],
-    desc: 'Każdy kryształ ładuje +12% Pulsu Szału.',
+    desc: 'Każdy kryształ ładuje +12% Pulsu Szału i natychmiast daje +4 Pulsu.',
     flavor: 'Błysk prosto do zbiornika.',
     apply(stats) {
       stats.crystalFrenzyBonus += 12;
+      stats.crystalPulseGain += 4;
     },
   },
   {
@@ -14577,10 +15489,11 @@ const CRYSTAL_AUGMENTS = [
     color: '#ffe9a8',
     maxStacks: 3,
     tags: ['crystal', 'shield'],
-    desc: 'Po zebraniu kryształu zyskujesz 0,8 s nietykalności.',
+    desc: 'Po zebraniu kryształu zyskujesz 0,8 s nietykalności, a trwający Szał wydłuża się o +0,5 s.',
     flavor: 'Przez chwilę jesteś zrobiony ze światła.',
     apply(stats) {
       stats.crystalInvuln += 0.8;
+      stats.crystalFrenzyExtend += 0.5;
     },
   },
   {
@@ -14649,10 +15562,11 @@ const CRYSTAL_AUGMENTS = [
     color: '#ffbf3d',
     maxStacks: 3,
     tags: ['crystal', 'score'],
-    desc: 'Gorączka Złota (Złoty Brylant) ma mnożnik punktów +0,25.',
+    desc: 'Gorączka Złota ma mnożnik punktów +0,25, a jej rozpoczęcie ładuje +12 Pulsu Szału.',
     flavor: 'Im więcej złota, tym więcej złota.',
     apply(stats) {
       stats.crystalFeverBonus += 0.25;
+      stats.crystalFeverFrenzy += 12;
     },
   },
   {
@@ -14663,11 +15577,12 @@ const CRYSTAL_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 3,
     tags: ['crystal', 'frenzy'],
-    desc: 'Efekty kryształów +12%, a każdy kryształ ładuje +6% Pulsu.',
+    desc: 'Efekty kryształów +12%, każdy kryształ ładuje +6% Pulsu i daje +2 Pulsu.',
     flavor: 'Okruchy światła wirują wokół Ciebie.',
     apply(stats) {
       stats.fruitEffectMult += 0.12;
       stats.crystalFrenzyBonus += 6;
+      stats.crystalPulseGain += 2;
     },
   },
   {
@@ -14881,12 +15796,13 @@ const DEFENSE_AUGMENTS = [
     color: '#ff5d5d',
     maxStacks: 2,
     tags: ['risk', 'speed', 'score'],
-    desc: '+4% prędkości i +12% punktów, ale duchy są o 5% szybsze.',
+    desc: '+4% prędkości, +12% punktów i +8% prędkości przy 1 życiu, ale duchy są o 5% szybsze.',
     flavor: 'Uśmiech nie schodzi z twarzy. Ani z kłów.',
     apply(stats) {
       stats.speedMult += 0.04;
       stats.riskScoreMult += 0.12;
       stats.riskGhostSpeed += 0.05;
+      stats.lastStandSpeed += 0.08;
     },
   },
   {
@@ -14912,11 +15828,12 @@ const DEFENSE_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 4,
     tags: ['shield', 'start'],
-    desc: '+0,35 s nietykalności po tarczy, po kryształe i na starcie fali.',
+    desc: '+0,35 s nietykalności po tarczy, po kryształe i na starcie fali oraz dodatkowe +0,3 s po pęknięciu tarczy.',
     flavor: 'Trochę jak pancerz, tylko wygodniejszy.',
     apply(stats) {
       stats.invulnBonus += 0.35;
       stats.startInvuln += 0.35;
+      stats.shieldBreakInvuln += 0.3;
     },
   },
 ];
@@ -15062,11 +15979,12 @@ const UTILITY_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 3,
     tags: ['frenzy', 'ghost'],
-    desc: 'Puls ładuje się +12% szybciej, a duchy w mocy dają +2,5 Pulsu.',
+    desc: 'Puls ładuje się +12% szybciej, duchy w mocy dają +2,5 Pulsu, a zjedzenie ducha w Szałie wydłuża go o +0,25 s.',
     flavor: 'Im częściej ucztujesz, tym szybciej robisz się głodny.',
     apply(stats) {
       stats.frenzyRateMult += 0.12;
       stats.ghostFrenzyBonus += 2.5;
+      stats.frenzyGhostExtend += 0.25;
     },
   },
   {
@@ -15077,11 +15995,12 @@ const UTILITY_AUGMENTS = [
     color: '#ffe66d',
     maxStacks: 3,
     tags: ['crit', 'frenzy'],
-    desc: '+5% szans na kryt i +0,4 s trwania Szału.',
+    desc: '+5% szans na kryt, +0,4 s trwania Szału, a kryt w trakcie Szału wydłuża go o +0,25 s.',
     flavor: 'Kryt iskrzy. Iskra podpala Puls.',
     apply(stats) {
       stats.critChance = Math.min(0.6, stats.critChance + 0.05);
       stats.frenzyDuration += 0.4;
+      stats.critFrenzyExtend += 0.25;
     },
   },
   {
@@ -15092,11 +16011,12 @@ const UTILITY_AUGMENTS = [
     color: '#5ce1e6',
     maxStacks: 3,
     tags: ['magnet', 'crit', 'frenzy'],
-    desc: 'Magnes ładuje +30% więcej Pulsu, a kryty dają +30 punktów.',
+    desc: 'Magnes ładuje +30% więcej Pulsu, kryty dają +30 punktów i włączają magnes na 1,5 s.',
     flavor: 'Magnes celuje w słabe punkty kropek.',
     apply(stats) {
       stats.magnetFrenzyMult += 0.3;
       stats.critValueBonus += 30;
+      stats.critMagnet += 1.5;
     },
   },
   {
@@ -15107,11 +16027,12 @@ const UTILITY_AUGMENTS = [
     color: '#5ce1ff',
     maxStacks: 3,
     tags: ['power'],
-    desc: 'Moc trwa +1,0 s dłużej, a kulki energii dają +25% punktów.',
+    desc: 'Moc trwa +1,0 s dłużej, kulki energii dają +25% punktów, a koniec Mocy ładuje +6 Pulsu.',
     flavor: 'Jeszcze jedna sekunda. Zawsze jeszcze jedna.',
     apply(stats) {
       stats.powerBonus += 1.0;
       stats.powerPelletValueMult += 0.25;
+      stats.powerEndFrenzy += 6;
     },
   },
   {
@@ -15122,11 +16043,12 @@ const UTILITY_AUGMENTS = [
     color: '#ffb347',
     maxStacks: 4,
     tags: ['speed', 'dot'],
-    desc: '+3% prędkości i +6% punktów z kropek.',
+    desc: '+3% prędkości, +6% punktów z kropek, a każdy kryt daje +15% prędkości na 0,6 s.',
     flavor: 'Szybsze nogi, szybsze zęby.',
     apply(stats) {
       stats.speedMult += 0.03;
       stats.dotValueMult += 0.06;
+      stats.critHaste += 0.6;
     },
   },
   {
@@ -15152,11 +16074,12 @@ const UTILITY_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 3,
     tags: ['speed', 'crystal'],
-    desc: '+4% prędkości i +1 s do czasowych efektów kryształów.',
+    desc: '+4% prędkości, +1 s do czasowych efektów kryształów, a użycie Dash ładuje +6 Pulsu Szału.',
     flavor: 'Pędzisz, zostawiając za sobą kolorowy ślad.',
     apply(stats) {
       stats.speedMult += 0.04;
       stats.crystalDurationBonus += 1;
+      stats.dashFrenzyGain += 6;
     },
   },
   {
@@ -15167,11 +16090,12 @@ const UTILITY_AUGMENTS = [
     color: '#ffd45c',
     maxStacks: 4,
     tags: ['score'],
-    desc: 'Wszystkie punkty +4%, a bonus za falę +8%.',
+    desc: 'Wszystkie punkty +4%, bonus za falę +8%, a każdy duch w łańcuchu daje +20 punktów bazowych.',
     flavor: 'Tablica wyników już się boi.',
     apply(stats) {
       stats.scoreMult += 0.04;
       stats.levelBonusMult += 0.08;
+      stats.ghostChainScore += 20;
     },
   },
 ];
@@ -15531,6 +16455,130 @@ const V12_AUGMENTS = [
   __e.V12_AUGMENTS = V12_AUGMENTS;
 };
 
+__mods["src/augments/v13.js"] = function (__m, __e, __require) {
+// v1.3 "Fala Rozwoju" — 8 zatwierdzonych augmentów z własnymi mechanikami
+// (bankowanie Pulsu, fałszywe cienie, odsetki i kredyt żetonów, ostatni kęs,
+// kaskada kryształów, umowa z automatem i nagroda za lustrzany labirynt).
+const V13_AUGMENTS = [
+  {
+    id: 'bankPulse',
+    name: 'Bank Pulsu',
+    icon: 'i-battery',
+    rarity: 'epic',
+    color: '#ffe14a',
+    maxStacks: 1,
+    tags: ['frenzy', 'shield'],
+    desc: 'Nadmiar Pulsu ponad 100 zamienia się w tarcze: 1 tarcza za każde 25 nadmiarowych Pulsów. Szał aktywujesz już tylko ręcznie.',
+    flavor: 'Nie marnujesz energii. Odkładasz ją na czarną godzinę.',
+    apply(stats) {
+      stats.bankPulse = true;
+    },
+  },
+  {
+    id: 'fakeShadow',
+    name: 'Fałszywy Cień',
+    icon: 'i-ghost',
+    rarity: 'rare',
+    color: '#9ff7ff',
+    maxStacks: 1,
+    tags: ['ability', 'ghost'],
+    desc: 'Co trzeci Dash zostawia na 2 s nieruchomy cień, który przyciąga 2 najbliższe duchy.',
+    flavor: 'Gonią coś, co nigdy nie było na planszy.',
+    apply(stats) {
+      stats.fakeShadow = true;
+    },
+  },
+  {
+    id: 'tokenInterest',
+    name: 'Odsetki od Żetonów',
+    icon: 'i-gem',
+    rarity: 'rare',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['token', 'shop'],
+    desc: 'Koniec fali: +1 żeton, jeśli nic nie kupiłeś w automacie, i +2 żetony, jeśli zaczynałeś falę z co najmniej 6 żetonami.',
+    flavor: 'Cierpliwość też potrafi naliczać procenty.',
+    apply(stats) {
+      stats.tokenInterest = true;
+    },
+  },
+  {
+    id: 'spiritLoan',
+    name: 'Kredyt u Ducha',
+    icon: 'i-dice',
+    rarity: 'rare',
+    color: '#c79bff',
+    maxStacks: 1,
+    tags: ['token', 'shop'],
+    desc: 'Raz na bieg możesz pożyczyć w automacie 2 żetony. Duch zabiera po 1 żetonie przez 3 kolejne fale.',
+    flavor: 'Pożyczka bez odsetek? Duch zawsze coś sobie odbije.',
+    apply(stats) {
+      stats.spiritLoan = true;
+    },
+  },
+  {
+    id: 'lastBite',
+    name: 'Ostatni Kęs',
+    icon: 'i-flame',
+    rarity: 'epic',
+    color: '#ff7a3d',
+    maxStacks: 1,
+    tags: ['dot', 'defense'],
+    desc: 'Ostatnia kropka fali daje +150 Pulsu i 2 s nietykalności, a fala kończy się dopiero po 3 s.',
+    flavor: 'Deser podawany jest po tym, jak zniknie cała reszta.',
+    apply(stats) {
+      stats.lastBite = true;
+    },
+  },
+  {
+    id: 'crystalCascade',
+    name: 'Kaskada Kryształów',
+    icon: 'i-gem',
+    rarity: 'epic',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['crystal', 'power'],
+    desc: 'Kryształ zjedzony w trakcie Mocy wywołuje falę o promieniu 1 kratki: sąsiednie kropki dają tylko Puls, bez punktów.',
+    flavor: 'Jeden błysk pociąga za sobą całą lawinę świateł.',
+    apply(stats) {
+      stats.crystalCascade = true;
+    },
+  },
+  {
+    id: 'vendingContract',
+    name: 'Umowa z Automatem',
+    icon: 'i-dice',
+    rarity: 'legendary',
+    color: '#5ce1e6',
+    maxStacks: 1,
+    tags: ['token', 'shop', 'pact'],
+    desc: 'Raz na bieg dowolny zakup w automacie jest darmowy. Następny pakt proponuje klątwę o jeden poziom gorszą.',
+    flavor: 'Automat nie podpisuje umów. Automat je zawiera.',
+    apply(stats) {
+      stats.vendingContract = true;
+    },
+    onPick(game) {
+      if (game) game.vendingWorsePactPending = true;
+    },
+  },
+  {
+    id: 'mirrorReward',
+    name: 'Lustrzana Nagroda',
+    icon: 'i-eye',
+    rarity: 'rare',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['mutator', 'score', 'token'],
+    desc: 'W Lustrzanym Labiryncie: +25% punktów i +1 żeton za falę ukończoną bez użycia Dasha.',
+    flavor: 'Odbicie też potrafi zapłacić za dobry występ.',
+    apply(stats) {
+      stats.mirrorReward = true;
+    },
+  },
+];
+  __e.V13_AUGMENTS = V13_AUGMENTS;
+};
+
 __mods["src/upgrades.js"] = function (__m, __e, __require) {
   const { MAX_LIVES, HARD_MAX_LIVES, SHIELD_HARD_CAP } = __require("src/constants.js");
   const { LEGACY_AUGMENTS } = __require("src/augments/legacy.js");
@@ -15541,8 +16589,11 @@ __mods["src/upgrades.js"] = function (__m, __e, __require) {
   const { DEFENSE_AUGMENTS } = __require("src/augments/defense.js");
   const { UTILITY_AUGMENTS } = __require("src/augments/utility.js");
   const { V12_AUGMENTS } = __require("src/augments/v12.js");
-// NEON CHOMP augment system — 132 draftable augments, 38 named synergies and
-// eight endless "Przeciążenie" fallback cards so the draft never dead-ends.
+  const { V13_AUGMENTS } = __require("src/augments/v13.js");
+// NEON CHOMP augment system — 140 draftable augments, 56 named synergies,
+// 22 ewolucje i osiem endless "Przeciążenie" fallback cards, dzięki którym
+// draft nigdy się nie zatyka.
+
 
 
 
@@ -15701,6 +16752,33 @@ const BASE_STATS = Object.freeze({
   slowAura: 0,
   breakFrenzyGain: 0,
   respawnInvulnBonus: 0,
+  // --- v1.3: zatwierdzone augmenty i przebudowane wyzwalacze ----------------
+  bankPulse: false,
+  fakeShadow: false,
+  tokenInterest: false,
+  spiritLoan: false,
+  lastBite: false,
+  crystalCascade: false,
+  vendingContract: false,
+  mirrorReward: false,
+  shadowDurationBonus: 0,
+  powerDotFrenzy: 0,
+  powerPelletFrenzyExtend: 0,
+  scoreMilestoneFrenzy: 0,
+  crystalPulseGain: 0,
+  crystalFrenzyExtend: 0,
+  frenzyGhostExtend: 0,
+  frenzyKillFreeze: 0,
+  dashFrenzyGain: 0,
+  frenzyStartHaste: 0,
+  critHaste: 0,
+  critMagnet: 0,
+  critFrenzyExtend: 0,
+  shieldBreakInvuln: 0,
+  ghostChainScore: 0,
+  powerEndFrenzy: 0,
+  fullFrenzyWaveScore: 0,
+  crystalFeverFrenzy: 0,
 });
 
 const UPGRADE_LIST = Object.freeze([
@@ -15712,6 +16790,7 @@ const UPGRADE_LIST = Object.freeze([
   ...DEFENSE_AUGMENTS,
   ...UTILITY_AUGMENTS,
   ...V12_AUGMENTS,
+  ...V13_AUGMENTS,
 ]);
 
 // Endless fallback cards, added only when the regular pool cannot fill the draft.
@@ -16035,6 +17114,223 @@ const EVOLUTION_LIST = Object.freeze([
       stats.ghostValueMult += 0.2;
       stats.slowAura += 0.06;
       stats.comboCashout += 100;
+    },
+  },
+  // --- v1.3 evolutions -------------------------------------------------------
+  {
+    id: 'evoOverflowSingularity',
+    name: 'Osobliwość Nadmiaru',
+    icon: 'i-orbit',
+    rarity: 'evolution',
+    color: '#ffe14a',
+    maxStacks: 1,
+    tags: ['evolution', 'frenzy', 'magnet'],
+    evolution: true,
+    requires: { synergy: 'overflowEngine' },
+    desc: 'Puls ładuje się +20% szybciej, magnes rośnie o +0,4 kratki, a każdą falę zaczynasz z +20% Pulsu.',
+    flavor: 'Zbiornik jest pełny, a i tak wciąż chce więcej.',
+    apply(stats) {
+      stats.frenzyRateMult += 0.2;
+      stats.magnetRadius += 0.4;
+      stats.startCharge += 0.2;
+    },
+  },
+  {
+    id: 'evoShadowSovereign',
+    name: 'Władca Cieni',
+    icon: 'i-ghost',
+    rarity: 'evolution',
+    color: '#9ff7ff',
+    maxStacks: 1,
+    tags: ['evolution', 'ghost', 'ability'],
+    evolution: true,
+    requires: { synergy: 'phantomTrap' },
+    desc: 'Fałszywe cienie trwają +1 s, fala uderzeniowa Szału +1,0 kratki, a Szał trwa +0,8 s.',
+    flavor: 'Cienie nie służą już Tobie. Ty służysz im.',
+    apply(stats) {
+      stats.shadowDurationBonus += 1;
+      stats.frenzyBlast += 1.0;
+      stats.frenzyDuration += 0.8;
+    },
+  },
+  {
+    id: 'evoGoldenLedger',
+    name: 'Złota Księga',
+    icon: 'i-diamond',
+    rarity: 'evolution',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['evolution', 'token', 'score'],
+    evolution: true,
+    requires: { synergy: 'compoundInterest' },
+    desc: 'Wszystkie punkty +15%, bonus za falę +25%, a żetony z nagród +20%.',
+    flavor: 'Każda pozycja w księdze świeci na złoto.',
+    apply(stats) {
+      stats.scoreMult += 0.15;
+      stats.levelBonusMult += 0.25;
+      stats.tokensMult += 0.2;
+    },
+  },
+  {
+    id: 'evoDebtThrone',
+    name: 'Tron Długu',
+    icon: 'i-crown',
+    rarity: 'evolution',
+    color: '#5ce1e6',
+    maxStacks: 1,
+    tags: ['evolution', 'token', 'shop'],
+    evolution: true,
+    requires: { synergy: 'debtCollector' },
+    desc: 'Zakupy w automacie są tańsze o dodatkowe 15%, dają +20 Pulsu i +8% wszystkich punktów.',
+    flavor: 'Zasiadasz na stosie pokwitowań.',
+    apply(stats) {
+      stats.shopDiscount += 0.15;
+      stats.shopFrenzy += 20;
+      stats.scoreMult += 0.08;
+    },
+  },
+  {
+    id: 'evoLastSupper',
+    name: 'Ostatnia Wieczerza',
+    icon: 'i-flame',
+    rarity: 'evolution',
+    color: '#ff7a3d',
+    maxStacks: 1,
+    tags: ['evolution', 'dot', 'power'],
+    evolution: true,
+    requires: { synergy: 'finalFeast' },
+    desc: 'Bonus serii +100 pkt, bonus za falę +25%, a Moc trwa +1,0 s dłużej.',
+    flavor: 'Ostatni kęs smakuje najlepiej, gdy nikt nie patrzy.',
+    apply(stats) {
+      stats.streakBonus += 100;
+      stats.levelBonusMult += 0.25;
+      stats.powerBonus += 1.0;
+    },
+  },
+  {
+    id: 'evoPrismNova',
+    name: 'Pryzmatyczna Supernowa',
+    icon: 'i-gem',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal'],
+    evolution: true,
+    requires: { synergy: 'crystalNova' },
+    desc: 'Efekty kryształów +30%, każdy kryształ ładuje +15 Pulsu i zostaje na planszy +1,5 s.',
+    flavor: 'Jeden kryształ rozświetla cały sektor.',
+    apply(stats) {
+      stats.fruitEffectMult += 0.3;
+      stats.crystalFrenzyBonus += 15;
+      stats.crystalDurationBonus += 1.5;
+    },
+  },
+  {
+    id: 'evoMirrorMonarch',
+    name: 'Lustrzany Monarcha',
+    icon: 'i-eye',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal', 'score'],
+    evolution: true,
+    requires: { synergy: 'mirrorEcho' },
+    desc: '+10% wszystkich punktów, +15% szans na podwójny efekt kryształu i +25% wartości kryształów.',
+    flavor: 'W lustrze jest Was dwóch. Oba głodne.',
+    apply(stats) {
+      stats.scoreMult += 0.1;
+      stats.crystalDoubleChance += 0.15;
+      stats.fruitValueMult += 0.25;
+    },
+  },
+  {
+    id: 'evoUmbralWeb',
+    name: 'Sieć Mroku',
+    icon: 'i-orbit',
+    rarity: 'evolution',
+    color: '#b69bff',
+    maxStacks: 1,
+    tags: ['evolution', 'ghost', 'control'],
+    evolution: true,
+    requires: { synergy: 'webOfShadows' },
+    desc: 'Duchy są o dodatkowe 8% wolniejsze, fałszywe cienie trwają +1 s, a każdą falę zaczynasz z +1 tarczą.',
+    flavor: 'Każdy ich ruch wpada w lepką nić.',
+    apply(stats) {
+      stats.ghostSlow += 0.08;
+      stats.shadowDurationBonus += 1;
+      stats.startShieldBonus += 1;
+    },
+  },
+  {
+    id: 'evoCascadeCore',
+    name: 'Kaskadowy Rdzeń',
+    icon: 'i-burst',
+    rarity: 'evolution',
+    color: '#9ff7ff',
+    maxStacks: 1,
+    tags: ['evolution', 'power', 'crystal'],
+    evolution: true,
+    requires: { synergy: 'powerCascade' },
+    desc: 'Moc trwa +1,2 s, kulki energii ładują +35% Pulsu, a każdy kryształ daje +10 Pulsu.',
+    flavor: 'Reakcja łańcuchowa nie ma zamiaru wygasnąć.',
+    apply(stats) {
+      stats.powerBonus += 1.2;
+      stats.powerFrenzyMult += 0.35;
+      stats.crystalFrenzyBonus += 10;
+    },
+  },
+  {
+    id: 'evoAegisVault',
+    name: 'Skarbiec Egidy',
+    icon: 'i-shield',
+    rarity: 'evolution',
+    color: '#4fe9ff',
+    maxStacks: 1,
+    tags: ['evolution', 'shield', 'defense'],
+    evolution: true,
+    requires: { synergy: 'savingsShield' },
+    desc: '+1 tarcza na start fali, +0,6 s nietykalności i +1 tarcza z efektów kryształów.',
+    flavor: 'Oszczędności leżą pod trzema warstwami szkła.',
+    apply(stats) {
+      stats.startShieldBonus += 1;
+      stats.invulnBonus += 0.6;
+      stats.crystalShieldBonus += 1;
+    },
+  },
+  {
+    id: 'evoBloodCrown',
+    name: 'Korona z Krwi',
+    icon: 'i-sword',
+    rarity: 'evolution',
+    color: '#ff5d6c',
+    maxStacks: 1,
+    tags: ['evolution', 'risk', 'life'],
+    evolution: true,
+    requires: { synergy: 'bloodContract' },
+    desc: 'Przy 1 życiu +12% prędkości, wszystkie punkty +12%, a po odrodzeniu +0,6 s nietykalności.',
+    flavor: 'Im ciężej rana krwawi, tym mocniej błyszczy korona.',
+    apply(stats) {
+      stats.lastStandSpeed += 0.12;
+      stats.riskScoreMult += 0.12;
+      stats.respawnInvulnBonus += 0.6;
+    },
+  },
+  {
+    id: 'evoTempest',
+    name: 'Burza Żetonów',
+    icon: 'i-dice',
+    rarity: 'evolution',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['evolution', 'token', 'ghost'],
+    evolution: true,
+    requires: { synergy: 'tokenStorm' },
+    desc: 'Duchy dają +30% punktów i +1 żeton za drugiego ducha w Mocy, a Puls ładuje się +15% szybciej.',
+    flavor: 'Z nieba lecą żetony. Nikt nie pyta, skąd.',
+    apply(stats) {
+      stats.ghostValueMult += 0.3;
+      stats.ghostTokens += 1;
+      stats.frenzyRateMult += 0.15;
     },
   },
 ]);
@@ -16444,6 +17740,200 @@ const SYNERGIES = Object.freeze([
       stats.comboStep += 0.3;
       stats.comboKeep += 0.15;
       stats.ghostValueMult += 0.3;
+    },
+  },
+  // --- v1.3 pair synergies ---------------------------------------------------
+  {
+    id: 'overflowEngine',
+    name: 'Silnik Przepełnienia',
+    requires: ['bankPulse', 'overclock'],
+    desc: '+15% tempa ładowania Pulsu i +0,5 kratki zasięgu magnesu.',
+    apply(stats) {
+      stats.frenzyRateMult += 0.15;
+      stats.magnetRadius += 0.5;
+    },
+  },
+  {
+    id: 'phantomTrap',
+    name: 'Pułapka Cieni',
+    requires: ['fakeShadow', 'blast'],
+    desc: 'Fala uderzeniowa Szału +1,0 kratki, a fałszywe cienie trwają +0,8 s.',
+    apply(stats) {
+      stats.frenzyBlast += 1.0;
+      stats.shadowDurationBonus += 0.8;
+    },
+  },
+  {
+    id: 'compoundInterest',
+    name: 'Procent Składany',
+    requires: ['tokenInterest', 'mirrorReward'],
+    desc: '+8% wszystkich punktów i +15% bonusu za falę.',
+    apply(stats) {
+      stats.scoreMult += 0.08;
+      stats.levelBonusMult += 0.15;
+    },
+  },
+  {
+    id: 'debtCollector',
+    name: 'Windykator Ducha',
+    requires: ['spiritLoan', 'vendingContract'],
+    desc: 'Zakupy w automacie ładują +15 Pulsu i są tańsze o 12%.',
+    apply(stats) {
+      stats.shopFrenzy += 15;
+      stats.shopDiscount += 0.12;
+    },
+  },
+  {
+    id: 'finalFeast',
+    name: 'Ostatnia Uczta',
+    requires: ['lastBite', 'streak'],
+    desc: 'Bonus serii +60 pkt, a bonus za ukończenie fali +20%.',
+    apply(stats) {
+      stats.streakBonus += 60;
+      stats.levelBonusMult += 0.2;
+    },
+  },
+  {
+    id: 'crystalNova',
+    name: 'Kryształowa Supernowa',
+    requires: ['crystalCascade', 'crystalCore'],
+    desc: 'Efekty kryształów +15%, a każdy kryształ ładuje +8 Pulsu.',
+    apply(stats) {
+      stats.fruitEffectMult += 0.15;
+      stats.crystalFrenzyBonus += 8;
+    },
+  },
+  {
+    id: 'mirrorEcho',
+    name: 'Lustrzane Echo',
+    requires: ['mirrorReward', 'crystalDouble'],
+    desc: 'Kryształy dają +10% punktów i +10% szans na podwójny efekt.',
+    apply(stats) {
+      stats.fruitValueMult += 0.1;
+      stats.crystalDoubleChance += 0.1;
+    },
+  },
+  {
+    id: 'webOfShadows',
+    name: 'Sieć Cieni',
+    requires: ['fakeShadow', 'ghostSlow'],
+    desc: 'Duchy są o dodatkowe 4% wolniejsze, a fałszywe cienie trwają +0,6 s.',
+    apply(stats) {
+      stats.ghostSlow += 0.04;
+      stats.shadowDurationBonus += 0.6;
+    },
+  },
+  {
+    id: 'powerCascade',
+    name: 'Kaskadowa Moc',
+    requires: ['crystalCascade', 'powerLong'],
+    desc: 'Moc trwa +0,7 s dłużej, a kulki energii dają +25% punktów.',
+    apply(stats) {
+      stats.powerBonus += 0.7;
+      stats.powerPelletValueMult += 0.25;
+    },
+  },
+  {
+    id: 'savingsShield',
+    name: 'Poduszka Oszczędności',
+    requires: ['bankPulse', 'shield'],
+    desc: 'Dodatkowa tarcza na starcie fali i +0,4 s nietykalności po jej pęknięciu.',
+    apply(stats) {
+      stats.startShieldBonus += 1;
+      stats.invulnBonus += 0.4;
+    },
+  },
+  {
+    id: 'bloodContract',
+    name: 'Krwawy Kontrakt',
+    requires: ['lastBite', 'berserk'],
+    desc: '+8% wszystkich punktów i +8% prędkości przy 1 życiu.',
+    apply(stats) {
+      stats.riskScoreMult += 0.08;
+      stats.lastStandSpeed += 0.08;
+    },
+  },
+  {
+    id: 'tokenStorm',
+    name: 'Żetonowa Burza',
+    requires: ['tokenInterest', 'ghostTax'],
+    desc: 'Duchy dają +20% punktów, a druga dwójka duchów w Mocy daje dodatkowy +1 żeton.',
+    apply(stats) {
+      stats.ghostValueMult += 0.2;
+      stats.ghostTokens += 1;
+    },
+  },
+  // --- v1.3 trio capstones ---------------------------------------------------
+  {
+    id: 'perfectVault',
+    name: 'Idealny Skarbiec',
+    trio: true,
+    requires: ['bankPulse', 'crystalCascade', 'crystalGreed'],
+    desc: 'KAPSTON: efekty kryształów +25%, wartość kryształów +15% i +1 tarcza na start fali.',
+    apply(stats) {
+      stats.fruitEffectMult += 0.25;
+      stats.fruitValueMult += 0.15;
+      stats.startShieldBonus += 1;
+    },
+  },
+  {
+    id: 'shadowLegion',
+    name: 'Legion Cieni',
+    trio: true,
+    requires: ['fakeShadow', 'dashMagnet', 'heavyPresence'],
+    desc: 'KAPSTON: aura spowalnia duchy o dodatkowe 6%, fałszywe cienie trwają +1 s i magnes +0,5 kratki.',
+    apply(stats) {
+      stats.slowAura += 0.06;
+      stats.shadowDurationBonus += 1;
+      stats.magnetRadius += 0.5;
+    },
+  },
+  {
+    id: 'goldenEconomy',
+    name: 'Złota Ekonomia',
+    trio: true,
+    requires: ['tokenInterest', 'vendingContract', 'goldenTouch'],
+    desc: 'KAPSTON: +5% szans na złotą kropkę, +8% wszystkich punktów i +10 Pulsu za zakup w automacie.',
+    apply(stats) {
+      stats.goldenDotChance += 0.05;
+      stats.scoreMult += 0.08;
+      stats.shopFrenzy += 10;
+    },
+  },
+  {
+    id: 'undyingGreed',
+    name: 'Nieśmiertelna Chciwość',
+    trio: true,
+    requires: ['lastBite', 'spiritLoan', 'crystalFever'],
+    desc: 'KAPSTON: +0,5 s nietykalności, mnożnik Gorączki Złota +0,2 i +10% wszystkich punktów.',
+    apply(stats) {
+      stats.invulnBonus += 0.5;
+      stats.crystalFeverBonus += 0.2;
+      stats.scoreMult += 0.1;
+    },
+  },
+  {
+    id: 'mirrorEmpire',
+    name: 'Lustrzane Imperium',
+    trio: true,
+    requires: ['mirrorReward', 'highScore', 'comboStepPlus'],
+    desc: 'KAPSTON: mnożnik łańcucha +0,25, duchy +25% punktów i +5% wszystkich punktów.',
+    apply(stats) {
+      stats.comboStep += 0.25;
+      stats.ghostValueMult += 0.25;
+      stats.scoreMult += 0.05;
+    },
+  },
+  {
+    id: 'singularity',
+    name: 'Osobliwość',
+    trio: true,
+    requires: ['magnet', 'crystalMagnet', 'prismDash'],
+    desc: 'KAPSTON: magnes +0,8 kratki, kryształy przyciągane z +0,8 kratki i +5% prędkości.',
+    apply(stats) {
+      stats.magnetRadius += 0.8;
+      stats.crystalMagnetRadius += 0.8;
+      stats.speedMult += 0.05;
     },
   },
 ]);
@@ -17074,240 +18564,6 @@ function isSpecialMutator(mutator) {
   __e.isSpecialMutator = isSpecialMutator;
 };
 
-__mods["src/modes.js"] = function (__m, __e, __require) {
-// Game modes, deterministic seeds, daily/weekly challenges and ascension.
-// Pure module (no DOM, no timers) — safe for engine, UI and Node tests.
-
-const MODE_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
-
-const MODE_DEFS = Object.freeze({
-  roguelite: {
-    id: 'roguelite',
-    name: 'ROGUELITE',
-    short: 'ROGUELITE',
-    icon: 'i-spark',
-    desc: 'Pełny bieg: augmenty, sklep, pakt, bossy i nieskończone fale.',
-  },
-  daily: {
-    id: 'daily',
-    name: 'DZIENNY BIEG',
-    short: 'DAILY',
-    icon: 'i-clock',
-    desc: 'Ten sam seed dla wszystkich przez cały dzień (UTC). Jedna próba dziennie.',
-  },
-  classic: {
-    id: 'classic',
-    name: 'KLASYCZNY ARCADE',
-    short: 'ARCADE',
-    icon: 'i-ghost',
-    desc: 'Bez augmentów i zakłóceń: 3 życia, 4 duchy, klasyczna plansza i ranking top 10.',
-  },
-  bossrush: {
-    id: 'bossrush',
-    name: 'BOSS RUSH',
-    short: 'BOSS RUSH',
-    icon: 'i-crown',
-    desc: 'Same walki z bossami i mini-bossami. Liczy się czas i wynik.',
-  },
-});
-
-const SEED_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const SEED_MAX_LENGTH = 16;
-
-/** Normalise a user-entered seed into uppercase A-Z / 0-9 (max 16 chars). */
-function normalizeSeed(value) {
-  if (value === null || value === undefined) return null;
-  const cleaned = String(value)
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, SEED_MAX_LENGTH);
-  return cleaned.length ? cleaned : null;
-}
-
-/** FNV-1a 32-bit string hash. */
-function hashString(text) {
-  const str = String(text ?? '');
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) {
-    hash ^= str.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash >>> 0;
-}
-
-/** Deterministic mulberry32 PRNG returning floats in [0, 1). */
-function mulberry32(seed) {
-  const initial = (Number(seed) >>> 0) || 0x9e3779b9;
-  let state = initial;
-  const next = function next() {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  // Save/resume snapshot hooks: pure read + restore of the 32-bit stream state.
-  next.getState = () => state >>> 0;
-  next.setState = (value) => {
-    const n = Number(value);
-    state = Number.isFinite(n) ? (n >>> 0) || initial : initial;
-    return state;
-  };
-  return next;
-}
-
-/** Stable 32-bit integer derived from a seed code. */
-function seedToInt(seed) {
-  const normalised = normalizeSeed(seed);
-  return hashString(normalised ? `NEONCHOMP:${normalised}` : 'NEONCHOMP');
-}
-
-/** Deterministic RNG function for a seed code. */
-function makeRng(seed) {
-  return mulberry32(seedToInt(seed));
-}
-
-/** Deterministic 0..1 value from integer coordinates (no RNG stream needed). */
-function hash01(a, b = 0, c = 0) {
-  let h = hashString(`${Math.floor(a)}:${Math.floor(b)}:${Math.floor(c)}`);
-  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
-  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
-  h = (h ^ (h >>> 16)) >>> 0;
-  return h / 4294967296;
-}
-
-/** Random 6-character seed code (uses crypto when available). */
-function randomSeedCode(length = 6) {
-  const n = Math.max(4, Math.min(SEED_MAX_LENGTH, Math.floor(length)));
-  const out = [];
-  const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
-  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
-    const buf = new Uint32Array(n);
-    cryptoObj.getRandomValues(buf);
-    for (let i = 0; i < n; i++) out.push(SEED_ALPHABET[buf[i] % SEED_ALPHABET.length]);
-    return out.join('');
-  }
-  for (let i = 0; i < n; i++) {
-    out.push(SEED_ALPHABET[Math.floor(Math.random() * SEED_ALPHABET.length)]);
-  }
-  return out.join('');
-}
-
-function toDate(date) {
-  if (date instanceof Date) return Number.isNaN(date.getTime()) ? new Date(0) : date;
-  const parsed = new Date(date ?? Date.now());
-  return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
-}
-
-/** UTC calendar day key, e.g. 2026-12-17. */
-function dateKeyUTC(date = new Date()) {
-  const d = toDate(date);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-/** ISO-8601 week key in UTC, e.g. 2026-W51. */
-function weekKeyUTC(date = new Date()) {
-  const d = toDate(date);
-  const copy = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-  const dayNum = copy.getUTCDay() || 7;
-  copy.setUTCDate(copy.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(copy.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((copy - yearStart) / 86400000 + 1) / 7);
-  return `${copy.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
-}
-
-/** Seed shared by every player for the given UTC day. */
-function dailySeed(date = new Date()) {
-  return `D${dateKeyUTC(date).replace(/-/g, '')}`;
-}
-
-/** Seed shared by every player for the given ISO week. */
-function weeklySeed(date = new Date()) {
-  return `W${weekKeyUTC(date).replace(/[^0-9]/g, '').slice(0, 6)}`;
-}
-
-// ---------------------------------------------------------------------------
-// Ascension 0..10
-// ---------------------------------------------------------------------------
-const ASCENSION_MAX = 10;
-
-const ASCENSION_DEFS = Object.freeze([
-  { level: 0, name: 'Normalny', desc: 'Bez dodatkowych utrudnień.' },
-  { level: 1, name: 'Rykoszet', desc: 'Duchy +4% prędkości, Moc −0,15 s.' },
-  { level: 2, name: 'Nerwy', desc: 'Duchy +8% prędkości, Moc −0,3 s, Szał −4%.' },
-  { level: 3, name: 'Pancerna Gra', desc: 'Duchy +12%, bossy +1 pancerza.' },
-  { level: 4, name: 'Głód', desc: 'Duchy +16%, Moc −0,6 s.' },
-  { level: 5, name: 'Krótki Lont', desc: 'Duchy +20%, Szał −10%, Moc −0,75 s.' },
-  { level: 6, name: 'Szklane Życie', desc: 'Startujesz z 2 życiami, bossy +2 pancerza.' },
-  { level: 7, name: 'Tempo', desc: 'Duchy +28%, Moc −1,05 s.' },
-  { level: 8, name: 'Ciemność', desc: 'Duchy +32%, Szał −16%, bossy +2 pancerza.' },
-  { level: 9, name: 'Piekło', desc: 'Duchy +36%, bossy +3 pancerza, start z 2 życiami.' },
-  { level: 10, name: 'Ostatni Krąg', desc: 'Duchy +40%, Moc −1,5 s, Szał −20%, bossy +3 pancerza, 2 życia.' },
-]);
-
-function clampAscension(level) {
-  const n = Math.floor(Number(level) || 0);
-  return Math.max(0, Math.min(ASCENSION_MAX, n));
-}
-
-/** Numeric modifiers granted by an ascension level. */
-function getAscensionMods(level) {
-  const lv = clampAscension(level);
-  return {
-    ghostSpeed: 0.04 * lv,
-    powerBonus: -0.15 * lv,
-    frenzyDurationMult: -0.02 * lv,
-    startLives: lv >= 6 ? -1 : 0,
-    bossArmor: Math.floor(lv / 3),
-    scoreMult: 1 + 0.15 * lv,
-    tokensMult: 1 + 0.05 * lv,
-  };
-}
-
-/** Full ascension descriptor for UI. */
-function getAscension(level) {
-  const lv = clampAscension(level);
-  const base = ASCENSION_DEFS[lv] || ASCENSION_DEFS[0];
-  return { ...base, level: lv, mods: getAscensionMods(lv) };
-}
-
-/** Clamp + validate a mode id. */
-function normalizeMode(mode) {
-  return MODE_IDS.includes(mode) ? mode : 'roguelite';
-}
-
-/** Human-readable seed label for HUD/pause (never empty). */
-function displaySeed(seed) {
-  const normalised = normalizeSeed(seed);
-  return normalised ? normalised : 'LOSOWY';
-}
-  __e.MODE_IDS = MODE_IDS;
-  __e.MODE_DEFS = MODE_DEFS;
-  __e.SEED_ALPHABET = SEED_ALPHABET;
-  __e.SEED_MAX_LENGTH = SEED_MAX_LENGTH;
-  __e.normalizeSeed = normalizeSeed;
-  __e.hashString = hashString;
-  __e.mulberry32 = mulberry32;
-  __e.seedToInt = seedToInt;
-  __e.makeRng = makeRng;
-  __e.hash01 = hash01;
-  __e.randomSeedCode = randomSeedCode;
-  __e.dateKeyUTC = dateKeyUTC;
-  __e.weekKeyUTC = weekKeyUTC;
-  __e.dailySeed = dailySeed;
-  __e.weeklySeed = weeklySeed;
-  __e.ASCENSION_MAX = ASCENSION_MAX;
-  __e.ASCENSION_DEFS = ASCENSION_DEFS;
-  __e.clampAscension = clampAscension;
-  __e.getAscensionMods = getAscensionMods;
-  __e.getAscension = getAscension;
-  __e.normalizeMode = normalizeMode;
-  __e.displaySeed = displaySeed;
-};
-
 __mods["src/cosmetics.js"] = function (__m, __e, __require) {
 // Cosmetic reward shop ("Szafa Neonów"): palettes, frames and cabinet themes
 // bought with sparks earned from achievements and finished runs. Pure module.
@@ -17437,7 +18693,7 @@ function equippedOrDefault(equipped) {
 };
 
 __mods["src/meta.js"] = function (__m, __e, __require) {
-  const { MODE_IDS } = __require("src/modes.js");
+  const { MODE_IDS, ASCENSION_MAX } = __require("src/modes.js");
   const { normalizeCosmetics, cosmeticSparksForRun } = __require("src/cosmetics.js");
 // Persistent meta-progression: save shape + validation, starter characters,
 // achievements and run history helpers. Pure module (no DOM, no timers).
@@ -17492,6 +18748,7 @@ function defaultSave() {
     unlockedCharacters: ['classic'],
     character: 'classic',
     bestAscension: 0,
+    ascensionUnlocked: 0,
     daily: {},
     history: [],
     classicTop: [],
@@ -17690,7 +18947,15 @@ function normalizeSave(raw) {
   }
   base.unlockedCharacters = [...unlocked];
   base.character = typeof raw.character === 'string' && unlocked.has(raw.character) ? raw.character : 'classic';
-  base.bestAscension = toInt(raw.bestAscension, 0, 0, 10);
+  base.bestAscension = toInt(raw.bestAscension, 0, 0, ASCENSION_MAX);
+  // v1.3: Ascension levels unlock one by one after winning wave 12. Old saves
+  // (without the field) migrate to their best cleared ascension.
+  base.ascensionUnlocked = toInt(
+    raw.ascensionUnlocked,
+    Math.max(base.bestAscension, 0),
+    0,
+    ASCENSION_MAX,
+  );
   base.daily = sanitizeDaily(raw.daily);
   base.history = sanitizeHistory(raw.history);
   base.classicTop = sanitizeClassicTop(raw.classicTop);
@@ -17717,6 +18982,7 @@ const KNOWN_SAVE_KEYS = [
   'unlockedCharacters',
   'character',
   'bestAscension',
+  'ascensionUnlocked',
   'daily',
   'history',
   'classicTop',
@@ -18305,7 +19571,47 @@ const CURSES = Object.freeze([
   },
 ]);
 
-const CURSE_BY_ID = Object.freeze(Object.fromEntries(CURSES.map((c) => [c.id, c])));
+// Worse-tier curses ("klątwy o jeden poziom gorsze") used by Umowa z Automatem.
+// Kept in a separate list so the base pact pool, its order and its RNG stay intact.
+const ELITE_CURSES = Object.freeze([
+  {
+    id: 'voraciousShadows',
+    name: 'Żarłoczne Cienie',
+    icon: 'i-ghost',
+    color: '#ff3d6e',
+    elite: true,
+    desc: 'Duchy są o 15% szybsze.',
+    apply(stats) {
+      stats.ghostSpeed = (stats.ghostSpeed || 0) + 0.15;
+    },
+  },
+  {
+    id: 'shatteredPower',
+    name: 'Zgaszona Moc',
+    icon: 'i-battery',
+    color: '#ff6a3d',
+    elite: true,
+    desc: 'Moc z kulek energii trwa o 2,0 s krócej.',
+    apply(stats) {
+      stats.powerBonus -= 2.0;
+    },
+  },
+  {
+    id: 'hollowFrenzy',
+    name: 'Pusty Szał',
+    icon: 'i-frenzy',
+    color: '#ff8a3d',
+    elite: true,
+    desc: 'Neonowy Szał trwa o 25% krócej.',
+    apply(stats) {
+      stats.frenzyDurationMult -= 0.25;
+    },
+  },
+]);
+
+const CURSE_BY_ID = Object.freeze(
+  Object.fromEntries([...CURSES, ...ELITE_CURSES].map((c) => [c.id, c])),
+);
 
 function getCurse(id) {
   return CURSE_BY_ID[id] || null;
@@ -18330,15 +19636,26 @@ function pickCurse(owned = [], salt = 0) {
   return pool[idx];
 }
 
+/** Deterministic worse-tier curse pick (Umowa z Automatem); null if all owned. */
+function pickWorseCurse(owned = [], salt = 0) {
+  const taken = new Set(owned || []);
+  const pool = ELITE_CURSES.filter((c) => !taken.has(c.id));
+  if (pool.length === 0) return null;
+  const idx = Math.abs(Math.floor(Number(salt) || 0)) % pool.length;
+  return pool[idx];
+}
+
 /** How many pacts can be offered for a completed wave. */
 function isPactWave(level) {
   return Math.max(1, Math.floor(level)) % 4 === 0;
 }
   __e.CURSES = CURSES;
+  __e.ELITE_CURSES = ELITE_CURSES;
   __e.CURSE_BY_ID = CURSE_BY_ID;
   __e.getCurse = getCurse;
   __e.curseAppliers = curseAppliers;
   __e.pickCurse = pickCurse;
+  __e.pickWorseCurse = pickWorseCurse;
   __e.isPactWave = isPactWave;
 };
 
@@ -19152,14 +20469,14 @@ function chargeLabel(charge) {
 };
 
 __mods["src/engine.js"] = function (__m, __e, __require) {
-  const { UP, LEFT, RIGHT, DIR_LIST, DIR_BY_NAME, dirEquals, isReverse, START_LIVES, MAX_LIVES, HARD_MAX_LIVES, PAC_BASE_SPEED, GHOST_BASE_SPEED, GHOST_LEVEL_SPEED, GHOST_MAX_SPEED, FRIGHTENED_SPEED_MULT, FRENZY_GHOST_SPEED_MULT, EATEN_GHOST_SPEED, TUNNEL_SPEED_MULT, FRENZY_PAC_SPEED_MULT, FRUIT_DURATION, FRUIT_VALUES, EXTRA_LIFE_EVERY, FRENZY_CHARGE, COLLISION_DIST, FRUIT_COLLISION_DIST, READY_TIME, DYING_TIME, INVULN_AFTER_SHIELD, SHIELD_HARD_CAP, ELROY_RATIO_1, ELROY_BOOST_1, ELROY_RATIO_2, ELROY_BOOST_2, GHOST_DEFS, GHOST_ORDER, getGhostRoster, isBossLevel, isMiniBossLevel, getBossVariant, getMiniBossVariant, buildModeSchedule } = __require("src/constants.js");
+  const { UP, LEFT, RIGHT, DIR_LIST, DIR_BY_NAME, dirEquals, isReverse, START_LIVES, MAX_LIVES, HARD_MAX_LIVES, PAC_BASE_SPEED, GHOST_BASE_SPEED, GHOST_LEVEL_SPEED, GHOST_MAX_SPEED, FRIGHTENED_SPEED_MULT, FRENZY_GHOST_SPEED_MULT, EATEN_GHOST_SPEED, TUNNEL_SPEED_MULT, FRENZY_PAC_SPEED_MULT, FRUIT_DURATION, FRUIT_VALUES, EXTRA_LIFE_EVERY, FRENZY_CHARGE, COLLISION_DIST, FRUIT_COLLISION_DIST, READY_TIME, DYING_TIME, INVULN_AFTER_SHIELD, SHIELD_HARD_CAP, ELROY_RATIO_1, ELROY_BOOST_1, ELROY_RATIO_2, ELROY_BOOST_2, GHOST_DEFS, GHOST_ORDER, VICTORY_LEVEL, getGhostRoster, isBossLevel, isMiniBossLevel, getBossVariant, getMiniBossVariant, buildModeSchedule } = __require("src/constants.js");
   const { createMazeForLevel, isPacWalkable, isGhostWalkable, isTunnel, wrapCol, ghostHomeFor } = __require("src/maze.js");
   const { UPGRADES, UPGRADE_LIST, computeStats, rollUpgradeOffers } = __require("src/upgrades.js");
   const { getBiome, getCycle, FRUIT_TIERS } = __require("src/biomes.js");
   const { getMutator } = __require("src/mutators.js");
   const { normalizeMode, normalizeSeed, makeRng, clampAscension, getAscensionMods, hash01 } = __require("src/modes.js");
   const { CHARACTERS } = __require("src/meta.js");
-  const { curseAppliers, pickCurse, getCurse, isPactWave } = __require("src/pacts.js");
+  const { curseAppliers, pickCurse, pickWorseCurse, getCurse, isPactWave } = __require("src/pacts.js");
   const { rollContract } = __require("src/contracts.js");
   const { getShopItem, shopCost } = __require("src/shop.js");
   const { generateHazards, buildHazardField, isLaserActive, BELT_SPEED, HAZARD_START_LEVEL } = __require("src/hazards.js");
@@ -19401,7 +20718,7 @@ class Game {
     this.ghosts = [];
     this.pendingGhosts = [];
     this.walls = [];
-    this.maze = createMazeForLevel(1);
+    this.maze = createMazeForLevel(1, this.isRogueliteLike() ? this.seed : null);
     this.cycle = 1;
     // v1.1 active abilities & hazard state
     this.abilities = blankAbilityState();
@@ -19421,6 +20738,23 @@ class Game {
     this.discardPending = false;
     // Modes
     this.pendingBossRushClear = false;
+    // v1.3: victory at VICTORY_LEVEL (once per run, then endless continuation)
+    this.victoryShown = false;
+    // v1.3: state for the approved augments and reworked trigger cards
+    this.bankPulseRemainder = 0;
+    this.dashCounter = 0;
+    this.fakeShadows = [];
+    this.nextShadowId = 1;
+    this.tokensAtWaveStart = this.tokens;
+    this.shopSpentThisWave = 0;
+    this.spiritLoanDebt = 0;
+    this.spiritLoanUsed = false;
+    this.lastBiteTimer = 0;
+    this.lastBiteTriggered = false;
+    this.vendingContractUsed = false;
+    this.vendingWorsePactPending = false;
+    this.dashUsedThisWave = false;
+    this.waveScore = 0;
   }
 
   toMenu() {
@@ -19518,13 +20852,23 @@ class Game {
   }
 
   prepareLevel() {
-    this.maze = this.mode === 'classic' ? createMazeForLevel(1) : createMazeForLevel(this.level);
+    this.maze = this.mode === 'classic'
+      ? createMazeForLevel(1)
+      : this.mode === 'bossrush'
+        ? createMazeForLevel(this.level)
+        : createMazeForLevel(this.level, this.seed);
     this.mutator = this.getActiveMutator(this.level);
     this.mutatorMods = this.mutator ? this.mutator.mods : {};
     this.cycle = getCycle(this.mode === 'classic' ? 1 : this.level);
     this.pelletsRemaining = this.maze.totalPellets;
     this.dotsEatenLevel = 0;
     this.powerPelletsThisWave = 0;
+    this.dashUsedThisWave = false;
+    this.waveScore = 0;
+    this.lastBiteTriggered = false;
+    this.lastBiteTimer = 0;
+    this.fakeShadows = [];
+    this.tokensAtWaveStart = this.tokens;
     this.walls = [];
 
     // Deterministic board hazards (roguelite/daily, from wave 5).
@@ -19576,10 +20920,6 @@ class Game {
       x: this.maze.fruitSpot.x,
       y: this.maze.fruitSpot.y,
     };
-    const maxMeter = this.getMaxFrenzyMeter();
-    const startMeter =
-      Math.round((Math.max(0, this.frenzyMeter) + this.stats.startCharge * 100) * 1e6) / 1e6;
-    this.frenzyMeter = Math.min(maxMeter, startMeter);
     const mut = this.mutatorMods || {};
     this.shield = this.stats.noStartShield
       ? 0
@@ -19587,6 +20927,17 @@ class Game {
           SHIELD_HARD_CAP,
           Math.max(0, this.stats.shieldMax + this.stats.startShieldBonus + (mut.startShield || 0)),
         );
+    const maxMeter = this.getMaxFrenzyMeter();
+    const startRaw = Math.max(0, this.frenzyMeter) + this.stats.startCharge * 100;
+    if (this.stats.bankPulse) {
+      const excess = Math.max(0, startRaw - 100);
+      this.frenzyMeter = Math.min(100, startRaw);
+      // Bank overflow must run after the base start shield is assigned so the
+      // earned shields are added on top instead of being overwritten.
+      if (excess > 0) this.applyBankOverflow(excess);
+    } else {
+      this.frenzyMeter = Math.min(maxMeter, Math.round(startRaw * 1e6) / 1e6);
+    }
     if ((this.stats.abilityStartChargeBonus || 0) > 0 && this.mode !== 'classic') {
       this.addAbilityCharge(this.stats.abilityStartChargeBonus, 'wave', { silent: true });
     }
@@ -19651,6 +21002,7 @@ class Game {
       bobPhase: index * 1.7 + 0.6,
       releaseOverride: null,
       immunityPowerId: -1,
+      shadowTarget: null,
       startedOutside: startingOutside,
       index,
       dashTimer: 2.2 + index * 0.35,
@@ -19714,6 +21066,7 @@ class Game {
     this.beltPushed = false;
     this.guardBlocks = [];
     this.dashSpeed = 1.6;
+    this.fakeShadows = [];
 
     const roster =
       this.mode === 'classic'
@@ -19842,6 +21195,9 @@ class Game {
 
     let pulled = [];
     if (this.stats.frenzyBlast > 0) pulled = this.applyFrenzyBlast(this.stats.frenzyBlast);
+    if ((this.stats.frenzyStartHaste || 0) > 0) {
+      this.applyHaste(this.stats.frenzyStartHaste, 1.15);
+    }
 
     this.emit('frenzyStart', {
       duration,
@@ -20005,6 +21361,7 @@ class Game {
       if (this.tokens < cost) return false;
       this.tokens -= cost;
       this.runStats.tokensSpent += cost;
+      this.shopSpentThisWave = (this.shopSpentThisWave || 0) + cost;
     } else {
       if (this.lives <= 1) return false;
       this.lives -= 1;
@@ -20030,12 +21387,54 @@ class Game {
     return this.state === 'levelclear' && this.isRogueliteLike();
   }
 
+  /** Can the next shop purchase use the once-per-run free item from Umowa z Automatem? */
+  canUseVendingFree() {
+    return !!this.stats.vendingContract && !this.vendingContractUsed;
+  }
+
+  /** Whether a shop item would be accepted right now (ignoring token cost). */
+  isShopItemUsable(id) {
+    const item = getShopItem(id);
+    if (!item) return false;
+    if (id === 'life' && this.lives >= this.getMaxLives()) return false;
+    if (id === 'stack') {
+      const candidates = Object.keys(this.upgradeCounts).filter((uid) => {
+        const card = UPGRADES[uid];
+        return (
+          card &&
+          !card.evolution &&
+          (this.upgradeCounts[uid] || 0) > 0 &&
+          this.upgradeCounts[uid] < card.maxStacks
+        );
+      });
+      if (!candidates.length) return false;
+    }
+    if (id === 'discard' && this.offers.length <= 1) return false;
+    return true;
+  }
+
+  /** Kredyt u Ducha: borrow 2 tokens once per run, repay 1 token for 3 waves. */
+  canTakeSpiritLoan() {
+    return this.canUseShop() && !!this.stats.spiritLoan && !this.spiritLoanUsed;
+  }
+
+  takeSpiritLoan() {
+    if (!this.canTakeSpiritLoan()) return null;
+    this.spiritLoanUsed = true;
+    this.spiritLoanDebt = (this.spiritLoanDebt || 0) + 3;
+    this.tokens += 2;
+    this.runStats.tokens += 2;
+    const payload = { amount: 2, debt: this.spiritLoanDebt, tokens: this.tokens };
+    this.emit('tokenGain', { amount: 2, total: this.tokens, source: 'loan' });
+    this.emit('spiritLoan', payload);
+    return payload;
+  }
+
   buyShopItem(id) {
     if (!this.canUseShop()) return null;
     const item = getShopItem(id);
     if (!item) return null;
-    const cost = this.getShopCost(id);
-    if (this.tokens < cost) return null;
+    const listedCost = this.getShopCost(id);
     if (id === 'life' && this.lives >= this.getMaxLives()) return null;
     if (id === 'stack') {
       const candidates = Object.keys(this.upgradeCounts).filter((uid) => {
@@ -20051,9 +21450,16 @@ class Game {
     }
     if (id === 'discard' && this.offers.length <= 1) return null;
 
-    this.tokens -= cost;
-    this.runStats.tokensSpent += cost;
-    const result = { item: id, cost, tokens: this.tokens };
+    const free = this.canUseVendingFree();
+    if (!free && this.tokens < listedCost) return null;
+    const cost = free ? 0 : listedCost;
+    if (free) this.vendingContractUsed = true;
+    if (cost > 0) {
+      this.tokens -= cost;
+      this.runStats.tokensSpent += cost;
+      this.shopSpentThisWave = (this.shopSpentThisWave || 0) + cost;
+    }
+    const result = { item: id, cost, listedCost, tokens: this.tokens, free };
 
     if (id === 'reroll') {
       this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
@@ -20121,7 +21527,14 @@ class Game {
     const legendary = pool.filter((u) => u.rarity === 'legendary');
     const source = legendary.length ? legendary : pool;
     const augment = source[Math.floor(this.rng() * source.length) % source.length];
-    const curse = pickCurse(this.curses, this.level * 5 + 3);
+    const salt = this.level * 5 + 3;
+    let curse = null;
+    if (this.vendingWorsePactPending) {
+      curse = pickWorseCurse(this.curses, salt) || pickCurse(this.curses, salt);
+      this.vendingWorsePactPending = false;
+    } else {
+      curse = pickCurse(this.curses, salt);
+    }
     if (!curse) return null;
     return { augmentId: augment.id, augment, curse };
   }
@@ -20376,6 +21789,22 @@ class Game {
       ghostMode: this.ghostMode,
       ghostModeIndex: this.ghostModeIndex,
       ghostModeTimer: Number.isFinite(this.ghostModeTimer) ? this.ghostModeTimer : null,
+      victoryShown: !!this.victoryShown,
+      // v1.3 augment state
+      bankPulseRemainder: this.bankPulseRemainder || 0,
+      dashCounter: this.dashCounter || 0,
+      fakeShadows: plainClone(this.fakeShadows || []),
+      nextShadowId: this.nextShadowId || 1,
+      tokensAtWaveStart: this.tokensAtWaveStart,
+      shopSpentThisWave: this.shopSpentThisWave || 0,
+      spiritLoanDebt: this.spiritLoanDebt || 0,
+      spiritLoanUsed: !!this.spiritLoanUsed,
+      lastBiteTimer: this.lastBiteTimer || 0,
+      lastBiteTriggered: !!this.lastBiteTriggered,
+      vendingContractUsed: !!this.vendingContractUsed,
+      vendingWorsePactPending: !!this.vendingWorsePactPending,
+      dashUsedThisWave: !!this.dashUsedThisWave,
+      waveScore: this.waveScore || 0,
     };
   }
 
@@ -20460,8 +21889,47 @@ class Game {
       this.discardPending = !!snapshot.discardPending;
       this.doublePickRemaining = Math.max(0, Math.floor(numOr(snapshot.doublePickRemaining, 0)));
       this.pendingBossRushClear = !!snapshot.pendingBossRushClear;
+      this.victoryShown = !!snapshot.victoryShown;
+      this.bankPulseRemainder = Math.max(0, Math.min(25, numOr(snapshot.bankPulseRemainder, 0)));
+      this.dashCounter = Math.max(0, Math.floor(numOr(snapshot.dashCounter, 0)));
+      this.nextShadowId = Math.max(1, Math.floor(numOr(snapshot.nextShadowId, 1)));
+      this.fakeShadows = [];
+      const rawShadows = Array.isArray(snapshot.fakeShadows) ? snapshot.fakeShadows : [];
+      for (const raw of rawShadows) {
+        if (!raw || typeof raw !== 'object') continue;
+        const id = Math.floor(numOr(raw.id, 0));
+        if (id <= 0 || this.fakeShadows.some((s) => s.id === id)) continue;
+        const duration = Math.max(0.1, numOr(raw.duration, 2));
+        const timer = Math.min(duration, Math.max(0, numOr(raw.timer, 0)));
+        if (timer <= 0) continue;
+        this.fakeShadows.push({
+          id,
+          x: numOr(raw.x, this.maze.pacStart.x),
+          y: numOr(raw.y, this.maze.pacStart.y),
+          timer,
+          duration,
+          targets: [],
+        });
+      }
+      if (this.fakeShadows.length > 0) {
+        const maxId = Math.max(...this.fakeShadows.map((s) => s.id));
+        if (this.nextShadowId <= maxId) this.nextShadowId = maxId + 1;
+      }
+      this.tokensAtWaveStart = Math.max(0, Math.floor(numOr(snapshot.tokensAtWaveStart, this.tokens)));
+      this.shopSpentThisWave = Math.max(0, Math.floor(numOr(snapshot.shopSpentThisWave, 0)));
+      this.spiritLoanDebt = Math.max(0, Math.floor(numOr(snapshot.spiritLoanDebt, 0)));
+      this.spiritLoanUsed = !!snapshot.spiritLoanUsed;
+      this.lastBiteTimer = Math.max(0, Math.min(3, numOr(snapshot.lastBiteTimer, 0)));
+      this.lastBiteTriggered = !!snapshot.lastBiteTriggered;
+      this.vendingContractUsed = !!snapshot.vendingContractUsed;
+      this.vendingWorsePactPending = !!snapshot.vendingWorsePactPending;
+      this.dashUsedThisWave = !!snapshot.dashUsedThisWave;
+      this.waveScore = Math.max(0, Math.floor(numOr(snapshot.waveScore, 0)));
 
-      this.maze = createMazeForLevel(mode === 'classic' ? 1 : level);
+      this.maze = createMazeForLevel(
+        mode === 'classic' ? 1 : level,
+        mode === 'roguelite' || mode === 'daily' ? seed : null,
+      );
       const eatenSet = new Set(
         Array.isArray(snapshot.eatenPellets)
           ? snapshot.eatenPellets.filter((key) => typeof key === 'string')
@@ -20650,6 +22118,21 @@ class Game {
       this.ghosts = rawGhosts.map((g, i) => sanitizeGhost(g, i)).filter(Boolean);
       const rawPending = Array.isArray(snapshot.pendingGhosts) ? snapshot.pendingGhosts : [];
       this.pendingGhosts = rawPending.map((g, i) => sanitizeGhost(g, i)).filter(Boolean);
+      const shadowIds = new Set(this.fakeShadows.map((s) => s.id));
+      for (const ghost of [...this.ghosts, ...this.pendingGhosts]) {
+        if (!shadowIds.has(ghost.shadowTarget)) ghost.shadowTarget = null;
+      }
+      for (const shadow of this.fakeShadows) {
+        shadow.targets = this.ghosts
+          .filter((ghost) => ghost.shadowTarget === shadow.id)
+          .map((ghost) => ghost.index)
+          .slice(0, 2);
+        for (const ghost of this.ghosts) {
+          if (ghost.shadowTarget === shadow.id && !shadow.targets.includes(ghost.index)) {
+            ghost.shadowTarget = null;
+          }
+        }
+      }
 
       this.modeSchedule = buildModeSchedule(level);
       this.ghostModeIndex = Math.max(
@@ -20694,6 +22177,9 @@ class Game {
   }
 
   getMaxFrenzyMeter() {
+    // Bank Pulsu converts every point above 100 into shields, so the meter
+    // itself never stores a second charge while the augment is active.
+    if (this.stats && this.stats.bankPulse) return 100;
     return 100 * Math.max(1, Math.floor(this.stats.frenzyCharges || 1));
   }
 
@@ -20737,6 +22223,7 @@ class Game {
     if (this.feverTimer > 0) mult *= 1.5 + this.stats.crystalFeverBonus;
     if (this.stats.clutch && this.lives === 1) mult *= this.stats.clutchMult;
     mult *= this.stats.riskScoreMult;
+    if (this.stats.mirrorReward && this.mutator && this.mutator.id === 'mirror') mult *= 1.25;
     return mult;
   }
 
@@ -20870,9 +22357,17 @@ class Game {
       this.dashTimer = Math.max(this.dashTimer, vals.duration);
       this.dashSpeed = vals.speedMult;
       this.invulnTimer = Math.max(this.invulnTimer, vals.invuln);
+      this.dashUsedThisWave = true;
       if ((this.stats.dashMagnet || 0) > 0) {
         this.magnetTimer = Math.max(this.magnetTimer, this.stats.dashMagnet);
         payload.magnet = this.stats.dashMagnet;
+      }
+      if (this.stats.fakeShadow) {
+        this.dashCounter = (this.dashCounter || 0) + 1;
+        if (this.dashCounter % 3 === 0) {
+          const shadow = this.spawnFakeShadow();
+          payload.shadow = shadow.id;
+        }
       }
       payload.duration = vals.duration;
       payload.invuln = vals.invuln;
@@ -20888,10 +22383,13 @@ class Game {
       payload.duration = vals.duration;
       payload.slow = vals.slow;
     }
-    // Kinetic Battery: every ability use feeds the frenzy meter.
-    if ((this.stats.abilityFrenzyGain || 0) > 0) {
-      this.addFrenzy(this.stats.abilityFrenzyGain);
-      payload.frenzy = this.stats.abilityFrenzyGain;
+    // Kinetic Battery: every ability use feeds the frenzy meter. Prism Dash
+    // adds an extra feed on Dash uses only.
+    const abilityFrenzyGain =
+      (this.stats.abilityFrenzyGain || 0) + (id === 'dash' ? this.stats.dashFrenzyGain || 0 : 0);
+    if (abilityFrenzyGain > 0) {
+      this.addFrenzy(abilityFrenzyGain);
+      payload.frenzy = abilityFrenzyGain;
     }
     // Ability Echo: recharges the other two abilities a little.
     if ((this.stats.abilityEchoCharge || 0) > 0) {
@@ -20909,6 +22407,117 @@ class Game {
     }
     this.emit('abilityUsed', payload);
     return true;
+  }
+
+  spawnFakeShadow() {
+    const x = this.pac.x;
+    const y = this.pac.y;
+    const id = this.nextShadowId || 1;
+    this.nextShadowId = id + 1;
+    const timer = 2 + Math.max(0, this.stats.shadowDurationBonus || 0);
+    const shadow = { id, x, y, timer, duration: timer, targets: [] };
+    const candidates = this.ghosts
+      .filter((g) => g && (g.state === 'normal' || g.state === 'leaving') && !g.boss)
+      .map((g) => ({ index: g.index, dist: Math.hypot(g.x - x, g.y - y) }))
+      .sort((a, b) => a.dist - b.dist || a.index - b.index)
+      .slice(0, 2);
+    shadow.targets = candidates.map((c) => c.index);
+    if (!this.fakeShadows) this.fakeShadows = [];
+    this.fakeShadows.push(shadow);
+    for (const ghost of this.ghosts) {
+      if (shadow.targets.includes(ghost.index)) ghost.shadowTarget = shadow.id;
+    }
+    this.emit('fakeShadow', { id, x, y, timer, targets: [...shadow.targets] });
+    return shadow;
+  }
+
+  getFakeShadowTarget(ghost) {
+    if (!ghost || !this.fakeShadows || this.fakeShadows.length === 0) return null;
+    for (const shadow of this.fakeShadows) {
+      if (shadow.timer > 0 && ghost.shadowTarget === shadow.id) {
+        return { x: shadow.x, y: shadow.y };
+      }
+    }
+    return null;
+  }
+
+  /** Extend an active Frenzy (and the shared Power timer) by a number of seconds. */
+  extendFrenzy(seconds) {
+    if (!(seconds > 0) || this.frenzyTimer <= 0) return 0;
+    this.frenzyTimer = Math.round((this.frenzyTimer + seconds) * 100) / 100;
+    this.powerTimer = Math.max(this.powerTimer + seconds, this.frenzyTimer);
+    return seconds;
+  }
+
+  /**
+   * Last Bite ("Ostatni Kęs"): the final pellet pays +150 Puls and 2 s of
+   * invulnerability, then the wave ends after a 3 s grace window.
+   */
+  triggerLastBite() {
+    if (!this.stats.lastBite || this.lastBiteTriggered) return false;
+    this.lastBiteTriggered = true;
+    this.lastBiteTimer = 3;
+    this.invulnTimer = Math.max(this.invulnTimer, 2);
+    const before = this.frenzyMeter;
+    this.addFrenzyMeter(150);
+    if (before < 100 && this.frenzyMeter >= 100) this.emit('frenzyReady');
+    this.emit('lastBite', {
+      x: this.pac.x,
+      y: this.pac.y,
+      timer: 3,
+      invuln: 2,
+      pulse: 150,
+    });
+    return true;
+  }
+
+  /** True once the board is empty and any Last Bite countdown has elapsed. */
+  waveReadyToComplete() {
+    if (this.pelletsRemaining > 0) return false;
+    if (this.stats.lastBite && !this.lastBiteTriggered) {
+      this.triggerLastBite();
+      return false;
+    }
+    if (this.lastBiteTimer > 0) return false;
+    return true;
+  }
+
+  /** Crystals eaten in Power ("Kaskada Kryształów"): radius-1 Puls-only sweep. */
+  applyCrystalCascade(cx, cy) {
+    const centerC = wrapCol(Math.round(cx), this.maze.cols);
+    const centerR = Math.round(cy);
+    const rows = this.maze.rowCount;
+    const eaten = [];
+    let pulse = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dc === 0 && dr === 0) continue;
+        const r = centerR + dr;
+        if (r < 0 || r >= rows) continue;
+        const c = wrapCol(centerC + dc, this.maze.cols);
+        const pellet = this.maze.pelletGrid[r]?.[c];
+        if (!pellet || pellet.eaten || pellet.type !== 'dot') continue;
+        pellet.eaten = true;
+        this.pelletsRemaining--;
+        this.dotsEatenLevel++;
+        this.dotsLife++;
+        this.runStats.dots++;
+        const charge = FRENZY_CHARGE.dot * this.stats.dotFrenzyMult;
+        this.addFrenzy(charge);
+        pulse += charge;
+        eaten.push({ c, r });
+      }
+    }
+    if (eaten.length > 0) {
+      this.emit('crystalCascade', {
+        x: centerC,
+        y: centerR,
+        count: eaten.length,
+        pulse,
+        eaten,
+      });
+    }
+    return { count: eaten.length, pulse, eaten };
   }
 
   /** Boss Feast: breaking boss armor pays out and recharges abilities. */
@@ -21203,6 +22812,7 @@ class Game {
         });
       }
       this.emit('powerEnd');
+      if ((this.stats.powerEndFrenzy || 0) > 0) this.addFrenzy(this.stats.powerEndFrenzy);
       if (this.ghostCombo > 0) {
         if (this.stats.comboKeep > 0 && this.rng() < this.stats.comboKeep) {
           this.emit('comboKept', { combo: this.ghostCombo });
@@ -21228,8 +22838,11 @@ class Game {
 
     this.movePac(dt);
     if (this.pelletsRemaining <= 0) {
-      this.completeLevel();
-      return;
+      if (this.waveReadyToComplete()) {
+        this.completeLevel();
+        return;
+      }
+      if (this.state !== 'playing') return;
     }
     if (this.state !== 'playing') return;
 
@@ -21255,7 +22868,7 @@ class Game {
       return;
     }
 
-    if (this.pelletsRemaining <= 0) this.completeLevel();
+    if (this.pelletsRemaining <= 0 && this.waveReadyToComplete()) this.completeLevel();
   }
 
   flushPendingGhosts() {
@@ -21280,6 +22893,22 @@ class Game {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
       if (this.feverTimer <= 0) this.emit('goldFeverEnd');
     }
+    if (this.fakeShadows && this.fakeShadows.length > 0) {
+      for (const shadow of this.fakeShadows) {
+        if (shadow.timer > 0) shadow.timer = Math.max(0, shadow.timer - dt);
+      }
+      const expired = this.fakeShadows.filter((shadow) => shadow.timer <= 0);
+      if (expired.length > 0) {
+        this.fakeShadows = this.fakeShadows.filter((shadow) => shadow.timer > 0);
+        for (const shadow of expired) {
+          for (const ghost of this.ghosts) {
+            if (ghost.shadowTarget === shadow.id) ghost.shadowTarget = null;
+          }
+          this.emit('fakeShadowEnd', { id: shadow.id, x: shadow.x, y: shadow.y });
+        }
+      }
+    }
+    if (this.lastBiteTimer > 0) this.lastBiteTimer = Math.max(0, this.lastBiteTimer - dt);
     if (this.dashTimer > 0) {
       this.dashTimer = Math.max(0, this.dashTimer - dt);
       if (this.dashTimer <= 0) this.emit('dashEnd');
@@ -21361,18 +22990,80 @@ class Game {
     }
   }
 
+  /** Finish a run early from a non-death screen (e.g. "Zakończ bieg" after winning). */
+  retireRun(cause = 'victory') {
+    if (!['ready', 'playing', 'levelclear', 'dying'].includes(this.state)) return false;
+    this.powerTimer = 0;
+    this.frenzyTimer = 0;
+    this.invulnTimer = 0;
+    this.dashTimer = 0;
+    this.freezeTimer = 0;
+    this.slidePending = false;
+    this.paused = false;
+    this.state = 'gameover';
+    this.emit('gameOver', {
+      score: this.score,
+      level: this.level,
+      mode: this.mode,
+      seed: this.seed,
+      ascension: this.ascension,
+      character: this.character || 'classic',
+      tokens: this.tokens,
+      time: this.runStats.time,
+      bossrushStage: this.mode === 'bossrush' ? this.bossrushStage : null,
+      stats: { ...this.runStats },
+      cause: typeof cause === 'string' ? cause : 'victory',
+      victory: cause === 'victory',
+    });
+    return true;
+  }
+
   // -------------------------------------------------------------------------
   // Scoring / charge helpers
   // -------------------------------------------------------------------------
   addFrenzyMeter(delta) {
+    if (this.stats.bankPulse) {
+      const raw = this.frenzyMeter + delta;
+      if (raw > 100) {
+        this.frenzyMeter = 100;
+        if (delta > 0) this.applyBankOverflow(raw - 100);
+      } else {
+        this.frenzyMeter = Math.max(0, raw);
+      }
+      return this.frenzyMeter;
+    }
     const max = this.getMaxFrenzyMeter();
     this.frenzyMeter = Math.max(0, Math.min(max, this.frenzyMeter + delta));
     return this.frenzyMeter;
   }
 
+  /**
+   * Bank Pulsu: excess meter above 100 becomes shields, 1 shield per 25
+   * excess points. A fractional remainder carries over between pickups.
+   */
+  applyBankOverflow(amount) {
+    if (!this.stats.bankPulse) return 0;
+    let excess = amount;
+    if (excess === undefined) {
+      excess = Math.max(0, this.frenzyMeter - 100);
+      if (excess > 0) this.frenzyMeter = 100;
+    }
+    if (!(excess > 0)) return 0;
+    this.bankPulseRemainder = (this.bankPulseRemainder || 0) + excess;
+    let gained = 0;
+    while (this.bankPulseRemainder >= 25) {
+      this.bankPulseRemainder -= 25;
+      gained += this.addShield(1, 'bankPulse');
+    }
+    if (this.bankPulseRemainder < 0) this.bankPulseRemainder = 0;
+    return gained;
+  }
+
   addScore(base, { raw = false } = {}) {
     const points = Math.round(raw ? base : base * this.getGlobalScoreMult());
+    const beforeMilestone = Math.floor(Math.max(0, this.score) / 1000);
     this.score += points;
+    if (points > 0) this.waveScore = (this.waveScore || 0) + points;
     let guard = 0;
     while (this.score >= this.nextExtraLife && guard++ < 1000) {
       const threshold = this.nextExtraLife;
@@ -21382,6 +23073,10 @@ class Game {
         this.emit('extraLife', { lives: this.lives, reason: 'score' });
       }
       this.nextExtraLife = threshold + gap;
+    }
+    if ((this.stats.scoreMilestoneFrenzy || 0) > 0 && points > 0) {
+      const crossed = Math.floor(this.score / 1000) - beforeMilestone;
+      if (crossed > 0) this.addFrenzy(this.stats.scoreMilestoneFrenzy * crossed);
     }
     return points;
   }
@@ -21397,6 +23092,7 @@ class Game {
     if (before < 100 && this.frenzyMeter >= 100) this.emit('frenzyReady');
     if (
       this.stats.autoFrenzy &&
+      !this.stats.bankPulse &&
       this.state === 'playing' &&
       !this.paused &&
       this.frenzyTimer <= 0 &&
@@ -21602,7 +23298,21 @@ class Game {
       if (magnet) charge *= this.stats.magnetFrenzyMult;
       this.addFrenzy(charge);
       if (crit && this.stats.critFrenzy > 0) this.addFrenzy(this.stats.critFrenzy);
-      if (golden) this.addFrenzy(FRENZY_CHARGE.golden);
+      if (golden) {
+        this.addFrenzy(FRENZY_CHARGE.golden + (this.stats.goldenDotFrenzy || 0));
+      }
+      if ((this.stats.powerDotFrenzy || 0) > 0 && this.isPowerActive()) {
+        this.addFrenzy(this.stats.powerDotFrenzy);
+      }
+      if (crit) {
+        if ((this.stats.critHaste || 0) > 0) this.applyHaste(this.stats.critHaste, 1.15);
+        if ((this.stats.critMagnet || 0) > 0) {
+          this.magnetTimer = Math.max(this.magnetTimer, this.stats.critMagnet);
+        }
+        if ((this.stats.critFrenzyExtend || 0) > 0 && this.frenzyTimer > 0) {
+          this.extendFrenzy(this.stats.critFrenzyExtend);
+        }
+      }
       if (crit && (this.stats.critAbilityCharge || 0) > 0 && this.mode !== 'classic') {
         this.addAbilityCharge(this.stats.critAbilityCharge, 'crit');
       }
@@ -21646,6 +23356,7 @@ class Game {
     } else {
       this.powerPelletsThisWave++;
       if (this.contract && this.contract.id === 'noPower') this.contractFail('power');
+      const wasPowered = this.isPowerActive();
       const points = this.addScore(50 * this.stats.powerPelletValueMult);
       this.addFrenzy(FRENZY_CHARGE.power * this.stats.powerFrenzyMult);
       this.emit('pellet', {
@@ -21659,14 +23370,26 @@ class Game {
         power: true,
         magnet,
       });
-      if ((this.stats.powerStackExtend || 0) > 0 && this.isPowerActive()) {
+      this.startPowerFromPellet(c, r);
+      if ((this.stats.powerStackExtend || 0) > 0 && wasPowered) {
         const ext = this.stats.powerStackExtend;
-        if (this.frenzyTimer > 0) this.frenzyTimer = Math.round((this.frenzyTimer + ext) * 100) / 100;
         this.powerTimer = Math.round((this.powerTimer + ext) * 100) / 100;
+        if (this.frenzyTimer > 0) {
+          this.frenzyTimer = Math.round((this.frenzyTimer + ext) * 100) / 100;
+          this.powerTimer = Math.max(this.powerTimer, this.frenzyTimer);
+        }
         const bonus = this.addScore(100 * ext, { raw: true });
         this.emit('powerExtend', { seconds: ext, points: bonus, source: 'augment' });
       }
-      this.startPowerFromPellet(c, r);
+      if ((this.stats.powerPelletFrenzyExtend || 0) > 0 && wasPowered) {
+        const ext = this.stats.powerPelletFrenzyExtend;
+        this.powerTimer = Math.round((this.powerTimer + ext) * 100) / 100;
+        if (this.frenzyTimer > 0) {
+          this.frenzyTimer = Math.round((this.frenzyTimer + ext) * 100) / 100;
+          this.powerTimer = Math.max(this.powerTimer, this.frenzyTimer);
+        }
+        this.emit('powerExtend', { seconds: ext, points: 0, source: 'powerFever', x: c, y: r });
+      }
     }
     return true;
   }
@@ -21767,6 +23490,7 @@ class Game {
     const tier = this.getFruitTierIndex();
     const info = FRUIT_TIERS[tier] || FRUIT_TIERS[0];
     const base = this.getFruitValue();
+    const powerActiveOnEat = this.isPowerActive();
     let points = this.addScore(base);
     if (
       (this.stats.crystalFrenzyScore || 0) > 0 &&
@@ -21775,11 +23499,29 @@ class Game {
       points += this.addScore(this.stats.crystalFrenzyScore, { raw: true });
     }
     this.addFrenzy(FRENZY_CHARGE.fruit + (this.stats.crystalFrenzyBonus || 0));
+    if ((this.stats.crystalPulseGain || 0) > 0) this.addFrenzy(this.stats.crystalPulseGain);
+    let frenzyExtend = 0;
+    if ((this.stats.crystalFrenzyExtend || 0) > 0 && this.frenzyTimer > 0) {
+      frenzyExtend = this.extendFrenzy(this.stats.crystalFrenzyExtend);
+      if (frenzyExtend > 0) {
+        this.emit('powerExtend', {
+          seconds: frenzyExtend,
+          points: 0,
+          source: 'crystalFrenzy',
+          x: fruit.x,
+          y: fruit.y,
+        });
+      }
+    }
     fruit.active = false;
     fruit.timer = 0;
     this.runStats.fruits++;
     if (this.contract && this.contract.id === 'crystal') this.contractProgress(1);
     const result = this.applyCrystalEffect(tier, { x: fruit.x, y: fruit.y });
+    let cascade = null;
+    if (this.stats.crystalCascade && powerActiveOnEat) {
+      cascade = this.applyCrystalCascade(fruit.x, fruit.y);
+    }
     this.emit('fruitCollect', {
       x: fruit.x,
       y: fruit.y,
@@ -21789,6 +23531,8 @@ class Game {
       effect: info.effect,
       effectName: info.effectName,
       doubled: result.doubled,
+      frenzyExtend,
+      cascade: cascade ? { count: cascade.count, pulse: cascade.pulse } : null,
     });
   }
 
@@ -21867,6 +23611,11 @@ class Game {
         this.feverTimer = Math.max(this.feverTimer, duration);
         this.emit('goldFever', { duration });
         gains.fever = duration;
+        if ((stats.crystalFeverFrenzy || 0) > 0) {
+          const charge = stats.crystalFeverFrenzy;
+          this.addFrenzy(charge);
+          add('charge', charge);
+        }
         break;
       }
       case 'shield': {
@@ -21922,6 +23671,11 @@ class Game {
         const fever = Math.max(1, 4 * mult + (stats.crystalDurationBonus || 0));
         this.feverTimer = Math.max(this.feverTimer, fever);
         this.emit('goldFever', { duration: fever });
+        if ((stats.crystalFeverFrenzy || 0) > 0) {
+          const feverCharge = stats.crystalFeverFrenzy;
+          this.addFrenzy(feverCharge);
+          add('charge', feverCharge);
+        }
         const shield = this.addShield(
           Math.max(1, Math.round((1 + (stats.crystalShieldBonus || 0)) * mult)),
           'crystal',
@@ -22550,6 +24304,14 @@ class Game {
       return candidates[Math.floor(this.rng() * candidates.length) % candidates.length];
     }
 
+    const shadowSpot = this.getFakeShadowTarget(ghost);
+    if (shadowSpot) {
+      return this.pickClosest(candidates, cx, cy, {
+        x: Math.round(shadowSpot.x),
+        y: Math.round(shadowSpot.y),
+      });
+    }
+
     const dashing = ghost.ai === 'dasher' && ghost.dashing > 0;
     const charging = ghost.charging > 0;
     const useScatter = this.ghostMode === 'scatter' && !ghost.boss && !dashing && !charging;
@@ -22718,6 +24480,12 @@ class Game {
       (ghost.pointsMult || 1);
     const points = this.addScore(base);
     this.ghostCombo++;
+    let chainBonus = 0;
+    if ((this.stats.ghostChainScore || 0) > 0) {
+      chainBonus = this.addScore(this.stats.ghostChainScore * Math.max(1, this.ghostCombo), {
+        raw: true,
+      });
+    }
     this.powerGhostsEaten++;
     this.runStats.ghosts++;
     this.runStats.bestCombo = Math.max(
@@ -22731,6 +24499,7 @@ class Game {
       (mut.ghostFrenzy || 0);
     this.addFrenzy(charge);
     if (this.mode !== 'classic') this.addAbilityCharge(10, 'ghost');
+    if ((this.stats.eatHaste || 0) > 0) this.applyHaste(this.stats.eatHaste, 1.25);
 
     if (this.contract) {
       if (this.contract.id === 'ghostChain') this.contractProgress(1);
@@ -22747,6 +24516,26 @@ class Game {
       } else {
         this.powerTimer += ext;
       }
+    }
+    let frenzyExtended = 0;
+    if ((this.stats.frenzyGhostExtend || 0) > 0 && this.frenzyTimer > 0) {
+      frenzyExtended = this.extendFrenzy(this.stats.frenzyGhostExtend);
+      if (frenzyExtended > 0) {
+        extended = true;
+        this.emit('powerExtend', {
+          seconds: frenzyExtended,
+          points: 0,
+          source: 'frenzyFeast',
+          x: ghost.x,
+          y: ghost.y,
+        });
+      }
+    }
+    let frozen = 0;
+    if ((this.stats.frenzyKillFreeze || 0) > 0 && this.frenzyTimer > 0) {
+      frozen = this.stats.frenzyKillFreeze;
+      this.slowTimer = Math.max(this.slowTimer, frozen);
+      this.slowFactor = Math.max(this.slowFactor || 0.45, 0.5);
     }
 
     if (
@@ -22777,9 +24566,12 @@ class Game {
       x: ghost.x,
       y: ghost.y,
       points,
+      chainBonus,
       multiplier,
       combo: this.ghostCombo,
       extended,
+      frenzyExtended,
+      frozen,
       armored: ghost.maxArmor > 0,
       boss: wasBoss,
       elite: !!ghost.elite,
@@ -22851,7 +24643,8 @@ class Game {
 
   breakShield() {
     this.shield = Math.max(0, this.shield - 1);
-    this.invulnTimer = INVULN_AFTER_SHIELD + (this.stats.invulnBonus || 0);
+    this.invulnTimer =
+      INVULN_AFTER_SHIELD + (this.stats.invulnBonus || 0) + (this.stats.shieldBreakInvuln || 0);
     this.runStats.shieldBlocks++;
     if (this.contract && this.contract.id === 'noShieldBreak') this.contractFail('shield');
     this.reverseNormalGhosts();
@@ -22905,6 +24698,8 @@ class Game {
     this.slowTimer = 0;
     this.slowFactor = 0.45;
     this.afterFrenzyTimer = 0;
+    this.fakeShadows = [];
+    for (const ghost of this.ghosts) ghost.shadowTarget = null;
     if (hadFrenzy) this.emit('frenzyEnd', { interrupted: true });
     if (hadPower) this.emit('powerEnd', { interrupted: true });
     this.state = 'dying';
@@ -22922,6 +24717,7 @@ class Game {
   // Level clear / endless loop
   // -------------------------------------------------------------------------
   completeLevel() {
+    const endedInFrenzy = this.frenzyTimer > 0;
     this.powerTimer = 0;
     this.frenzyTimer = 0;
     this.invulnTimer = 0;
@@ -22938,11 +24734,18 @@ class Game {
     this.dashTimer = 0;
     this.freezeTimer = 0;
     this.slidePending = false;
+    this.fakeShadows = [];
+    this.lastBiteTimer = 0;
+    this.lastBiteTriggered = false;
     this.runStats.levelsCleared++;
 
     const baseBonus = 500 + this.level * 150;
     const bonus = Math.round(baseBonus * (this.stats.levelBonusMult || 1));
     this.addScore(bonus, { raw: true });
+    let frenzyFinishBonus = 0;
+    if ((this.stats.fullFrenzyWaveScore || 0) > 0 && endedInFrenzy) {
+      frenzyFinishBonus = this.addScore(this.stats.fullFrenzyWaveScore, { raw: true });
+    }
 
     const cycle = this.cycle || getCycle(this.level);
     const isRogue = this.isRogueliteLike();
@@ -22955,6 +24758,40 @@ class Game {
     const contractResult = isRogue ? this.resolveContract() : null;
     let tokens = 0;
     if (isRogue && this.level % 4 === 0) tokens = this.addTokens(2, 'boss');
+
+    // v1.3 wave-end economy: token interest, mirror dash bonus and spirit debt.
+    let interestTokens = 0;
+    let mirrorTokens = 0;
+    let loanPaid = 0;
+    if (isRogue) {
+      if (this.stats.tokenInterest) {
+        if ((this.shopSpentThisWave || 0) === 0) interestTokens += this.addTokens(1, 'interest');
+        if ((this.tokensAtWaveStart || 0) >= 6) {
+          interestTokens += this.addTokens(2, 'interestStash');
+        }
+      }
+      // The next intermission shop starts a fresh "spent this wave" tally.
+      this.shopSpentThisWave = 0;
+      if (
+        this.stats.mirrorReward &&
+        this.mutator &&
+        this.mutator.id === 'mirror' &&
+        !this.dashUsedThisWave
+      ) {
+        mirrorTokens = this.addTokens(1, 'mirror');
+      }
+      if ((this.spiritLoanDebt || 0) > 0) {
+        const owed = Math.min(1, this.tokens);
+        this.tokens -= owed;
+        loanPaid = owed;
+        this.spiritLoanDebt = Math.max(0, this.spiritLoanDebt - 1);
+        this.emit('tokenDebt', {
+          amount: owed,
+          debtLeft: this.spiritLoanDebt,
+          tokens: this.tokens,
+        });
+      }
+    }
 
     if (isRogue) {
       this.state = 'levelclear';
@@ -22987,6 +24824,11 @@ class Game {
         mode: this.mode,
         tokens,
         currentTokens: this.tokens,
+        interestTokens,
+        mirrorTokens,
+        loanPaid,
+        bonusTokens: interestTokens + mirrorTokens,
+        frenzyFinishBonus,
         contract:
           contractResult && contractResult.status === 'done'
             ? { id: contractResult.id, name: contractResult.name, status: contractResult.status }
@@ -23002,6 +24844,23 @@ class Game {
       });
       if (cycleBonus > 0) {
         this.emit('cycleClear', { cycle, bonus: cycleBonus, score: this.score });
+      }
+      // Victory: clearing wave 12 (the second biome cycle / Władca Popiołu)
+      // wins the run once. The draft still opens so the player can continue
+      // endlessly, or main.js may retire the run from the victory screen.
+      if (this.isRogueliteLike() && this.level === VICTORY_LEVEL && !this.victoryShown) {
+        this.victoryShown = true;
+        this.emit('victory', {
+          level: this.level,
+          mode: this.mode,
+          ascension: this.ascension,
+          character: this.character || 'classic',
+          score: this.score,
+          tokens: this.tokens,
+          lives: this.lives,
+          time: this.runStats.time,
+          stats: { ...this.runStats },
+        });
       }
       return;
     }
@@ -24944,6 +26803,48 @@ class Renderer {
     ctx.restore();
   }
 
+  // "Fałszywy Cień": stationary decoy left by every third Dash. Ghosts that
+  // were pulled by it steer toward this spot for its short lifetime.
+  drawFakeShadows(ctx, game) {
+    const list = Array.isArray(game.fakeShadows) ? game.fakeShadows : [];
+    if (!list.length) return;
+    const k = this.scale;
+    const t = this.time;
+    for (const shadow of list) {
+      const timer = Number(shadow.timer) || 0;
+      if (timer <= 0) continue;
+      const duration = Math.max(0.1, Number(shadow.duration) || 2);
+      const ratio = clamp01(timer / duration);
+      const pos = this.w2s(shadow.x, shadow.y);
+      const x = pos.x;
+      const y = pos.y;
+      const pulse = 0.78 + 0.22 * Math.sin(t * 9 + shadow.id * 1.7);
+      const R = 10.2 * k;
+      this.drawGlow(ctx, '#9ff7ff', x, y, 34 * k, 0.38 * pulse, true);
+      ctx.save();
+      ctx.globalAlpha = (0.42 + 0.36 * ratio) * pulse;
+      ctx.fillStyle = '#bff8ff';
+      const mouth = 0.16 * Math.PI + 0.05 * Math.PI * Math.sin(t * 12 + shadow.id);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, R, mouth, TAU - mouth);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = withAlpha('#e9feff', 0.82);
+      ctx.lineWidth = Math.max(1, 1.2 * k);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = withAlpha('#9ff7ff', 0.85);
+      ctx.lineWidth = Math.max(1.2, 1.7 * k);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(x, y, R + 5.5 * k, -Math.PI / 2, -Math.PI / 2 + TAU * ratio);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   drawPac(ctx, game) {
     const pac = game.pac;
     const k = this.scale;
@@ -25151,6 +27052,18 @@ class Renderer {
         ctx.lineTo(x + Math.cos(back + off) * (rad + 7 * k), y + Math.sin(back + off) * (rad + 7 * k));
         ctx.stroke();
       }
+      ctx.restore();
+    }
+    // "Ostatni Kęs": shrinking grace window after the final pellet.
+    if ((game.lastBiteTimer || 0) > 0) {
+      const ratio = clamp01(game.lastBiteTimer / 3);
+      ctx.save();
+      ctx.strokeStyle = withAlpha('#ff7a3d', 0.85);
+      ctx.lineWidth = 2 * k;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(x, y, R + 8.5 * k, -Math.PI / 2, -Math.PI / 2 + TAU * ratio);
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -25498,6 +27411,7 @@ class Renderer {
     this.drawHazards(ctx, game);
     this.drawPellets(ctx, game, biome);
     this.drawFruit(ctx, game);
+    this.drawFakeShadows(ctx, game);
 
     for (const ghost of game.ghosts) {
       this.drawGhost(ctx, ghost, game);
@@ -28076,6 +29990,46 @@ const STRINGS = Object.freeze({
     'shop.title': 'AUTOMAT',
     'shop.tokens': 'ŻETONY',
     'shop.close': 'WRÓĆ DO DRAFTU',
+    'shop.loan': 'WEŹ KREDYT: +2 ŻETONY',
+    'shop.freeBadge': 'GRATIS',
+    'shop.freePending': 'Umowa z Automatem: następny zakup jest darmowy. Po wykorzystaniu następny pakt zaproponuje groźniejszą klątwę.',
+    'shop.freeUsed': 'Umowa z Automatem wykorzystana — następny pakt będzie groźniejszy.',
+    'shop.loanDebt': 'Dług u Ducha: pozostało {count} żetonów (Duch zabiera po 1 na koniec fali).',
+    'shop.interest': 'Odsetki: +1 żeton za falę bez zakupów w automacie i +2 żetony, gdy zaczynałeś falę z co najmniej 6 żetonami.',
+    'shop.interestSpent': 'Wydano już {spent} ż. w automacie — premia odsetek +1 za brak zakupów przepadnie.',
+    'shop.mirrorReady': 'Lustrzana Nagroda: +1 żeton, jeśli ukończysz tę falę bez użycia Dasha.',
+    'shop.mirrorSpent': 'Lustrzana Nagroda: Dash został użyty — w tej fali nie ma premii żetonowej.',
+    'shop.maxLives': 'MAKS. ŻYĆ',
+    'shop.noOffers': 'BRAK OFERT',
+    'shop.noTarget': 'BRAK CELU',
+    'announce.shopFree': 'Darmowy zakup z Umowy z Automatem. Następny pakt będzie groźniejszy.',
+    'announce.spiritLoan': 'Kredyt u Ducha: +2 żetony. Duch zabierze po 1 żetonie przez 3 kolejne fale.',
+    'announce.fakeShadow': 'Fałszywy cień przyciąga dwa najbliższe duchy.',
+    'announce.crystalCascade': 'Kaskada kryształów: {count} kropek zamieniono w Puls.',
+    'announce.lastBite': 'Ostatni Kęs: +150 Pulsu i 2 sekundy nietykalności. Fala kończy się po 3 sekundach.',
+    'fx.fakeShadow': 'FAŁSZYWY CIEŃ',
+    'fx.cascade': 'KASKADA ×{count}',
+    'fx.lastBite': 'OSTATNI KĘS +150 PULSU',
+    'fx.debt': 'DŁUG U DUCHA',
+    'fx.debtValue': '−1 ×{count}',
+    'fx.debtPaid': '−1 ŻETON (DŁUG)',
+    'fx.interest': 'ODSETKI',
+    'fx.mirror': 'LUSTRO',
+    'fx.mirrorValue': '+25% • +1 ż.',
+    'fx.mirrorNone': 'Dash użyty',
+    'fx.lastBiteChip': 'OSTATNI KĘS',
+    'fx.bank': 'BANK PULSU',
+    'fx.bankValue': '{count}/25',
+    'fx.vending': 'UMOWA',
+    'fx.vendingReady': '1 darmowy zakup',
+    'fx.vendingUsed': 'wykorzystana',
+    'fx.freeBuy': 'GRATIS!',
+    'fx.loan': 'KREDYT +2 ŻETONY',
+    'fx.tokensShort': 'ż.',
+    'draft.interest': 'odsetki +{n} ż.',
+    'draft.mirror': 'lustro +{n} ż.',
+    'draft.loanPaid': 'dług −{n} ż.',
+    'draft.frenzyFinish': 'finisz w Szałie +{n} pkt',
     'settings.title': 'USTAWIENIA',
     'settings.music': 'MUZYKA',
     'settings.sfx': 'EFEKTY DŹWIĘKOWE',
@@ -28106,6 +30060,17 @@ const STRINGS = Object.freeze({
     'replay.speed': 'PRĘDKOŚĆ',
     'cosmetics.title': 'SZATA NEONÓW',
     'cosmetics.close': 'WRÓĆ DO MENU',
+    'menu.ascLocked': 'ZABLOKOWANE',
+    'menu.ascUnlockAt': 'Ukończ falę {wave} na poziomie {level}',
+    'victory.kicker': 'FALA 12 • WŁADCA POPIOŁU POKONANY',
+    'victory.title': 'ZWYCIĘSTWO!',
+    'victory.continue': 'KONTYNUUJ BEZ KOŃCA',
+    'victory.end': 'ZAKOŃCZ BIEG',
+    'victory.badge': 'ZWYCIĘSTWO',
+    'victory.text': 'Pokonałeś Władcę Popiołu i domknąłeś drugi cykl światów. Możesz kontynuować bieg bez końca albo zakończyć go z pełną nagrodą.',
+    'victory.unlocked': 'Odblokowano Ascension {level}: {name}',
+    'victory.maxed': 'Ascension 10 odblokowane — najwyższy poziom trudności.',
+    'victory.dailyNote': 'Bieg dzienny nie zmienia odblokowania Ascension.',
   },
   en: {
     'menu.start': 'START GAME',
@@ -28153,6 +30118,46 @@ const STRINGS = Object.freeze({
     'shop.title': 'VENDING MACHINE',
     'shop.tokens': 'TOKENS',
     'shop.close': 'BACK TO DRAFT',
+    'shop.loan': 'TAKE LOAN: +2 TOKENS',
+    'shop.freeBadge': 'FREE',
+    'shop.freePending': 'Vending Contract: your next purchase is free. Once used, the next pact will offer a worse curse.',
+    'shop.freeUsed': 'Vending Contract used — the next pact will be harsher.',
+    'shop.loanDebt': 'Spirit debt: {count} tokens left (the Spirit takes 1 at the end of each wave).',
+    'shop.interest': 'Interest: +1 token for a wave with no vending purchases and +2 tokens if you started the wave with at least 6 tokens.',
+    'shop.interestSpent': 'Already spent {spent} tokens in the vending machine — the +1 no-purchase interest bonus is forfeited.',
+    'shop.mirrorReady': 'Mirror Reward: +1 token if you clear this wave without using Dash.',
+    'shop.mirrorSpent': 'Mirror Reward: Dash was used — no token bonus this wave.',
+    'shop.maxLives': 'MAX LIVES',
+    'shop.noOffers': 'NO OFFERS',
+    'shop.noTarget': 'NO TARGET',
+    'announce.shopFree': 'Free purchase from the Vending Contract. The next pact will be harsher.',
+    'announce.spiritLoan': 'Spirit loan: +2 tokens. The Spirit will take 1 token from each of the next 3 waves.',
+    'announce.fakeShadow': 'The fake shadow lures the two nearest ghosts.',
+    'announce.crystalCascade': 'Crystal cascade: {count} dots turned into Pulse.',
+    'announce.lastBite': 'Last Bite: +150 Pulse and 2 seconds of invulnerability. The wave ends after 3 seconds.',
+    'fx.fakeShadow': 'FAKE SHADOW',
+    'fx.cascade': 'CASCADE ×{count}',
+    'fx.lastBite': 'LAST BITE +150 PULSE',
+    'fx.debt': 'SPIRIT DEBT',
+    'fx.debtValue': '−1 ×{count}',
+    'fx.debtPaid': '−1 TOKEN (DEBT)',
+    'fx.interest': 'INTEREST',
+    'fx.mirror': 'MIRROR',
+    'fx.mirrorValue': '+25% • +1 tok.',
+    'fx.mirrorNone': 'Dash used',
+    'fx.lastBiteChip': 'LAST BITE',
+    'fx.bank': 'PULSE BANK',
+    'fx.bankValue': '{count}/25',
+    'fx.vending': 'CONTRACT',
+    'fx.vendingReady': '1 free purchase',
+    'fx.vendingUsed': 'used',
+    'fx.freeBuy': 'FREE!',
+    'fx.loan': 'LOAN +2 TOKENS',
+    'fx.tokensShort': 'tok.',
+    'draft.interest': 'interest +{n} tok.',
+    'draft.mirror': 'mirror +{n} tok.',
+    'draft.loanPaid': 'debt −{n} tok.',
+    'draft.frenzyFinish': 'frenzy finish +{n} pts',
     'settings.title': 'SETTINGS',
     'settings.music': 'MUSIC',
     'settings.sfx': 'SOUND EFFECTS',
@@ -28183,6 +30188,17 @@ const STRINGS = Object.freeze({
     'replay.speed': 'SPEED',
     'cosmetics.title': 'NEON WARDROBE',
     'cosmetics.close': 'BACK TO MENU',
+    'menu.ascLocked': 'LOCKED',
+    'menu.ascUnlockAt': 'Clear wave {wave} on level {level}',
+    'victory.kicker': 'WAVE 12 • ASH LORD DEFEATED',
+    'victory.title': 'VICTORY!',
+    'victory.continue': 'CONTINUE ENDLESS',
+    'victory.end': 'END RUN',
+    'victory.badge': 'VICTORY',
+    'victory.text': 'You defeated the Ash Lord and closed the second world cycle. Keep going endlessly or end the run with the full reward.',
+    'victory.unlocked': 'Ascension {level} unlocked: {name}',
+    'victory.maxed': 'Ascension 10 unlocked — the highest difficulty.',
+    'victory.dailyNote': 'Daily runs do not change Ascension unlocks.',
   },
 });
 
@@ -28775,7 +30791,7 @@ __mods["src/pwa.js"] = function (__m, __e, __require) {
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-const PWA_CACHE_NAME = 'neon-chomp-v1.2.0';
+const PWA_CACHE_NAME = 'neon-chomp-v1.3.0';
 
 const PWA_ASSETS = Object.freeze([
   './',
@@ -28801,6 +30817,7 @@ const PWA_ASSETS = Object.freeze([
   './src/augments/defense.js',
   './src/augments/utility.js',
   './src/augments/v12.js',
+  './src/augments/v13.js',
   './src/modes.js',
   './src/meta.js',
   './src/pacts.js',
@@ -28847,42 +30864,43 @@ const PWA_ASSETS = Object.freeze([
 ]);
 
 const PWA_ASSET_VERSIONS = Object.freeze({
-  './': '4fa3fb06cf',
-  './index.html': '4fa3fb06cf',
+  './': '85c7289e83',
+  './index.html': '85c7289e83',
   './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': 'e81579848b',
-  './src/styles.css': '623f9d8576',
-  './src/engine.js': 'ea116c208c',
-  './src/renderer.js': 'd6c174d5da',
+  './src/main.js': '3ad8c23be8',
+  './src/styles.css': '0aceb3c8ce',
+  './src/engine.js': '31e5141f07',
+  './src/renderer.js': '7c9581a369',
   './src/audio.js': '7f78d0afcb',
   './src/fx.js': '796cfffe2b',
-  './src/constants.js': '8de872ac91',
-  './src/maze.js': '2e864615b2',
+  './src/constants.js': '5749a2464c',
+  './src/maze.js': 'e0ef45064b',
   './src/maze-geometry.js': '1ade74366e',
   './src/biomes.js': '211339e8d3',
   './src/mutators.js': 'a42ea54e39',
-  './src/upgrades.js': '8ac80064c9',
+  './src/upgrades.js': '9ac9ea685c',
   './src/augments/legacy.js': '0b5f5f6c1c',
-  './src/augments/dots.js': 'd37faeeaae',
-  './src/augments/frenzy.js': '0a3239edda',
+  './src/augments/dots.js': '54f59a755c',
+  './src/augments/frenzy.js': 'b9eb282afd',
   './src/augments/ghosts.js': '7081ed3810',
-  './src/augments/crystals.js': 'a62d11119e',
-  './src/augments/defense.js': '8ba6a23acd',
-  './src/augments/utility.js': '4f3ad96bb6',
+  './src/augments/crystals.js': '4731704ed1',
+  './src/augments/defense.js': 'b9b9cf6fec',
+  './src/augments/utility.js': 'ce842eabd6',
   './src/augments/v12.js': '161fe96d41',
-  './src/modes.js': '98d1f489fb',
-  './src/meta.js': 'aea386bcbe',
-  './src/pacts.js': '6a3e183daf',
+  './src/augments/v13.js': 'f3188d8b0c',
+  './src/modes.js': '6bfac58cff',
+  './src/meta.js': '08a19d7808',
+  './src/pacts.js': '204351b735',
   './src/contracts.js': '770fa6b511',
   './src/events.js': 'a29c25a281',
   './src/cosmetics.js': 'fdd56aae96',
   './src/shop.js': '3e6b182b0e',
   './src/hazards.js': 'ae038501c1',
   './src/replay.js': '415c935a54',
-  './src/i18n.js': '6edfd5a4c3',
+  './src/i18n.js': '284965f113',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': 'ce4f77dcd3',
+  './src/pwa.js': 'a618ae2887',
   './src/abilities.js': 'a2d9232eab',
   './src/ui/format.js': '79b4d840c5',
   './src/ui/tutorial.js': '75632785ec',
@@ -29028,7 +31046,7 @@ __mods["src/main.js"] = function (__m, __e, __require) {
   const { FRUIT_TIERS, getBiome, getCycle } = __require("src/biomes.js");
   const { getMutator } = __require("src/mutators.js");
   const { getMazeRings } = __require("src/maze.js");
-  const { FRUIT_DURATION, isBossLevel, isMiniBossLevel, getBossInfo } = __require("src/constants.js");
+  const { FRUIT_DURATION, VICTORY_LEVEL, isBossLevel, isMiniBossLevel, getBossInfo } = __require("src/constants.js");
   const { HAZARD_TYPES } = __require("src/hazards.js");
   const { normalizeSave, defaultSave, exportSave, importSave, CHARACTERS, CHARACTER_IDS, getCharacter, refreshUnlockedCharacters, ACHIEVEMENTS, isAchievementUnlocked, achievementProgress, evaluateAchievements, addHistoryEntry, recordClassicScore, computeHistoryStats, recordRunStats, computeRunSparks, MODE_STAT_IDS, CHAR_STAT_IDS, KEY_ACTIONS, DEFAULT_KEYS } = __require("src/meta.js");
   const { COSMETICS, COSMETIC_CATEGORIES, getCosmetic, cosmeticsByCategory, ownCosmetic, buyCosmetic, equipCosmetic, normalizeCosmetics } = __require("src/cosmetics.js");
@@ -29038,7 +31056,7 @@ __mods["src/main.js"] = function (__m, __e, __require) {
   const { eventKickerText, eventChoiceViews, eventResolutionText, eventResolutionTag } = __require("src/ui/event-view.js");
   const { cosmeticCategoryLabel, cosmeticActionState, cosmeticSparksLine, cosmeticStateText } = __require("src/ui/cosmetics-view.js");
   const { usageRows, usageSummaryText } = __require("src/ui/stats-view.js");
-  const { MODE_IDS, MODE_DEFS, ASCENSION_DEFS, ASCENSION_MAX, getAscension, clampAscension, randomSeedCode, dailySeed, weeklySeed, dateKeyUTC, displaySeed, normalizeMode, normalizeSeed } = __require("src/modes.js");
+  const { MODE_IDS, MODE_DEFS, ASCENSION_DEFS, ASCENSION_MAX, getAscension, clampAscension, clampAscensionToUnlocked, highestAscensionFor, isAscensionUnlocked, nextAscensionUnlock, ascensionUnlockRequirement, randomSeedCode, dailySeed, weeklySeed, dateKeyUTC, displaySeed, normalizeMode, normalizeSeed } = __require("src/modes.js");
   const { SHOP_ITEMS, getShopItem, shopCost } = __require("src/shop.js");
   const { contractProgressLabel } = __require("src/contracts.js");
   const { ABILITY_IDS, ABILITY_DEFS, abilityDef, chargeLabel } = __require("src/abilities.js");
@@ -29098,6 +31116,7 @@ const E = {
   replayOverlay: $('replayOverlay'),
   eventOverlay: $('eventOverlay'),
   cosmeticsOverlay: $('cosmeticsOverlay'),
+  victoryOverlay: $('victoryOverlay'),
   srAnnouncer: $('srAnnouncer'),
 
   eventKicker: $('eventKicker'),
@@ -29218,7 +31237,9 @@ const E = {
 
   shopTitle: $('shopTitle'),
   shopTokens: $('shopTokens'),
+  shopNotice: $('shopNotice'),
   shopItems: $('shopItems'),
+  shopLoan: $('shopLoan'),
   shopClose: $('shopClose'),
 
   gameoverKicker: $('gameoverKicker'),
@@ -29230,6 +31251,15 @@ const E = {
   gameoverGrid: $('gameoverGrid'),
   gameoverSparks: $('gameoverSparks'),
   gameoverAugments: $('gameoverAugments'),
+
+  victoryKicker: $('victoryKicker'),
+  victoryBadge: $('victoryBadge'),
+  victoryTitle: $('victoryTitle'),
+  victoryText: $('victoryText'),
+  victoryUnlock: $('victoryUnlock'),
+  victoryGrid: $('victoryGrid'),
+  btnVictoryContinue: $('btnVictoryContinue'),
+  btnVictoryEnd: $('btnVictoryEnd'),
 
   settingsTitle: $('settingsTitle'),
   btnCloseSettings: $('btnCloseSettings'),
@@ -29401,6 +31431,8 @@ const ui = {
   mode: 'roguelite',
   character: save.character || 'classic',
   ascension: 0,
+  ascPreview: null,
+  victoryInfo: null,
   currentSetup: null,
   recording: null,
   replay: { active: false, rec: null, index: 0, speed: 1, time: 0, finished: false },
@@ -29436,6 +31468,7 @@ const OVERLAY_KEYS = [
   'pause',
   'upgrade',
   'gameover',
+  'victory',
   'shop',
   'settings',
   'achievements',
@@ -29450,6 +31483,7 @@ const overlayEls = {
   pause: E.pauseOverlay,
   upgrade: E.upgradeOverlay,
   gameover: E.gameoverOverlay,
+  victory: E.victoryOverlay,
   shop: E.shopOverlay,
   settings: E.settingsOverlay,
   achievements: E.achievementsOverlay,
@@ -29464,6 +31498,7 @@ const overlayPrimary = {
   pause: E.btnResume,
   upgrade: null,
   gameover: E.btnPlayAgain,
+  victory: E.btnVictoryContinue,
   shop: E.shopClose,
   settings: E.btnCloseSettings,
   achievements: E.btnCloseAchievements,
@@ -29834,6 +31869,75 @@ function renderCharacterDetail(id) {
     </span>`;
 }
 
+// ---------------------------------------------------------------------------
+// Ascension selector (progressive unlocking, hover/focus details)
+// ---------------------------------------------------------------------------
+function ascensionUnlockedCap() {
+  return highestAscensionFor(save.ascensionUnlocked ?? 0);
+}
+
+function ascensionRequirementText(level) {
+  const req = ascensionUnlockRequirement(level);
+  return tr('menu.ascUnlockAt', 'Ukończ falę {wave} na poziomie {level}')
+    .replace('{wave}', String(VICTORY_LEVEL))
+    .replace('{level}', String(req));
+}
+
+function renderAscensionDetail(level) {
+  if (!E.ascDesc) return;
+  const lv = clampAscension(level);
+  const asc = getAscension(lv);
+  const unlocked = isAscensionUnlocked(lv, save.ascensionUnlocked ?? 0);
+  const lockLine = unlocked
+    ? ''
+    : `<span class="asc-detail-lock"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield"></use></svg> ${escapeHtml(
+        `${tr('menu.ascLocked', 'ZABLOKOWANE')}: ${ascensionRequirementText(lv)}`,
+      )}</span>`;
+  E.ascDesc.classList.toggle('is-locked', !unlocked);
+  E.ascDesc.innerHTML = `
+    <strong class="asc-detail-title">${lv} • ${escapeHtml(asc.name)}</strong>
+    <span class="asc-detail-desc">${escapeHtml(asc.desc)}</span>
+    ${lockLine}`;
+}
+
+function updateAscensionChips() {
+  if (!E.ascSelect) return;
+  const cap = ascensionUnlockedCap();
+  if (ui.ascension > cap) ui.ascension = 0;
+  const selected = clampAscension(ui.ascension);
+  E.ascSelect.querySelectorAll('.asc-chip').forEach((chip) => {
+    const lv = clampAscension(chip.dataset.level);
+    const unlocked = lv <= cap;
+    const on = lv === selected;
+    chip.classList.toggle('is-selected', on);
+    chip.classList.toggle('is-locked', !unlocked);
+    chip.setAttribute('aria-checked', on ? 'true' : 'false');
+    chip.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+    const name = getAscension(lv).name;
+    const req = unlocked ? '' : ` • ${ascensionRequirementText(lv)}`;
+    chip.setAttribute(
+      'aria-label',
+      `${tr('menu.ascension', 'ASCENSION')} ${lv} — ${name}${unlocked ? '' : ` (${tr('menu.ascLocked', 'ZABLOKOWANE')}${req})`}`,
+    );
+    chip.title = `${lv} — ${name}${req}`;
+  });
+}
+
+function selectAscension(level) {
+  const lv = clampAscension(level);
+  const cap = ascensionUnlockedCap();
+  if (lv > cap) {
+    renderAscensionDetail(lv);
+    setMenuMessage(`${tr('menu.ascLocked', 'ZABLOKOWANE')}: ${ascensionRequirementText(lv)}`);
+    return false;
+  }
+  ui.ascension = lv;
+  setMenuMessage('');
+  updateAscensionChips();
+  renderAscensionDetail(lv);
+  return true;
+}
+
 function refreshMenu() {
   if (!E.menuModes) return;
   const mode = normalizeMode(ui.mode);
@@ -29860,12 +31964,10 @@ function refreshMenu() {
     if (mode === 'daily') E.seedInput.value = dailySeed();
   }
   if (E.ascSelect) {
-    const level = clampAscension(ui.ascension);
-    if (E.ascSelect.value !== String(level)) E.ascSelect.value = String(level);
-    if (showAsc) {
-      const asc = getAscension(level);
-      setText(E.ascDesc, `${asc.level} • ${asc.name} — ${asc.desc}`);
-    }
+    const cap = ascensionUnlockedCap();
+    if (ui.ascension > cap) ui.ascension = 0;
+    updateAscensionChips();
+    if (showAsc) renderAscensionDetail(ui.ascension);
   }
   // Starter capsules.
   if (E.characterList) {
@@ -29991,11 +32093,40 @@ function buildMenuUI() {
       synth.sfxUI();
     });
   });
-  // Ascension select.
+  // Ascension selector: custom chips with progressive unlock + hover/focus
+  // details (level 0 is always available; winning wave 12 unlocks the next).
   E.ascSelect.innerHTML = ASCENSION_DEFS.map(
-    (a) => `<option value="${a.level}">${a.level} — ${escapeHtml(a.name)}</option>`,
+    (a) => `
+      <button type="button" class="asc-chip" role="radio" aria-checked="false" data-level="${a.level}">
+        <span class="asc-chip-num">${a.level}</span>
+        <span class="asc-chip-lock" aria-hidden="true"><svg viewBox="0 0 12 14" width="10" height="12" focusable="false"><path d="M3 6V4a3 3 0 0 1 6 0v2h1v7H2V6h1Zm1.5 0h3V4a1.5 1.5 0 0 0-3 0v2Z" fill="currentColor"/></svg></span>
+      </button>`,
   ).join('');
-  E.ascSelect.value = String(clampAscension(ui.ascension));
+  E.ascSelect.querySelectorAll('.asc-chip').forEach((chip) => {
+    const lv = clampAscension(chip.dataset.level);
+    chip.addEventListener('click', () => {
+      const ok = selectAscension(lv);
+      synth.ensure();
+      if (ok) synth.sfxUI();
+    });
+    chip.addEventListener('pointerenter', (ev) => {
+      if (ev.pointerType !== 'touch') renderAscensionDetail(lv);
+    });
+    chip.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType !== 'touch') renderAscensionDetail(ui.ascension);
+    });
+    chip.addEventListener('focus', () => renderAscensionDetail(lv));
+    chip.addEventListener('blur', () => renderAscensionDetail(ui.ascension));
+    chip.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      ev.preventDefault();
+      const chips = Array.from(E.ascSelect.querySelectorAll('.asc-chip'));
+      const idx = chips.indexOf(chip);
+      const delta = ev.key === 'ArrowRight' ? 1 : -1;
+      const next = chips[(idx + delta + chips.length) % chips.length];
+      if (next) next.focus();
+    });
+  });
   // Seed input remembers roguelite text.
   E.seedInput.addEventListener('input', () => {
     const cleaned = E.seedInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
@@ -30024,7 +32155,7 @@ function setMode(mode, opts = {}) {
 // ---------------------------------------------------------------------------
 // Overlays, pause and help
 // ---------------------------------------------------------------------------
-const DIALOG_OVERLAYS = new Set(['menu', 'pause', 'upgrade', 'gameover', 'shop', 'settings', 'achievements', 'stats', 'tutorial', 'confirm', 'event', 'cosmetics']);
+const DIALOG_OVERLAYS = new Set(['menu', 'pause', 'upgrade', 'gameover', 'victory', 'shop', 'settings', 'achievements', 'stats', 'tutorial', 'confirm', 'event', 'cosmetics']);
 
 function setOverlay(name) {
   const next = name || null;
@@ -30141,7 +32272,9 @@ function closeHelp() {
 // ---------------------------------------------------------------------------
 function currentMenuSetup() {
   const mode = normalizeMode(ui.mode);
-  const ascension = mode === 'roguelite' ? clampAscension(E.ascSelect ? E.ascSelect.value : ui.ascension) : 0;
+  const ascension = mode === 'roguelite'
+    ? clampAscensionToUnlocked(ui.ascension, save.ascensionUnlocked ?? 0)
+    : 0;
   let seed = null;
   let seedRandom = false;
   if (mode === 'daily') seed = dailySeed();
@@ -30164,7 +32297,9 @@ function createGame(options = {}) {
   else if (mode === 'daily') seed = seed || dailySeed();
   else if (mode === 'bossrush') seed = seed || randomSeedCode();
   else seed = seed || randomSeedCode();
-  const ascension = mode === 'roguelite' ? clampAscension(options.ascension) : 0;
+  const ascension = mode === 'roguelite'
+    ? clampAscensionToUnlocked(options.ascension, save.ascensionUnlocked ?? 0)
+    : 0;
   let character = null;
   if (mode === 'roguelite' || mode === 'daily') {
     const unlocked = new Set(save.unlockedCharacters || ['classic']);
@@ -30576,6 +32711,14 @@ function buildUpgradeCards(info) {
   if (bossInfo) tags.push(`${bossInfo.miniboss ? 'MINI-BOSS' : 'BOSS'} ${bossInfo.name}`);
   if (active > 0) tags.push(`aktywne synergie: ${active}`);
   if (info.contract && info.contract.status === 'done') tags.push(`kontrakt wykonany: +${info.contract.rewardTokens || 2} żetony`);
+  const tokenExtras = [];
+  if (info.interestTokens > 0) tokenExtras.push(tr('draft.interest', 'odsetki +{n} ż.').replace('{n}', String(info.interestTokens)));
+  if (info.mirrorTokens > 0) tokenExtras.push(tr('draft.mirror', 'lustro +{n} ż.').replace('{n}', String(info.mirrorTokens)));
+  if (info.loanPaid > 0) tokenExtras.push(tr('draft.loanPaid', 'dług −{n} ż.').replace('{n}', String(info.loanPaid)));
+  if (info.frenzyFinishBonus > 0) {
+    tokenExtras.push(tr('draft.frenzyFinish', 'finisz w Szałie +{n} pkt').replace('{n}', formatNumber(info.frenzyFinishBonus)));
+  }
+  if (tokenExtras.length) tags.push(tokenExtras.join(' • '));
   setText(E.upgradeSub, tags.join(' • '));
   setText(
     E.upgradeBonus,
@@ -30793,8 +32936,7 @@ function draftDoublePick(useTokens) {
 function canBuyShopItem(id) {
   const item = getShopItem(id);
   if (!item || !game.canUseShop()) return false;
-  const cost = game.getShopCost(id);
-  if (game.tokens < cost) return false;
+  if (typeof game.isShopItemUsable === 'function' && !game.isShopItemUsable(id)) return false;
   if (id === 'life' && game.lives >= game.getMaxLives()) return false;
   if (id === 'discard' && game.offers.length <= 1) return false;
   if (id === 'stack') {
@@ -30804,7 +32946,44 @@ function canBuyShopItem(id) {
     });
     if (!candidates.length) return false;
   }
+  const free = typeof game.canUseVendingFree === 'function' && game.canUseVendingFree();
+  if (!free && game.tokens < game.getShopCost(id)) return false;
   return true;
+}
+
+function renderShopNotice() {
+  if (!E.shopNotice) return;
+  const lines = [];
+  const free = typeof game.canUseVendingFree === 'function' && game.canUseVendingFree();
+  if (free) {
+    lines.push(`<p class="shop-notice-line is-good">${escapeHtml(tr('shop.freePending', 'Umowa z Automatem: następny zakup jest darmowy.'))}</p>`);
+  } else if (game.stats && game.stats.vendingContract) {
+    lines.push(`<p class="shop-notice-line is-warn">${escapeHtml(tr('shop.freeUsed', 'Umowa z Automatem wykorzystana — następny pakt będzie groźniejszy.'))}</p>`);
+  }
+  const debt = game.spiritLoanDebt || 0;
+  if (debt > 0) {
+    lines.push(`<p class="shop-notice-line is-debt">${escapeHtml(tr('shop.loanDebt', 'Dług u Ducha: pozostało {count} żetonów.').replace('{count}', String(debt)))}</p>`);
+  }
+  if (game.stats && game.stats.tokenInterest) {
+    if ((game.shopSpentThisWave || 0) > 0) {
+      lines.push(`<p class="shop-notice-line is-warn">${escapeHtml(tr('shop.interestSpent', 'Wydano już {spent} ż. w automacie — premia odsetek +1 za brak zakupów przepadnie.').replace('{spent}', formatNumber(game.shopSpentThisWave)))}</p>`);
+    } else {
+      lines.push(`<p class="shop-notice-line">${escapeHtml(tr('shop.interest', 'Odsetki: +1 żeton za falę bez zakupów w automacie i +2 żetony przy starcie z co najmniej 6 żetonami.'))}</p>`);
+    }
+  }
+  if (game.stats && game.stats.mirrorReward && game.mutator && game.mutator.id === 'mirror') {
+    const spent = !!game.dashUsedThisWave;
+    lines.push(`<p class="shop-notice-line ${spent ? 'is-warn' : 'is-good'}">${escapeHtml(tr(spent ? 'shop.mirrorSpent' : 'shop.mirrorReady', 'Lustrzana Nagroda: +1 żeton za falę bez Dasha.'))}</p>`);
+  }
+  E.shopNotice.hidden = lines.length === 0;
+  E.shopNotice.innerHTML = lines.join('');
+}
+
+function renderShopLoan() {
+  if (!E.shopLoan) return;
+  const show = typeof game.canTakeSpiritLoan === 'function' && game.canTakeSpiritLoan();
+  E.shopLoan.hidden = !show;
+  E.shopLoan.disabled = !show;
 }
 
 function renderShop() {
@@ -30812,35 +32991,40 @@ function renderShop() {
   setText(E.shopTokens, formatNumber(game.tokens));
   const title = tr('shop.title', 'AUTOMAT');
   setText(E.shopTitle, title);
+  renderShopNotice();
+  renderShopLoan();
+  const free = typeof game.canUseVendingFree === 'function' && game.canUseVendingFree();
   E.shopItems.innerHTML = SHOP_ITEMS.map((item) => {
     const cost = game.getShopCost(item.id);
-    const blockedReason = item.id === 'life' && game.lives >= game.getMaxLives()
-      ? 'MAKS. ŻYĆ'
-      : item.id === 'discard' && game.offers.length <= 1
-        ? 'BRAK OFERT'
-        : item.id === 'stack' && game.tokens >= cost
-          ? ''
-          : '';
-    let unavailable = '';
-    if (item.id === 'stack' && game.tokens >= cost) {
-      const hasTarget = Object.keys(game.upgradeCounts).some((uid) => {
-        const card = UPGRADES[uid];
-        return card && !card.evolution && (game.upgradeCounts[uid] || 0) > 0 && game.upgradeCounts[uid] < card.maxStacks;
-      });
-      if (!hasTarget) unavailable = 'BRAK CELU';
+    const usable = typeof game.isShopItemUsable === 'function' ? game.isShopItemUsable(item.id) : true;
+    let reason = '';
+    if (!usable) {
+      if (item.id === 'life') reason = tr('shop.maxLives', 'MAKS. ŻYĆ');
+      else if (item.id === 'discard') reason = tr('shop.noOffers', 'BRAK OFERT');
+      else if (item.id === 'stack') reason = tr('shop.noTarget', 'BRAK CELU');
     }
+    const isFree = free && usable;
     const disabled = !canBuyShopItem(item.id);
-    const afford = game.tokens >= cost;
+    const afford = free || game.tokens >= cost;
+    const badge = isFree
+      ? `<em class="shop-free">${escapeHtml(tr('shop.freeBadge', 'GRATIS'))}</em>`
+      : reason
+        ? `<em>${escapeHtml(reason)}</em>`
+        : '';
+    const costNumber = isFree ? `<s>${cost}</s>` : `<b>${cost}</b>`;
+    const aria = isFree
+      ? `${item.name}, ${item.desc} ${tr('shop.freeBadge', 'GRATIS')}.`
+      : `${item.name}, ${item.desc} ${tr('shop.tokens', 'ŻETONY')}: ${cost}.`;
     return `
-      <button type="button" class="shop-item${disabled ? ' is-disabled' : ''}${afford ? '' : ' is-poor'}" data-shop-id="${escapeAttr(item.id)}"
+      <button type="button" class="shop-item${disabled ? ' is-disabled' : ''}${afford ? '' : ' is-poor'}${isFree ? ' is-free' : ''}" data-shop-id="${escapeAttr(item.id)}"
         style="--shop-color:${item.color};--shop-rgb:${hexToRgb(item.color)}" ${disabled ? 'disabled' : ''}
-        aria-label="${escapeAttr(`${item.name}, ${item.desc} Koszt: ${cost} żetonów.`)}">
+        aria-label="${escapeAttr(aria)}">
         <span class="shop-ico"><svg class="icon" aria-hidden="true"><use href="#${item.icon}"></use></svg></span>
         <span class="shop-body">
           <strong class="shop-name">${escapeHtml(item.name)}</strong>
           <span class="shop-desc">${escapeHtml(item.desc)}</span>
         </span>
-        <span class="shop-cost">${unavailable || blockedReason ? `<em>${escapeHtml(unavailable || blockedReason)}</em>` : ''}<b>${cost}</b> <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg></span>
+        <span class="shop-cost">${badge}${costNumber} <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg></span>
       </button>`;
   }).join('');
   E.shopItems.querySelectorAll('.shop-item').forEach((btn) => {
@@ -30899,6 +33083,26 @@ function buyShopItem(id) {
       const first = E.shopItems.querySelector('.shop-item:not(:disabled)');
       if (first) focusElement(first);
     }
+  }
+  updateHUD();
+  return result;
+}
+
+function takeShopLoan() {
+  if (!game.canUseShop()) return null;
+  synth.ensure();
+  const result = typeof game.takeSpiritLoan === 'function' ? game.takeSpiritLoan() : null;
+  if (!result) {
+    synth.sfxUI();
+    return null;
+  }
+  recordInput('shop', { item: 'loan' });
+  processEvents(game.drainEvents());
+  syncDraftFromGame();
+  if (ui.overlay === 'shop') {
+    renderShop();
+    const first = E.shopItems.querySelector('.shop-item:not(:disabled)');
+    if (first) focusElement(first);
   }
   updateHUD();
   return result;
@@ -31016,7 +33220,7 @@ function finalizeRunOnGameOver(e) {
     time: stats.time || 0,
     character: game.character || 'classic',
     ascension: game.ascension || 0,
-    cause: 'ghost',
+    cause: e.victory ? 'victory' : 'ghost',
     augments: Object.keys(game.upgradeCounts || {}).filter((id) => (game.upgradeCounts[id] || 0) > 0),
   });
   if (e.mode === 'classic') {
@@ -31057,7 +33261,8 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0) {
   if (isNewRecord) {
     E.gameoverBadge.innerHTML = `<svg class="icon icon-xs"><use href="#i-trophy"></use></svg> ${lang() === 'en' ? 'NEW RECORD' : 'NOWY REKORD'}`;
   }
-  setText(E.gameoverTitle, tr('gameover.title', 'KONIEC GRY'));
+  setText(E.gameoverTitle, e.victory ? tr('victory.title', 'ZWYCIĘSTWO!') : tr('gameover.title', 'KONIEC GRY'));
+  if (e.victory) setText(E.gameoverKicker, `${biome.name} • FALA ${e.level} • ${tr('victory.badge', 'ZWYCIĘSTWO')}`);
   setText(E.gameoverScore, formatNumber(e.score));
   setText(
     E.gameoverRecord,
@@ -31139,6 +33344,70 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0) {
   }
   if (E.btnSaveReplay) E.btnSaveReplay.disabled = !save.lastReplay;
   if (E.btnShareCard) E.btnShareCard.disabled = false;
+}
+
+function fillVictory(e, unlock = {}) {
+  const stats = e.stats || {};
+  if (E.victoryKicker) {
+    setText(
+      E.victoryKicker,
+      `${game.getBiome().name.toUpperCase()} • ${tr('victory.kicker', 'FALA 12 • WŁADCA POPIOŁU POKONANY')}`,
+    );
+  }
+  if (E.victoryTitle) setText(E.victoryTitle, tr('victory.title', 'ZWYCIĘSTWO!'));
+  if (E.victoryText) setText(E.victoryText, tr('victory.text', 'Pokonałeś Władcę Popiołu i domknąłeś drugi cykl światów.'));
+  if (E.victoryUnlock) {
+    let msg = '';
+    if (unlock.newLevel !== null && unlock.newLevel !== undefined) {
+      msg = tr('victory.unlocked', 'Odblokowano Ascension {level}: {name}')
+        .replace('{level}', String(unlock.newLevel))
+        .replace('{name}', getAscension(unlock.newLevel).name);
+    } else if (unlock.maxed) {
+      msg = tr('victory.maxed', 'Ascension 10 odblokowane — najwyższy poziom trudności.');
+    } else if (unlock.dailyBlocked) {
+      msg = tr('victory.dailyNote', 'Bieg dzienny nie zmienia odblokowania Ascension.');
+    }
+    E.victoryUnlock.hidden = !msg;
+    E.victoryUnlock.textContent = msg;
+    E.victoryUnlock.classList.toggle('is-new', !!(unlock.newLevel !== null && unlock.newLevel !== undefined));
+  }
+  const cells = [
+    ['FALA', String(e.level), 'is-cyan'],
+    ['WYNIK', formatNumber(e.score || 0), 'is-gold'],
+    ['CZAS', formatTime(stats.time), ''],
+    ['ŻYCIA', formatNumber(e.lives || 0), ''],
+    ['DUCHY', formatNumber(stats.ghosts || 0), ''],
+    ['BOSSY', formatNumber(stats.bossKills || 0), ''],
+    ['KOMBO', `×${formatMult(stats.bestCombo || 1)}`, 'is-gold'],
+    ['SZAŁY', formatNumber(stats.frenzies || 0), ''],
+    ['ŻETONY', formatNumber(e.tokens || 0), ''],
+    ['ASCENSION', String(e.ascension || 0), 'is-cyan'],
+  ];
+  if (E.victoryGrid) {
+    E.victoryGrid.innerHTML = cells
+      .map(([label, value, cls]) => `<div class="result-cell ${cls}"><span>${label}</span><strong>${value}</strong></div>`)
+      .join('');
+  }
+}
+
+function continueAfterVictory() {
+  if (ui.overlay !== 'victory') return false;
+  ui.victoryInfo = null;
+  setOverlay(null);
+  ui.pendingUpgradeAt = performance.now() + 140;
+  synth.ensure();
+  synth.sfxUI();
+  announce(lang() === 'en' ? 'Endless mode continues. Choose an augment.' : 'Kontynuujesz bez końca. Wybierz augment.');
+  return true;
+}
+
+function finishRunFromVictory() {
+  if (ui.overlay !== 'victory') return false;
+  ui.victoryInfo = null;
+  setOverlay(null);
+  if (!game.retireRun('victory')) return false;
+  processEvents(game.drainEvents());
+  return true;
 }
 
 function downloadShareCard() {
@@ -32006,6 +34275,43 @@ function updateHUD(force = false) {
   if (game.hasteTimer > 0) effects.push({ label: 'PRZYSPIESZENIE', value: `${game.hasteTimer.toFixed(1)} s`, color: '#7dfcff' });
   if (game.magnetTimer > 0) effects.push({ label: 'MAGNES', value: `${game.magnetTimer.toFixed(1)} s`, color: '#b69bff' });
   if (game.slowTimer > 0) effects.push({ label: 'BAŃKA CZASU', value: `${game.slowTimer.toFixed(1)} s`, color: '#9fefff' });
+  if ((game.lastBiteTimer || 0) > 0) effects.push({ label: tr('fx.lastBiteChip', 'OSTATNI KĘS'), value: `${game.lastBiteTimer.toFixed(1)} s`, color: '#ff7a3d' });
+  if ((game.spiritLoanDebt || 0) > 0) {
+    effects.push({
+      label: tr('fx.debt', 'DŁUG U DUCHA'),
+      value: tr('fx.debtValue', '−1 ×{count}').replace('{count}', String(game.spiritLoanDebt)),
+      color: '#c79bff',
+    });
+  }
+  if (game.stats.bankPulse) {
+    effects.push({
+      label: tr('fx.bank', 'BANK PULSU'),
+      value: tr('fx.bankValue', '{count}/25').replace('{count}', String(Math.floor(game.bankPulseRemainder || 0))),
+      color: '#ffe14a',
+    });
+  }
+  if (game.stats.vendingContract) {
+    effects.push({
+      label: tr('fx.vending', 'UMOWA'),
+      value: game.vendingContractUsed ? tr('fx.vendingUsed', 'wykorzystana') : tr('fx.vendingReady', '1 darmowy zakup'),
+      color: '#5ce1e6',
+    });
+  }
+  if (game.stats.tokenInterest && game.isRogueliteLike && game.isRogueliteLike()) {
+    const interestPreview = ((game.shopSpentThisWave || 0) === 0 ? 1 : 0) + ((game.tokensAtWaveStart || 0) >= 6 ? 2 : 0);
+    effects.push({
+      label: tr('fx.interest', 'ODSETKI'),
+      value: `${interestPreview > 0 ? '+' : ''}${interestPreview} ${tr('fx.tokensShort', 'ż.')}`,
+      color: '#ffd45c',
+    });
+  }
+  if (game.stats.mirrorReward && game.mutator && game.mutator.id === 'mirror') {
+    effects.push({
+      label: tr('fx.mirror', 'LUSTRO'),
+      value: game.dashUsedThisWave ? tr('fx.mirrorNone', 'Dash użyty') : tr('fx.mirrorValue', '+25% • +1 ż.'),
+      color: '#ff7be8',
+    });
+  }
   if ((game.pendingCombo || 0) > 0) effects.push({ label: 'COMBO W REZERWIE', value: `×${formatMult(Math.pow(game.stats.comboStep, game.pendingCombo))}`, color: '#ff8a3d' });
   if (game.stats.clutch && game.lives === 1) effects.push({ label: 'ADRENALINA', value: `×${formatMult(game.stats.clutchMult)}`, color: '#ff8a3d' });
   if (game.stats.critChance > 0) effects.push({ label: 'KRYT', value: `${Math.round(game.stats.critChance * 100)}%`, color: '#ffd45c' });
@@ -32513,7 +34819,73 @@ function processEvents(events) {
       case 'mimikHide':
       case 'dashEnd':
       case 'freezeEnd':
+      case 'fakeShadowEnd':
         break;
+
+      case 'fakeShadow': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#9ff7ff', radius: 64, life: 0.55, width: 3 });
+        fx.burst(p.x, p.y, {
+          count: reduced ? 8 : 16,
+          colors: ['#9ff7ff', '#e9feff', '#3ff2ff'],
+          speed: [30, 140],
+          size: [1.8, 4],
+          life: [0.3, 0.6],
+          drag: 2.6,
+        });
+        fx.text(p.x, p.y - 26, tr('fx.fakeShadow', 'FAŁSZYWY CIEŃ'), { color: '#9ff7ff', size: 12.5, life: 1.1, vy: -14 });
+        synth.sfxTeleport();
+        announce(tr('announce.fakeShadow', 'Fałszywy cień przyciąga dwa najbliższe duchy.'));
+        break;
+      }
+
+      case 'crystalCascade': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ff7be8', radius: 58, life: 0.45, width: 3 });
+        fx.sparkle(p.x, p.y, '#ff7be8', 10);
+        fx.text(
+          p.x,
+          p.y - 26,
+          tr('fx.cascade', 'KASKADA ×{count}').replace('{count}', String(e.count || 0)),
+          { color: '#ff7be8', size: 12.5, life: 1.1, vy: -14 },
+        );
+        synth.sfxCrit();
+        announce(tr('announce.crystalCascade', 'Kaskada kryształów: {count} kropek zamieniono w Puls.').replace('{count}', String(e.count || 0)));
+        break;
+      }
+
+      case 'lastBite': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ff7a3d', radius: 130, life: 0.6, width: 3.5 });
+        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 80, life: 0.44, width: 2.4, delay: 0.05 });
+        if (!reduced) fx.setFlash('#ff9f4a', 0.12, 3.2);
+        fx.text(p.x, Math.max(30, p.y - 34), tr('fx.lastBite', 'OSTATNI KĘS +150 PULSU'), { color: '#ff9f4a', size: 13.5, life: 1.35, vy: -16 });
+        synth.sfxCrit();
+        vibrate(20, save.settings.vibration);
+        announce(tr('announce.lastBite', 'Ostatni Kęs: +150 Pulsu i 2 sekundy nietykalności. Fala kończy się po 3 sekundach.'));
+        break;
+      }
+
+      case 'spiritLoan': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#c79bff', radius: 110, life: 0.6, width: 3 });
+        fx.text(p.x, p.y - 28, tr('fx.loan', 'KREDYT +2 ŻETONY'), { color: '#c79bff', size: 13.5, life: 1.25, vy: -16 });
+        synth.sfxToken();
+        announce(tr('announce.spiritLoan', 'Kredyt u Ducha: +2 żetony. Duch zabierze po 1 żetonie przez 3 kolejne fale.'));
+        if (!replaying && ui.overlay === 'shop') renderShop();
+        break;
+      }
+
+      case 'tokenDebt': {
+        const amount = Number(e.amount) || 0;
+        if (amount > 0) {
+          const p = toS(game.pac.x, game.pac.y);
+          fx.text(p.x, Math.max(24, p.y - 32), tr('fx.debtPaid', '−1 ŻETON (DŁUG)'), { color: '#ff8a8a', size: 12.5, life: 1.15, vy: -14 });
+          synth.sfxToken();
+        }
+        ui.tokensCache = -1;
+        break;
+      }
 
       case 'frenzyReady': {
         const p = toS(game.pac.x, game.pac.y);
@@ -32918,7 +35290,12 @@ function processEvents(events) {
           msg = `Ulepszono augment: ${card ? card.name : e.augmentId} (×${e.stacks}).`;
           fx.text(p.x, p.y - 30, `${(card ? card.name : 'AUGMENT').toUpperCase()} ×${e.stacks}`, { color: card ? card.color : '#c79bff', size: 13, life: 1.2, vy: -16 });
         } else if (e.item === 'crystal') msg = `Kryształ z automatu: ${e.effectName || e.effect}.`;
-        fx.text(p.x, p.y - 16, `−${e.cost} ŻETONÓW`, { color: '#ff8a3d', size: 12.5, life: 1.0, vy: -14 });
+        if (e.free) {
+          msg = tr('announce.shopFree', 'Darmowy zakup z Umowy z Automatem. Następny pakt będzie groźniejszy.');
+          fx.text(p.x, p.y - 16, tr('fx.freeBuy', 'GRATIS!'), { color: '#8dffdc', size: 15, life: 1.15, vy: -16 });
+        } else {
+          fx.text(p.x, p.y - 16, `−${e.cost} ŻETONÓW`, { color: '#ff8a3d', size: 12.5, life: 1.0, vy: -14 });
+        }
         announce(msg);
         syncDraftFromGame();
         if (!replaying) {
@@ -33166,6 +35543,11 @@ function processEvents(events) {
             contract: e.contract || null,
             pactOffer: game.pactOffer || null,
             event: game.eventOffer || e.event || null,
+            interestTokens: e.interestTokens || 0,
+            mirrorTokens: e.mirrorTokens || 0,
+            loanPaid: e.loanPaid || 0,
+            bonusTokens: e.bonusTokens || 0,
+            frenzyFinishBonus: e.frenzyFinishBonus || 0,
           };
           ui.pendingUpgradeAt = performance.now() + (reduced ? 320 : 850);
         } else {
@@ -33204,9 +35586,48 @@ function processEvents(events) {
           : e.mode === 'bossrush'
             ? `Etap ${e.bossrushStage} ukończony. Następny boss!`
             : 'Następna fala!';
+        const levelTokenNotes = [];
+        if (e.interestTokens > 0) levelTokenNotes.push(tr('draft.interest', 'odsetki +{n} ż.').replace('{n}', String(e.interestTokens)));
+        if (e.mirrorTokens > 0) levelTokenNotes.push(tr('draft.mirror', 'lustro +{n} ż.').replace('{n}', String(e.mirrorTokens)));
+        if (e.loanPaid > 0) levelTokenNotes.push(tr('draft.loanPaid', 'dług −{n} ż.').replace('{n}', String(e.loanPaid)));
+        const levelTokenSuffix = levelTokenNotes.length ? ` (${levelTokenNotes.join(', ')})` : '';
         announce(
-          `Fala ${e.level} ukończona. Bonus ${formatNumber(e.bonus)} punktów${e.cycleBonus > 0 ? ` i premia cyklu ${formatNumber(e.cycleBonus)}` : ''}. ${tail}`,
+          `Fala ${e.level} ukończona. Bonus ${formatNumber(e.bonus)} punktów${e.cycleBonus > 0 ? ` i premia cyklu ${formatNumber(e.cycleBonus)}` : ''}.${levelTokenSuffix} ${tail}`,
         );
+        break;
+      }
+
+      case 'victory': {
+        if (replaying) break;
+        const unlock = { newLevel: null, maxed: false, dailyBlocked: false };
+        if (game.mode === 'roguelite') {
+          const cap = ascensionUnlockedCap();
+          const target = nextAscensionUnlock(e.ascension);
+          if (target > cap) {
+            save.ascensionUnlocked = target;
+            unlock.newLevel = target;
+            ui.ascension = target;
+            persistSave();
+            refreshMenu();
+          } else if (cap >= ASCENSION_MAX) {
+            unlock.maxed = true;
+          }
+        } else if (game.mode === 'daily') {
+          unlock.dailyBlocked = true;
+        }
+        ui.victoryInfo = { ...e, unlock };
+        ui.pendingUpgradeAt = 0;
+        fillVictory(e, unlock);
+        setOverlay('victory');
+        synth.sfxAscend();
+        fx.setFlash('#ffd45c', reduced ? 0.06 : 0.18, 3.4);
+        let unlockLine = '';
+        if (unlock.newLevel !== null) {
+          unlockLine = ` ${tr('victory.unlocked', 'Odblokowano Ascension {level}: {name}')
+            .replace('{level}', String(unlock.newLevel))
+            .replace('{name}', getAscension(unlock.newLevel).name)}`;
+        }
+        announce(`${tr('victory.title', 'ZWYCIĘSTWO!')}!${unlockLine}`);
         break;
       }
 
@@ -33224,13 +35645,18 @@ function processEvents(events) {
         ui.picking = false;
         ui.pendingUpgradeAt = 0;
         ui.draftInfo = null;
+        ui.victoryInfo = null;
         ui.recycleMode = false;
         setOverlay(null);
         const isNewRecord = e.score > ui.recordAtRunStart && e.score > 0;
         const result = finalizeRunOnGameOver(e) || { fresh: [], sparksEarned: 0 };
         fillGameover(e, isNewRecord, result.fresh, result.sparksEarned || 0);
         setOverlay('gameover');
-        announce(`Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`);
+        announce(
+          e.victory
+            ? `Zwycięstwo! Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`
+            : `Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`,
+        );
         if (result.fresh && result.fresh.length) announceAchievements(result.fresh);
         break;
       }
@@ -33279,7 +35705,8 @@ function applyReplayInput(inp) {
       case 'shop':
         if (game.state === 'levelclear') {
           const item = inp.item || (SHOP_ITEMS[inp.index || 0] && SHOP_ITEMS[inp.index || 0].id);
-          if (item) game.buyShopItem(item);
+          if (item === 'loan') game.takeSpiritLoan();
+          else if (item) game.buyShopItem(item);
         }
         break;
       case 'draftMod':
@@ -33577,6 +36004,13 @@ function handleKeydown(e) {
     return;
   }
   if (ov === 'gameover') return;
+  if (ov === 'victory') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) continueAfterVictory();
+    }
+    return;
+  }
 
   // Upgrade draft: 1..9 picks a card. Focused card also responds to Enter.
   if (game.state === 'levelclear') {
@@ -33694,6 +36128,7 @@ function pollGamepad(now) {
     } else if (action.type === 'pause') {
       if (!ui.overlay && !ui.helpOpen) togglePause();
       else if (ui.overlay === 'pause') resumeGame();
+      else if (ui.overlay === 'victory') continueAfterVictory();
       else if (ui.overlay === 'shop') closeShop();
       else if (ui.overlay === 'cosmetics') closeCosmetics();
       else if (ui.overlay === 'event' && game.eventOffer && Array.isArray(game.eventOffer.choices) && game.eventOffer.choices.some((c) => c.id === 'leave')) {
@@ -33781,12 +36216,7 @@ function bindEvents() {
       startRun({ fromMenu: true });
     }
   });
-  E.ascSelect.addEventListener('change', () => {
-    ui.ascension = clampAscension(E.ascSelect.value);
-    refreshMenu();
-    synth.ensure();
-    synth.sfxUI();
-  });
+  // Ascension chips handle their own clicks/hover/focus in buildMenuUI.
 
   // --- Pause ---------------------------------------------------------------
   E.btnResume.addEventListener('click', () => resumeGame());
@@ -33804,6 +36234,7 @@ function bindEvents() {
   E.btnDoublePickLife.addEventListener('click', () => draftDoublePick(false));
   E.btnDoublePickTokens.addEventListener('click', () => draftDoublePick(true));
   E.shopClose.addEventListener('click', () => closeShop());
+  E.shopLoan.addEventListener('click', () => takeShopLoan());
   E.shopItems.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const items = Array.from(E.shopItems.querySelectorAll('.shop-item:not(:disabled)'));
@@ -33814,7 +36245,9 @@ function bindEvents() {
     focusElement(items[next]);
   });
 
-  // --- Game over -----------------------------------------------------------
+  // --- Game over / victory -------------------------------------------------
+  E.btnVictoryContinue.addEventListener('click', () => continueAfterVictory());
+  E.btnVictoryEnd.addEventListener('click', () => finishRunFromVictory());
   E.btnPlayAgain.addEventListener('click', () => startRun());
   E.btnShareCard.addEventListener('click', () => downloadShareCard());
   E.btnSaveReplay.addEventListener('click', () => downloadReplayFile());
@@ -34103,7 +36536,7 @@ function frame(now) {
     if (events.length) processEvents(events);
 
     // Present the inter-wave event first, then the augment draft a beat after the fanfare.
-    if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && ui.overlay !== 'shop' && ui.overlay !== 'event' && !ui.helpOpen) {
+    if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && ui.overlay !== 'victory' && ui.overlay !== 'shop' && ui.overlay !== 'event' && !ui.helpOpen) {
       if (!ui.pendingUpgradeAt || now >= ui.pendingUpgradeAt) {
         ui.pendingUpgradeAt = 0;
         if (ui.draftInfo.event && game.eventOffer) showEventOverlay();
@@ -34168,6 +36601,7 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     openShop,
     closeShop,
     buyShopItem,
+    takeShopLoan,
     acceptPact,
     declinePact,
     draftFreeReroll,
@@ -34208,6 +36642,10 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     equipCosmeticFromUI,
     applyCosmetics,
     computeRunSparks,
+    continueAfterVictory,
+    finishRunFromVictory,
+    fillVictory,
+    selectAscension,
   };
 }
 };

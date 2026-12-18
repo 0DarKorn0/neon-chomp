@@ -10,6 +10,7 @@ import {
   MAX_MAZE_RINGS,
   RING_TILES,
 } from './constants.js';
+import { mulberry32, hashString } from './modes.js';
 
 export const MAZE = Object.freeze([
   '############################',
@@ -239,8 +240,270 @@ export function createMaze(rows = MAZE) {
   };
 }
 
-/** Maze for a specific wave (grows with getMazeRings). */
-export function createMazeForLevel(level) {
+/**
+ * Procedural, mirror-symmetric board for a given ring count and seed. A
+ * seeded randomized spanning tree on a lattice of walkable nodes is braided
+ * with extra loops and 1–2 open "plazas" (2×2 node squares); the ghost house
+ * block (with its gate, frame and tunnel row) is stamped in the middle so the
+ * metadata contract of `inferMazeMeta` always holds. Deterministic for a
+ * given (rings, seedInt); every result passes `validateMaze`.
+ */
+export function buildProceduralRows(rings, seedInt) {
+  const dims = getMazeDimensions(rings);
+  const { cols, rowCount, pad } = dims;
+  const dx = pad;
+  const dy = pad;
+  const rng = mulberry32(seedInt >>> 0);
+  const half = cols / 2;
+  const colPos = [];
+  for (let c = 1; c < half; c += 4) colPos.push(c);
+  if (colPos[colPos.length - 1] !== half - 1) colPos.push(half - 1);
+  const rowPos = [];
+  for (let r = 1; r <= rowCount - 3; r += 4) rowPos.push(r);
+  const W = colPos.length;
+  const H = rowPos.length;
+  const exC0 = 9 + dx;
+  const exC1 = 18 + dx;
+  const exR0 = 11 + dy;
+  const exR1 = 17 + dy;
+  const inZone = (c, r) => c >= exC0 && c <= exC1 && r >= exR0 && r <= exR1;
+  const mirrorC = (c) => cols - 1 - c;
+  const g = Array.from({ length: rowCount }, () => Array(cols).fill('#'));
+
+  const nodeOpen = Array.from({ length: H }, () => Array(W).fill(false));
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      if (!inZone(colPos[i], rowPos[j])) nodeOpen[j][i] = true;
+    }
+  }
+  const openCell = (c, r, ch = '.') => {
+    if (r <= 0 || r >= rowCount - 1) return;
+    if (c <= 0 || c >= cols - 1) return;
+    g[r][c] = ch;
+  };
+  const carveEdge = (i, j, ni, nj, ch = '.') => {
+    const c1 = colPos[i];
+    const r1 = rowPos[j];
+    const c2 = colPos[ni];
+    const r2 = rowPos[nj];
+    if (c1 === c2) {
+      for (let r = r1 + 1; r < r2; r++) {
+        openCell(c1, r, ch);
+        openCell(mirrorC(c1), r, ch);
+      }
+    } else {
+      for (let c = c1 + 1; c < c2; c++) {
+        openCell(c, r1, ch);
+        openCell(mirrorC(c), r1, ch);
+      }
+    }
+  };
+
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      if (!nodeOpen[j][i]) continue;
+      openCell(colPos[i], rowPos[j], '.');
+      openCell(mirrorC(colPos[i]), rowPos[j], '.');
+    }
+  }
+
+  const edges = [];
+  const idx = (i, j) => j * W + i;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      if (!nodeOpen[j][i]) continue;
+      if (i + 1 < W && nodeOpen[j][i + 1]) edges.push({ i, j, ni: i + 1, nj: j });
+      if (j + 1 < H && nodeOpen[j + 1][i]) edges.push({ i, j, ni: i, nj: j + 1 });
+    }
+  }
+  const order = edges.map((e, k) => k);
+  for (let k = order.length - 1; k > 0; k--) {
+    const r = Math.floor(rng() * (k + 1));
+    [order[k], order[r]] = [order[r], order[k]];
+  }
+  const par = Array.from({ length: W * H }, (_, k) => k);
+  const find = (x) => {
+    while (par[x] !== x) {
+      par[x] = par[par[x]];
+      x = par[x];
+    }
+    return x;
+  };
+  const union = (a, b) => {
+    a = find(a);
+    b = find(b);
+    if (a === b) return false;
+    par[a] = b;
+    return true;
+  };
+  const carved = new Set();
+  for (const k of order) {
+    const e = edges[k];
+    if (union(idx(e.i, e.j), idx(e.ni, e.nj))) {
+      carved.add(k);
+      carveEdge(e.i, e.j, e.ni, e.nj, '.');
+    }
+  }
+  // Braid: open a few extra non-tree edges so the board has loops, not just
+  // dead ends (about 7–22% of the remaining lattice edges).
+  const openProb = 0.07 + rng() * 0.15;
+  for (let k = 0; k < edges.length; k++) {
+    if (carved.has(k)) continue;
+    if (rng() < openProb) {
+      const e = edges[k];
+      carveEdge(e.i, e.j, e.ni, e.nj, '.');
+    }
+  }
+  // Plazas: open 2×2 node squares (with the pillar between them removed).
+  const plazaCandidates = [];
+  for (let j = 0; j < H - 1; j++) {
+    for (let i = 0; i < W - 2; i++) {
+      if (!nodeOpen[j][i] || !nodeOpen[j][i + 1] || !nodeOpen[j + 1][i] || !nodeOpen[j + 1][i + 1]) continue;
+      if (colPos[i + 1] - colPos[i] === 1) continue;
+      const bc0 = colPos[i] - 1;
+      const bc1 = colPos[i + 1] + 1;
+      const br0 = rowPos[j] - 1;
+      const br1 = rowPos[j + 1] + 1;
+      if (bc0 <= exC1 + 1 && bc1 >= exC0 - 1 && br0 <= exR1 + 1 && br1 >= exR0 - 1) continue;
+      plazaCandidates.push({ i, j });
+    }
+  }
+  for (let k = plazaCandidates.length - 1; k > 0; k--) {
+    const r = Math.floor(rng() * (k + 1));
+    [plazaCandidates[k], plazaCandidates[r]] = [plazaCandidates[r], plazaCandidates[k]];
+  }
+  const plazas = Math.min(plazaCandidates.length, 1 + Math.floor(rng() * 2.3));
+  for (let p = 0; p < plazas; p++) {
+    const { i, j } = plazaCandidates[p];
+    carveEdge(i, j, i + 1, j);
+    carveEdge(i, j + 1, i + 1, j + 1);
+    carveEdge(i, j, i, j + 1);
+    carveEdge(i + 1, j, i + 1, j + 1);
+    for (let c = colPos[i] + 1; c < colPos[i + 1]; c++) {
+      for (let r = rowPos[j] + 1; r < rowPos[j + 1]; r++) {
+        openCell(c, r, '.');
+        openCell(mirrorC(c), r, '.');
+      }
+    }
+  }
+
+  // Stamp the ghost-house anchor zone (frame lanes + house + gate).
+  const set = (c, r, ch) => {
+    if (r >= 0 && r < rowCount && c >= 0 && c < cols) g[r][c] = ch;
+  };
+  for (let r = exR0; r <= exR1; r++) {
+    set(exC0, r, ' ');
+    set(exC1, r, ' ');
+  }
+  for (let c = exC0; c <= exC1; c++) {
+    set(c, exR0, ' ');
+    set(c, exR1, ' ');
+  }
+  for (let c = exC0 + 1; c <= exC1 - 1; c++) {
+    set(c, exR0 + 1, '#');
+    set(c, exR1 - 1, '#');
+  }
+  set(13 + dx, exR0 + 1, '-');
+  set(14 + dx, exR0 + 1, '-');
+  for (let r = exR0 + 2; r <= exR1 - 2; r++) {
+    set(exC0 + 1, r, '#');
+    set(exC1 - 1, r, '#');
+    for (let c = exC0 + 2; c <= exC1 - 2; c++) set(c, r, ' ');
+  }
+  // Tunnel row.
+  const tunnelRow = 14 + dy;
+  set(0, tunnelRow, ' ');
+  set(cols - 1, tunnelRow, ' ');
+  for (let c = 1; c <= exC0 - 1; c++) set(c, tunnelRow, '.');
+  for (let c = exC1 + 1; c <= cols - 2; c++) set(c, tunnelRow, '.');
+
+  // Carve connectors from the house frame out to the outer lattice.
+  const carve = (c, r, ch = '.') => {
+    if (r <= 0 || r >= rowCount - 1 || c <= 0 || c >= cols - 1) return;
+    if (g[r][c] === '#') g[r][c] = ch;
+  };
+  const isOpen = (c, r) => r > 0 && r < rowCount - 1 && c >= 0 && c < cols && g[r][c] !== '#';
+  for (const rEdge of [exR0, exR1]) {
+    const dir = rEdge === exR0 ? -1 : 1;
+    for (let c = exC0; c <= exC1; c++) {
+      for (let step = 1; step <= 4; step++) {
+        const r = rEdge + dir * step;
+        if (r <= 0 || r >= rowCount - 1) break;
+        if (g[r][c] !== '#') {
+          for (let k = 1; k < step; k++) carve(c, rEdge + dir * k, '.');
+          break;
+        }
+      }
+    }
+  }
+  for (const cEdge of [exC0, exC1]) {
+    const dir = cEdge === exC0 ? -1 : 1;
+    for (let r = exR0; r <= exR1; r++) {
+      for (let step = 1; step <= 4; step++) {
+        const c = cEdge + dir * step;
+        if (c <= 0 || c >= cols - 1) break;
+        if (g[r][c] !== '#') {
+          for (let k = 1; k < step; k++) carve(cEdge + dir * k, r, '.');
+          break;
+        }
+      }
+    }
+  }
+
+  // Pac-Man start pair (13/14 + dx, 23 + dy) — always open and connected.
+  const py = 23 + dy;
+  const cc0 = 13 + dx;
+  const cc1 = 14 + dx;
+  carve(cc0, py, '.');
+  carve(cc1, py, '.');
+  for (const cc of [cc0, cc1]) {
+    if (!isOpen(cc, py - 1)) {
+      for (let step = 2; step <= 5; step++) {
+        if (g[py - step] && isOpen(cc, py - step)) {
+          for (let k = 1; k < step; k++) carve(cc, py - k, '.');
+          break;
+        }
+      }
+    } else if (!isOpen(cc, py + 1)) {
+      for (let step = 2; step <= 5; step++) {
+        if (g[py + step] && isOpen(cc, py + step)) {
+          for (let k = 1; k < step; k++) carve(cc, py + k, '.');
+          break;
+        }
+      }
+    }
+  }
+
+  // Symmetric power pellets in the outer lanes (always on open '.' cells).
+  const topChoices = [rowPos[1] || rowPos[0], rowPos[0], rowPos[2] || rowPos[0]];
+  const bottomChoices = [rowPos[H - 2], rowPos[H - 1], rowPos[H - 3]];
+  const topRow = topChoices[Math.floor(rng() * topChoices.length)];
+  const botRow = bottomChoices[Math.floor(rng() * bottomChoices.length)];
+  const setPower = (c, r) => {
+    if (g[r] && g[r][c] === '.') g[r][c] = 'o';
+  };
+  setPower(1, topRow);
+  setPower(cols - 2, topRow);
+  setPower(1, botRow);
+  setPower(cols - 2, botRow);
+
+  return g.map((row) => row.join(''));
+}
+
+/** Procedural maze for a wave, deterministic from (seed, level). */
+export function createProceduralMaze(level, seed) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  const rings = getMazeRings(lv);
+  const seedInt = hashString(`${seed === null || seed === undefined ? 'NEON' : seed}|${lv}`);
+  return createMaze(buildProceduralRows(rings, seedInt));
+}
+
+/** Maze for a specific wave: legacy static layout without a seed, procedural
+ *  seeded layout when a run seed is given (classic mode always stays static). */
+export function createMazeForLevel(level, seed = null) {
+  if (seed !== null && seed !== undefined && seed !== '') {
+    return createProceduralMaze(level, seed);
+  }
   return createMaze(getMazeRows(getMazeRings(level)));
 }
 

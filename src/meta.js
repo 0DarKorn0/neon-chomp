@@ -1,6 +1,6 @@
 // Persistent meta-progression: save shape + validation, starter characters,
 // achievements and run history helpers. Pure module (no DOM, no timers).
-import { MODE_IDS } from './modes.js';
+import { MODE_IDS, ASCENSION_MAX } from './modes.js';
 import { normalizeCosmetics, cosmeticSparksForRun } from './cosmetics.js';
 
 export const SAVE_VERSION = 2;
@@ -51,6 +51,7 @@ export function defaultSave() {
     unlockedCharacters: ['classic'],
     character: 'classic',
     bestAscension: 0,
+    ascensionUnlocked: 0,
     daily: {},
     history: [],
     classicTop: [],
@@ -249,7 +250,15 @@ export function normalizeSave(raw) {
   }
   base.unlockedCharacters = [...unlocked];
   base.character = typeof raw.character === 'string' && unlocked.has(raw.character) ? raw.character : 'classic';
-  base.bestAscension = toInt(raw.bestAscension, 0, 0, 10);
+  base.bestAscension = toInt(raw.bestAscension, 0, 0, ASCENSION_MAX);
+  // v1.3: Ascension levels unlock one by one after winning wave 12. Old saves
+  // (without the field) migrate to their best cleared ascension.
+  base.ascensionUnlocked = toInt(
+    raw.ascensionUnlocked,
+    Math.max(base.bestAscension, 0),
+    0,
+    ASCENSION_MAX,
+  );
   base.daily = sanitizeDaily(raw.daily);
   base.history = sanitizeHistory(raw.history);
   base.classicTop = sanitizeClassicTop(raw.classicTop);
@@ -276,6 +285,7 @@ const KNOWN_SAVE_KEYS = [
   'unlockedCharacters',
   'character',
   'bestAscension',
+  'ascensionUnlocked',
   'daily',
   'history',
   'classicTop',

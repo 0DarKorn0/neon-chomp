@@ -11,7 +11,8 @@ Najpierw przeczytaj `AGENTS.md`, potem `ROADMAP.md` (aktualny plan i status), a 
 - Wersja `1.0.0` jest zamrożona tagiem `v1.0.0` i wydaniem GitHub Releases. **Nie przepisujemy historii v1.0.0.**
 - Wersja `1.1.0` (wszystkie 29 funkcji + wymagania dodatkowe) jest na `main`, tag `v1.1.0` i release GitHub.
 - Wersja `1.1.1` (8 poprawek UI/UX z feedbacku, zamiana stron sterowania dotykowego, skalowanie UI na dużych monitorach) jest na `main`, tag `v1.1.1` i release GitHub.
-- Wersja `1.2.0` („Neonowe kombinacje”: zapis/wznowienie biegu, 24 augmenty, 4 ewolucje, 6. świat Reaktor z laserami, wydarzenia między falami, 3 nowe klątwy, Iskry + Szata Neonów, statystyki per tryb/kapsuła, moduły `src/ui/*.js`, testy wizualne CDP, per-plikowy cache SW, offline 38 modułów) jest na `main`, tag `v1.2.0` i release GitHub. Kolejne zmiany planuj jako `1.3.0` (najpierw zaktualizuj `ROADMAP.md`).
+- Wersja `1.2.0` („Neonowe kombinacje”: zapis/wznowienie biegu, 24 augmenty, 4 ewolucje, 6. świat Reaktor z laserami, wydarzenia między falami, 3 nowe klątwy, Iskry + Szata Neonów, statystyki per tryb/kapsuła, moduły `src/ui/*.js`, testy wizualne CDP, per-plikowy cache SW, offline 38 modułów) jest na `main`, tag `v1.2.0` i release GitHub.
+- Wersja `1.3.0` („Fala Rozwoju”: progresywny Ascension 0–10 + ekran zwycięstwa i kontynuacja bez końca, proceduralne labirynty z seeda, remont 34 płaskich augmentów, 8 nowych augmentów z `src/augments/v13.js`, 12 nowych par i 6 nowych triów synergii, 12 nowych ewolucji, 3 elitarne klątwy, offline 39 modułów) jest na `main`, tag `v1.3.0` i release GitHub. Kolejne zmiany planuj jako `1.4.0` (najpierw zaktualizuj `ROADMAP.md`).
 
 ## 2. Komendy
 
@@ -27,7 +28,7 @@ npm run e2e            # 15 kroków e2e w Chromium (tools/e2e.mjs, zero zależno
 npm run visual         # testy wizualne CDP na 6 viewportach 1024–2560 (tools/visual.mjs)
 ```
 
-- Stan v1.2.0: **198 testów** w 12 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
+- Stan v1.3.0: **226 testów** w 13 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
 - Po zmianie plików w `src/`, `index.html` lub `assets/` odpal `npm run pwa-versions` (aktualizuje `PWA_ASSET_VERSIONS` w `src/pwa.js`), potem `npm run offline` i testy. `npm test` pilnuje spójności wersji z treścią plików.
 - Node 18+ (w praktyce testowane na Node 24), PowerShell na Windows.
 - **Po każdej zmianie w `src/`, `index.html`, `assets/` lub `index.html`-zależnych plikach: `npm run offline`**, inaczej test `offline.test.mjs` słusznie padnie.
@@ -50,13 +51,13 @@ npm run visual         # testy wizualne CDP na 6 viewportach 1024–2560 (tools/
 12. **Nie usuwaj cudzej pracy.** Nie ma `git reset --hard` na commity spoza swojej sesji; przed edycją przeczytaj aktualny stan pliku. Nie commituj `node_modules`, logów, zrzutów ekranu (`e2e-shots/` jest gitignored).
 13. **Nowe moduły i ikony:** każdy nowy moduł JS musi być zgodny z ograniczeniami `build-offline.mjs` (punkt 4) i dopisany do `PWA_ASSETS` w `src/pwa.js` oraz do listy modułów/`offline.test.mjs`. W `UPGRADE_LIST` i statycznym HTML wolno używać tylko ikon z listy `i-sound i-mute i-help i-pause i-play i-fullscreen i-close i-restart i-home i-speed i-clock i-magnet i-frenzy i-overclock i-chain i-gem i-double i-crit i-shield i-heart i-ghost i-battery i-clutch i-up i-down i-left i-right i-trophy i-spark i-bolt i-burst i-crown i-diamond i-dice i-eye i-flame i-loop i-orbit i-rocket i-snow i-star i-sword i-wave`.
 14. **Fonty:** tylko Bungee, Saira Condensed i Space Mono (pliki OFL w `assets/fonts/`); w repo zostają też historyczne Orbitron i Rajdhani z licencjami — nie dodawaj nowych rodzin bez pliku OFL.
-15. **PWA:** `manifest.webmanifest` i `PWA_ASSETS` (66 pozycji) są generowane z `src/pwa.js` (test `pwa.test.mjs` pilnuje zgodności); nie dodawaj statycznych linków manifestu / apple-touch-icon w `index.html` — wstrzykuje je `installPwaHead` wyłącznie na `http:`/`https:`. Service worker to module worker (`type: 'module'`). Cache jest wersjonowany **per plik**: `PWA_ASSET_VERSIONS` w `src/pwa.js` (66 kluczy, 10-znakowe hashe treści) aktualizuje `npm run pwa-versions`; `sw.js` trzyma wersjonowane URL-e (`path?v=<hash>`) w osobnym cache `${PWA_CACHE_NAME}-files` i sprząta stare. Nie edytuj `PWA_ASSET_VERSIONS` ręcznie — odpal narzędzie.
+15. **PWA:** `manifest.webmanifest` i `PWA_ASSETS` (67 pozycji) są generowane z `src/pwa.js` (test `pwa.test.mjs` pilnuje zgodności); nie dodawaj statycznych linków manifestu / apple-touch-icon w `index.html` — wstrzykuje je `installPwaHead` wyłącznie na `http:`/`https:`. Service worker to module worker (`type: 'module'`). Cache jest wersjonowany **per plik**: `PWA_ASSET_VERSIONS` w `src/pwa.js` (67 kluczy, 10-znakowe hashe treści) aktualizuje `npm run pwa-versions`; `sw.js` trzyma wersjonowane URL-e (`path?v=<hash>`) w osobnym cache `${PWA_CACHE_NAME}-files` (66 pozycji) i sprząta stare. Nie edytuj `PWA_ASSET_VERSIONS` ręcznie — odpal narzędzie.
 
 ## 4. Mapa architektury
 
 ```
 index.html              szkielet UI, wszystkie overlaye, sprite SVG (ikony), skrypty
-neon-chomp-offline.html GENEROWANY: cała gra w jednym pliku (npm run offline, 38 modułów, w tym 5 src/ui/*.js)
+neon-chomp-offline.html GENEROWANY: cała gra w jednym pliku (npm run offline, 39 modułów, w tym 5 src/ui/*.js)
 manifest.webmanifest    GENEROWANY z MANIFEST w src/pwa.js (ikony 192/512, standalone)
 sw.js                   service worker (module worker; importuje PWA_CACHE_NAME, PWA_ASSETS i PWA_ASSET_VERSIONS z ./src/pwa.js)
 server.mjs              serwer statyczny (--lan, --port, --host); eksportuje createStaticServer, lanUrls, parseCliArgs
@@ -67,34 +68,34 @@ tools/visual.mjs        testy wizualne CDP: 6 viewportów 1024×768–2560×1440
 .github/workflows/ci.yml CI: Node 20/22, npm test, offline diff, npm run e2e, npm run visual, artefakty
 assets/                 favicon.svg, icon-192.png, icon-512.png, fonts/ (Bungee, Saira Condensed, Space Mono + OFL)
 src/constants.js        stałe, tuning, 18 duchów (GHOST_ROSTER), bossy co 4. fala (getBossVariant rotuje co falę bossową), mini-bossy, harmonogram
-src/maze.js             plansze 28×31 / 34×37 / 40×43, pellet grid, walidacja, getMazeRings, rysowanie siatki
+src/maze.js             plansze 28×31 / 34×37 / 40×43, proceduralny generator z seeda (createProceduralMaze), pellet grid, walidacja, getMazeRings, rysowanie siatki
 src/maze-geometry.js    pętle ścian dla renderera
 src/biomes.js           6 światów (harbor, sunset, toxic, void, cathedral, reactor) + 8 tierów kryształów
 src/mutators.js         16 Zakłóceń (getMutator, MUTATORS); bez inwersji sterowania (mirror = tylko lustro planszy)
-src/upgrades.js         katalog: 132 augmenty + 10 ewolucji + 8 Przeciążenia (UPGRADES 150), 38 synergii, computeStats, draft
-src/augments/*.js       karty pogrupowane tematycznie (8 plików, w tym v12.js; importowane tylko przez upgrades.js)
+src/upgrades.js         katalog: 140 augmentów + 22 ewolucje + 8 Przeciążeń (UPGRADES 170), 56 synergii (44 pary + 12 trio), computeStats, draft
+src/augments/*.js       karty pogrupowane tematycznie (9 plików, w tym v12.js i v13.js; importowane tylko przez upgrades.js)
 src/abilities.js        definicje zdolności Dash / Bomba / Zamrożenie (ABILITY_IDS, ABILITY_DEFS)
 src/shop.js             automat między falami: SHOP_ITEMS (5 pozycji), ceny
 src/contracts.js        7 kontraktów fal (CONTRACTS, losowanie i postęp)
-src/pacts.js            9 klątw i logika paktu (CURSES)
+src/pacts.js            9 klątw bazowych + 3 elitarne (CURSES, ELITE_CURSES, CURSE_BY_ID = 12), logika paktu (pickWorseCurse)
 src/hazards.js          hazardy planszy: taśmy, lodowisko, portale, drzwi + bramy laserowe (laser od 9. fali)
 src/events.js           wydarzenia między falami (EVENT_INTERVAL=3, EVENTS, rollEventOffer, buildEventOffer, choiceAvailability) — czyste
 src/cosmetics.js        Iskry (cosmeticSparksForRun), COSMETICS (14), buyCosmetic, equipCosmetic, normalizeCosmetics — czyste
-src/modes.js            tryby (roguelite/classic/daily/bossrush), dailySeed/weeklySeed, ascension 0–10 (getAscensionMods), RNG z seeda
-src/meta.js             save v2 (normalizeSave, sanitizeActiveRun, exportSave, importSave), ustawienia, 20 osiągnięć, 4 kapsuły, statystyki (modeStats/charStats)
+src/modes.js            tryby (roguelite/classic/daily/bossrush), dailySeed/weeklySeed, ascension 0–10 (getAscensionMods, progresywne odblokowywanie: ascensionUnlocked), RNG z seeda
+src/meta.js             save v2 (normalizeSave, sanitizeActiveRun, exportSave, importSave), ustawienia, 20 osiągnięć, 4 kapsuły, statystyki (modeStats/charStats), ascensionUnlocked
 src/replay.js           format i sanityzacja powtórek, podsumowanie
 src/gamepad.js          Gamepad API + wibracje (czyste funkcje: snapshotPad, readPadActions, edgePadActions)
 src/sharecard.js        dane i rysowanie karty wyniku PNG 1200×1600 (buildShareCardData, drawShareCard)
 src/i18n.js             słowniki PL/EN (STRINGS), selektory tłumaczeń UI_TEXT_SELECTORS
-src/pwa.js              MANIFEST, PWA_ASSETS (66), PWA_ASSET_VERSIONS (66), canUsePwa, installPwaHead, rejestracja SW tylko http(s)
+src/pwa.js              MANIFEST, PWA_ASSETS (67), PWA_ASSET_VERSIONS (67), canUsePwa, installPwaHead, rejestracja SW tylko http(s)
 src/engine.js           deterministyczny silnik Game (tryby, fale, pakt, sklep, kontrakty, hazardy, zdolności, eventy, serialize/loadSnapshot)
-src/renderer.js         Renderer (cache warstw, świat/duchy/Pac-Man/hazardy/lasery/mgła, w2s, toS)
+src/renderer.js         Renderer (cache warstw, świat/duchy/Pac-Man/hazardy/lasery/mgła/fałszywe cienie, w2s, toS)
 src/fx.js               cząstki, pierścienie, teksty, wstrząsy
 src/audio.js            Synth — 8 utworów (harbor/sunset/toxic/void/cathedral/reactor/boss/menu) + 41 SFX (Web Audio)
 src/ui/*.js             czyste moduły bez DOM: format.js, tutorial.js, event-view.js, cosmetics-view.js, stats-view.js
 src/main.js             HUD, overlaye (draft/sklep/pakt/wydarzenie/kosmetyki/ustawienia/osiągnięcia/statystyki/samouczek/pomoc/replay), input, zapis/wznowienie, PWA, pętla, debug window.__NEON_CHOMP__
 src/styles.css          cały styl (riso-arcade poster, responsive, a11y)
-tests/*.test.mjs        testy node:test: 198 testów w 12 plikach (silnik, v11, v12, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
+tests/*.test.mjs        testy node:test: 226 testów w 13 plikach (silnik, v11, v12, v13, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
 AGENTS.md               ten plik
 ROADMAP.md              plan, checklista v1.2 i decyzje techniczne
 ```
@@ -137,7 +138,7 @@ ROADMAP.md              plan, checklista v1.2 i decyzje techniczne
 
 W `%TEMP%\opencode\neon-cdp\` jest pomocnik `cdp.mjs` (launchBrowser, setViewport, clickSelector, pressKey, evaluate, screenshot, getProblems). Serwer testowy zwykle działa na `http://localhost:4173` (jeśli nie — `npm start` w tle). Przed oddaniem większej zmiany:
 
-1. `npm test` — wszystko zielone (198/198).
+1. `npm test` — wszystko zielone (226/226).
 2. `npm run offline` — aktualny plik offline; `git diff --exit-code -- neon-chomp-offline.html` musi być czysty.
 3. `npm run e2e` — 15/15 kroków w Chromium (PWA z cache per plik, zapis/wznowienie po reloadzie, wydarzenie + draft, Szata Neonów, offline `file://` bez requestów, mobile 390×844, zrzuty w `e2e-shots/`).
 4. `npm run visual` — 6/6 viewportów (1024×768–2560×1440, zero overflow i błędów konsoli) + ręczny test nowych funkcji na Desktopie (1440×900, 1920×1080, 2560×1440) i mobile (390×844, 844×390) ze zrzutem; sprawdź `browser.getProblems()`.

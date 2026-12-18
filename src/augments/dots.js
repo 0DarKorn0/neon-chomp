@@ -22,11 +22,12 @@ export const DOT_AUGMENTS = [
     color: '#ffbf3d',
     maxStacks: 3,
     tags: ['dot', 'gold'],
-    desc: '+4% szans na Złotą Kropkę i +3 do mnożnika Złotych Kropek.',
+    desc: '+4% szans na Złotą Kropkę, +3 do jej mnożnika i +1,5 Pulsu za każdą Złotą Kropkę.',
     flavor: 'Wszystko, czego dotknie, zamienia się w combo.',
     apply(stats) {
       stats.goldenDotChance = Math.min(0.7, stats.goldenDotChance + 0.04);
       stats.goldenDotValue += 3;
+      stats.goldenDotFrenzy += 1.5;
     },
   },
   {
@@ -37,10 +38,11 @@ export const DOT_AUGMENTS = [
     color: '#ffcf5c',
     maxStacks: 4,
     tags: ['crit', 'dot'],
-    desc: 'Krytyczne kropki dają +60 punktów bazowych.',
+    desc: 'Krytyczne kropki dają +60 punktów bazowych, a każdy kryt daje +15% prędkości na 0,8 s.',
     flavor: 'Zęby jak brzytwa, apetyt jak rekin.',
     apply(stats) {
       stats.critValueBonus += 60;
+      stats.critHaste += 0.8;
     },
   },
   {
@@ -66,10 +68,11 @@ export const DOT_AUGMENTS = [
     color: '#ff9b4a',
     maxStacks: 4,
     tags: ['dot', 'frenzy'],
-    desc: 'Kropki ładują Puls Szału o 30% mocniej.',
+    desc: 'Kropki ładują Puls Szału o 30% mocniej, a w trakcie Mocy każda kropka daje dodatkowe +0,8 Pulsu.',
     flavor: 'Każda kropka to mały łyk energii.',
     apply(stats) {
       stats.dotFrenzyMult += 0.3;
+      stats.powerDotFrenzy += 0.8;
     },
   },
   {
@@ -80,10 +83,11 @@ export const DOT_AUGMENTS = [
     color: '#7fffe1',
     maxStacks: 3,
     tags: ['power', 'frenzy'],
-    desc: 'Kulki energii ładują Puls Szału o 50% mocniej.',
+    desc: 'Kulki energii ładują Puls Szału o 50% mocniej, a zjedzone w trakcie Mocy wydłużają ją o +0,5 s.',
     flavor: 'Podwójne spożycie, podwójny ładunek.',
     apply(stats) {
       stats.powerFrenzyMult += 0.5;
+      stats.powerPelletFrenzyExtend += 0.5;
     },
   },
   {
@@ -114,10 +118,11 @@ export const DOT_AUGMENTS = [
     color: '#9ff4ff',
     maxStacks: 5,
     tags: ['dot', 'score'],
-    desc: 'Zwykłe kropki dają +15% punktów.',
+    desc: 'Zwykłe kropki dają +15% punktów, a kropki zjedzone w trakcie Mocy ładują +0,6 Pulsu.',
     flavor: 'Więcej mięsa w każdym kęsie.',
     apply(stats) {
       stats.dotValueMult += 0.15;
+      stats.powerDotFrenzy += 0.6;
     },
   },
   {
@@ -128,10 +133,11 @@ export const DOT_AUGMENTS = [
     color: '#ff7be8',
     maxStacks: 4,
     tags: ['power', 'score'],
-    desc: 'Kulki energii dają +50% punktów.',
+    desc: 'Kulki energii dają +50% punktów, a zjedzone w trakcie Mocy wydłużają ją o +0,4 s.',
     flavor: 'Trzy gwiazdki Michelin w kategorii radioaktywności.',
     apply(stats) {
       stats.powerPelletValueMult += 0.5;
+      stats.powerPelletFrenzyExtend += 0.4;
     },
   },
   {
@@ -142,10 +148,11 @@ export const DOT_AUGMENTS = [
     color: '#c7a6ff',
     maxStacks: 5,
     tags: ['score'],
-    desc: 'Wszystkie zdobywane punkty +6%.',
+    desc: 'Wszystkie zdobywane punkty +6%, a każde przekroczone 1000 pkt ładuje +4 Pulsu Szału.',
     flavor: 'Matematyka jest po Twojej stronie.',
     apply(stats) {
       stats.scoreMult += 0.06;
+      stats.scoreMilestoneFrenzy += 4;
     },
   },
   {
@@ -184,10 +191,11 @@ export const DOT_AUGMENTS = [
     color: '#ffd45c',
     maxStacks: 3,
     tags: ['score', 'utility'],
-    desc: 'Bonus za ukończenie fali +20%.',
+    desc: 'Bonus za ukończenie fali +20%, a koniec Mocy ładuje +10 Pulsu Szału.',
     flavor: 'Każdy sektor ma swoją cenę. Znasz ją na pamięć.',
     apply(stats) {
       stats.levelBonusMult += 0.2;
+      stats.powerEndFrenzy += 10;
     },
   },
   {
@@ -198,11 +206,12 @@ export const DOT_AUGMENTS = [
     color: '#a8ff4f',
     maxStacks: 3,
     tags: ['dot', 'crit', 'gold'],
-    desc: '+3% szans na Złotą Kropkę oraz +3% szans na kryt.',
+    desc: '+3% szans na Złotą Kropkę, +3% szans na kryt i +1,5 Pulsu za każdą Złotą Kropkę.',
     flavor: 'Los sprzyja głodnym.',
     apply(stats) {
       stats.goldenDotChance = Math.min(0.7, stats.goldenDotChance + 0.03);
       stats.critChance = Math.min(0.6, stats.critChance + 0.03);
+      stats.goldenDotFrenzy += 1.5;
     },
   },
 ];

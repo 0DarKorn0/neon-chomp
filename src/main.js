@@ -15,7 +15,7 @@ import {
 import { FRUIT_TIERS, getBiome, getCycle } from './biomes.js';
 import { getMutator } from './mutators.js';
 import { getMazeRings } from './maze.js';
-import { FRUIT_DURATION, isBossLevel, isMiniBossLevel, getBossInfo } from './constants.js';
+import { FRUIT_DURATION, VICTORY_LEVEL, isBossLevel, isMiniBossLevel, getBossInfo } from './constants.js';
 import { HAZARD_TYPES } from './hazards.js';
 import {
   normalizeSave,
@@ -81,6 +81,11 @@ import {
   ASCENSION_MAX,
   getAscension,
   clampAscension,
+  clampAscensionToUnlocked,
+  highestAscensionFor,
+  isAscensionUnlocked,
+  nextAscensionUnlock,
+  ascensionUnlockRequirement,
   randomSeedCode,
   dailySeed,
   weeklySeed,
@@ -126,6 +131,7 @@ const E = {
   replayOverlay: $('replayOverlay'),
   eventOverlay: $('eventOverlay'),
   cosmeticsOverlay: $('cosmeticsOverlay'),
+  victoryOverlay: $('victoryOverlay'),
   srAnnouncer: $('srAnnouncer'),
 
   eventKicker: $('eventKicker'),
@@ -246,7 +252,9 @@ const E = {
 
   shopTitle: $('shopTitle'),
   shopTokens: $('shopTokens'),
+  shopNotice: $('shopNotice'),
   shopItems: $('shopItems'),
+  shopLoan: $('shopLoan'),
   shopClose: $('shopClose'),
 
   gameoverKicker: $('gameoverKicker'),
@@ -258,6 +266,15 @@ const E = {
   gameoverGrid: $('gameoverGrid'),
   gameoverSparks: $('gameoverSparks'),
   gameoverAugments: $('gameoverAugments'),
+
+  victoryKicker: $('victoryKicker'),
+  victoryBadge: $('victoryBadge'),
+  victoryTitle: $('victoryTitle'),
+  victoryText: $('victoryText'),
+  victoryUnlock: $('victoryUnlock'),
+  victoryGrid: $('victoryGrid'),
+  btnVictoryContinue: $('btnVictoryContinue'),
+  btnVictoryEnd: $('btnVictoryEnd'),
 
   settingsTitle: $('settingsTitle'),
   btnCloseSettings: $('btnCloseSettings'),
@@ -429,6 +446,8 @@ const ui = {
   mode: 'roguelite',
   character: save.character || 'classic',
   ascension: 0,
+  ascPreview: null,
+  victoryInfo: null,
   currentSetup: null,
   recording: null,
   replay: { active: false, rec: null, index: 0, speed: 1, time: 0, finished: false },
@@ -464,6 +483,7 @@ const OVERLAY_KEYS = [
   'pause',
   'upgrade',
   'gameover',
+  'victory',
   'shop',
   'settings',
   'achievements',
@@ -478,6 +498,7 @@ const overlayEls = {
   pause: E.pauseOverlay,
   upgrade: E.upgradeOverlay,
   gameover: E.gameoverOverlay,
+  victory: E.victoryOverlay,
   shop: E.shopOverlay,
   settings: E.settingsOverlay,
   achievements: E.achievementsOverlay,
@@ -492,6 +513,7 @@ const overlayPrimary = {
   pause: E.btnResume,
   upgrade: null,
   gameover: E.btnPlayAgain,
+  victory: E.btnVictoryContinue,
   shop: E.shopClose,
   settings: E.btnCloseSettings,
   achievements: E.btnCloseAchievements,
@@ -862,6 +884,75 @@ function renderCharacterDetail(id) {
     </span>`;
 }
 
+// ---------------------------------------------------------------------------
+// Ascension selector (progressive unlocking, hover/focus details)
+// ---------------------------------------------------------------------------
+function ascensionUnlockedCap() {
+  return highestAscensionFor(save.ascensionUnlocked ?? 0);
+}
+
+function ascensionRequirementText(level) {
+  const req = ascensionUnlockRequirement(level);
+  return tr('menu.ascUnlockAt', 'Ukończ falę {wave} na poziomie {level}')
+    .replace('{wave}', String(VICTORY_LEVEL))
+    .replace('{level}', String(req));
+}
+
+function renderAscensionDetail(level) {
+  if (!E.ascDesc) return;
+  const lv = clampAscension(level);
+  const asc = getAscension(lv);
+  const unlocked = isAscensionUnlocked(lv, save.ascensionUnlocked ?? 0);
+  const lockLine = unlocked
+    ? ''
+    : `<span class="asc-detail-lock"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield"></use></svg> ${escapeHtml(
+        `${tr('menu.ascLocked', 'ZABLOKOWANE')}: ${ascensionRequirementText(lv)}`,
+      )}</span>`;
+  E.ascDesc.classList.toggle('is-locked', !unlocked);
+  E.ascDesc.innerHTML = `
+    <strong class="asc-detail-title">${lv} • ${escapeHtml(asc.name)}</strong>
+    <span class="asc-detail-desc">${escapeHtml(asc.desc)}</span>
+    ${lockLine}`;
+}
+
+function updateAscensionChips() {
+  if (!E.ascSelect) return;
+  const cap = ascensionUnlockedCap();
+  if (ui.ascension > cap) ui.ascension = 0;
+  const selected = clampAscension(ui.ascension);
+  E.ascSelect.querySelectorAll('.asc-chip').forEach((chip) => {
+    const lv = clampAscension(chip.dataset.level);
+    const unlocked = lv <= cap;
+    const on = lv === selected;
+    chip.classList.toggle('is-selected', on);
+    chip.classList.toggle('is-locked', !unlocked);
+    chip.setAttribute('aria-checked', on ? 'true' : 'false');
+    chip.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+    const name = getAscension(lv).name;
+    const req = unlocked ? '' : ` • ${ascensionRequirementText(lv)}`;
+    chip.setAttribute(
+      'aria-label',
+      `${tr('menu.ascension', 'ASCENSION')} ${lv} — ${name}${unlocked ? '' : ` (${tr('menu.ascLocked', 'ZABLOKOWANE')}${req})`}`,
+    );
+    chip.title = `${lv} — ${name}${req}`;
+  });
+}
+
+function selectAscension(level) {
+  const lv = clampAscension(level);
+  const cap = ascensionUnlockedCap();
+  if (lv > cap) {
+    renderAscensionDetail(lv);
+    setMenuMessage(`${tr('menu.ascLocked', 'ZABLOKOWANE')}: ${ascensionRequirementText(lv)}`);
+    return false;
+  }
+  ui.ascension = lv;
+  setMenuMessage('');
+  updateAscensionChips();
+  renderAscensionDetail(lv);
+  return true;
+}
+
 function refreshMenu() {
   if (!E.menuModes) return;
   const mode = normalizeMode(ui.mode);
@@ -888,12 +979,10 @@ function refreshMenu() {
     if (mode === 'daily') E.seedInput.value = dailySeed();
   }
   if (E.ascSelect) {
-    const level = clampAscension(ui.ascension);
-    if (E.ascSelect.value !== String(level)) E.ascSelect.value = String(level);
-    if (showAsc) {
-      const asc = getAscension(level);
-      setText(E.ascDesc, `${asc.level} • ${asc.name} — ${asc.desc}`);
-    }
+    const cap = ascensionUnlockedCap();
+    if (ui.ascension > cap) ui.ascension = 0;
+    updateAscensionChips();
+    if (showAsc) renderAscensionDetail(ui.ascension);
   }
   // Starter capsules.
   if (E.characterList) {
@@ -1019,11 +1108,40 @@ function buildMenuUI() {
       synth.sfxUI();
     });
   });
-  // Ascension select.
+  // Ascension selector: custom chips with progressive unlock + hover/focus
+  // details (level 0 is always available; winning wave 12 unlocks the next).
   E.ascSelect.innerHTML = ASCENSION_DEFS.map(
-    (a) => `<option value="${a.level}">${a.level} — ${escapeHtml(a.name)}</option>`,
+    (a) => `
+      <button type="button" class="asc-chip" role="radio" aria-checked="false" data-level="${a.level}">
+        <span class="asc-chip-num">${a.level}</span>
+        <span class="asc-chip-lock" aria-hidden="true"><svg viewBox="0 0 12 14" width="10" height="12" focusable="false"><path d="M3 6V4a3 3 0 0 1 6 0v2h1v7H2V6h1Zm1.5 0h3V4a1.5 1.5 0 0 0-3 0v2Z" fill="currentColor"/></svg></span>
+      </button>`,
   ).join('');
-  E.ascSelect.value = String(clampAscension(ui.ascension));
+  E.ascSelect.querySelectorAll('.asc-chip').forEach((chip) => {
+    const lv = clampAscension(chip.dataset.level);
+    chip.addEventListener('click', () => {
+      const ok = selectAscension(lv);
+      synth.ensure();
+      if (ok) synth.sfxUI();
+    });
+    chip.addEventListener('pointerenter', (ev) => {
+      if (ev.pointerType !== 'touch') renderAscensionDetail(lv);
+    });
+    chip.addEventListener('pointerleave', (ev) => {
+      if (ev.pointerType !== 'touch') renderAscensionDetail(ui.ascension);
+    });
+    chip.addEventListener('focus', () => renderAscensionDetail(lv));
+    chip.addEventListener('blur', () => renderAscensionDetail(ui.ascension));
+    chip.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      ev.preventDefault();
+      const chips = Array.from(E.ascSelect.querySelectorAll('.asc-chip'));
+      const idx = chips.indexOf(chip);
+      const delta = ev.key === 'ArrowRight' ? 1 : -1;
+      const next = chips[(idx + delta + chips.length) % chips.length];
+      if (next) next.focus();
+    });
+  });
   // Seed input remembers roguelite text.
   E.seedInput.addEventListener('input', () => {
     const cleaned = E.seedInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
@@ -1052,7 +1170,7 @@ function setMode(mode, opts = {}) {
 // ---------------------------------------------------------------------------
 // Overlays, pause and help
 // ---------------------------------------------------------------------------
-const DIALOG_OVERLAYS = new Set(['menu', 'pause', 'upgrade', 'gameover', 'shop', 'settings', 'achievements', 'stats', 'tutorial', 'confirm', 'event', 'cosmetics']);
+const DIALOG_OVERLAYS = new Set(['menu', 'pause', 'upgrade', 'gameover', 'victory', 'shop', 'settings', 'achievements', 'stats', 'tutorial', 'confirm', 'event', 'cosmetics']);
 
 function setOverlay(name) {
   const next = name || null;
@@ -1169,7 +1287,9 @@ function closeHelp() {
 // ---------------------------------------------------------------------------
 function currentMenuSetup() {
   const mode = normalizeMode(ui.mode);
-  const ascension = mode === 'roguelite' ? clampAscension(E.ascSelect ? E.ascSelect.value : ui.ascension) : 0;
+  const ascension = mode === 'roguelite'
+    ? clampAscensionToUnlocked(ui.ascension, save.ascensionUnlocked ?? 0)
+    : 0;
   let seed = null;
   let seedRandom = false;
   if (mode === 'daily') seed = dailySeed();
@@ -1192,7 +1312,9 @@ function createGame(options = {}) {
   else if (mode === 'daily') seed = seed || dailySeed();
   else if (mode === 'bossrush') seed = seed || randomSeedCode();
   else seed = seed || randomSeedCode();
-  const ascension = mode === 'roguelite' ? clampAscension(options.ascension) : 0;
+  const ascension = mode === 'roguelite'
+    ? clampAscensionToUnlocked(options.ascension, save.ascensionUnlocked ?? 0)
+    : 0;
   let character = null;
   if (mode === 'roguelite' || mode === 'daily') {
     const unlocked = new Set(save.unlockedCharacters || ['classic']);
@@ -1604,6 +1726,14 @@ function buildUpgradeCards(info) {
   if (bossInfo) tags.push(`${bossInfo.miniboss ? 'MINI-BOSS' : 'BOSS'} ${bossInfo.name}`);
   if (active > 0) tags.push(`aktywne synergie: ${active}`);
   if (info.contract && info.contract.status === 'done') tags.push(`kontrakt wykonany: +${info.contract.rewardTokens || 2} żetony`);
+  const tokenExtras = [];
+  if (info.interestTokens > 0) tokenExtras.push(tr('draft.interest', 'odsetki +{n} ż.').replace('{n}', String(info.interestTokens)));
+  if (info.mirrorTokens > 0) tokenExtras.push(tr('draft.mirror', 'lustro +{n} ż.').replace('{n}', String(info.mirrorTokens)));
+  if (info.loanPaid > 0) tokenExtras.push(tr('draft.loanPaid', 'dług −{n} ż.').replace('{n}', String(info.loanPaid)));
+  if (info.frenzyFinishBonus > 0) {
+    tokenExtras.push(tr('draft.frenzyFinish', 'finisz w Szałie +{n} pkt').replace('{n}', formatNumber(info.frenzyFinishBonus)));
+  }
+  if (tokenExtras.length) tags.push(tokenExtras.join(' • '));
   setText(E.upgradeSub, tags.join(' • '));
   setText(
     E.upgradeBonus,
@@ -1821,8 +1951,7 @@ function draftDoublePick(useTokens) {
 function canBuyShopItem(id) {
   const item = getShopItem(id);
   if (!item || !game.canUseShop()) return false;
-  const cost = game.getShopCost(id);
-  if (game.tokens < cost) return false;
+  if (typeof game.isShopItemUsable === 'function' && !game.isShopItemUsable(id)) return false;
   if (id === 'life' && game.lives >= game.getMaxLives()) return false;
   if (id === 'discard' && game.offers.length <= 1) return false;
   if (id === 'stack') {
@@ -1832,7 +1961,44 @@ function canBuyShopItem(id) {
     });
     if (!candidates.length) return false;
   }
+  const free = typeof game.canUseVendingFree === 'function' && game.canUseVendingFree();
+  if (!free && game.tokens < game.getShopCost(id)) return false;
   return true;
+}
+
+function renderShopNotice() {
+  if (!E.shopNotice) return;
+  const lines = [];
+  const free = typeof game.canUseVendingFree === 'function' && game.canUseVendingFree();
+  if (free) {
+    lines.push(`<p class="shop-notice-line is-good">${escapeHtml(tr('shop.freePending', 'Umowa z Automatem: następny zakup jest darmowy.'))}</p>`);
+  } else if (game.stats && game.stats.vendingContract) {
+    lines.push(`<p class="shop-notice-line is-warn">${escapeHtml(tr('shop.freeUsed', 'Umowa z Automatem wykorzystana — następny pakt będzie groźniejszy.'))}</p>`);
+  }
+  const debt = game.spiritLoanDebt || 0;
+  if (debt > 0) {
+    lines.push(`<p class="shop-notice-line is-debt">${escapeHtml(tr('shop.loanDebt', 'Dług u Ducha: pozostało {count} żetonów.').replace('{count}', String(debt)))}</p>`);
+  }
+  if (game.stats && game.stats.tokenInterest) {
+    if ((game.shopSpentThisWave || 0) > 0) {
+      lines.push(`<p class="shop-notice-line is-warn">${escapeHtml(tr('shop.interestSpent', 'Wydano już {spent} ż. w automacie — premia odsetek +1 za brak zakupów przepadnie.').replace('{spent}', formatNumber(game.shopSpentThisWave)))}</p>`);
+    } else {
+      lines.push(`<p class="shop-notice-line">${escapeHtml(tr('shop.interest', 'Odsetki: +1 żeton za falę bez zakupów w automacie i +2 żetony przy starcie z co najmniej 6 żetonami.'))}</p>`);
+    }
+  }
+  if (game.stats && game.stats.mirrorReward && game.mutator && game.mutator.id === 'mirror') {
+    const spent = !!game.dashUsedThisWave;
+    lines.push(`<p class="shop-notice-line ${spent ? 'is-warn' : 'is-good'}">${escapeHtml(tr(spent ? 'shop.mirrorSpent' : 'shop.mirrorReady', 'Lustrzana Nagroda: +1 żeton za falę bez Dasha.'))}</p>`);
+  }
+  E.shopNotice.hidden = lines.length === 0;
+  E.shopNotice.innerHTML = lines.join('');
+}
+
+function renderShopLoan() {
+  if (!E.shopLoan) return;
+  const show = typeof game.canTakeSpiritLoan === 'function' && game.canTakeSpiritLoan();
+  E.shopLoan.hidden = !show;
+  E.shopLoan.disabled = !show;
 }
 
 function renderShop() {
@@ -1840,35 +2006,40 @@ function renderShop() {
   setText(E.shopTokens, formatNumber(game.tokens));
   const title = tr('shop.title', 'AUTOMAT');
   setText(E.shopTitle, title);
+  renderShopNotice();
+  renderShopLoan();
+  const free = typeof game.canUseVendingFree === 'function' && game.canUseVendingFree();
   E.shopItems.innerHTML = SHOP_ITEMS.map((item) => {
     const cost = game.getShopCost(item.id);
-    const blockedReason = item.id === 'life' && game.lives >= game.getMaxLives()
-      ? 'MAKS. ŻYĆ'
-      : item.id === 'discard' && game.offers.length <= 1
-        ? 'BRAK OFERT'
-        : item.id === 'stack' && game.tokens >= cost
-          ? ''
-          : '';
-    let unavailable = '';
-    if (item.id === 'stack' && game.tokens >= cost) {
-      const hasTarget = Object.keys(game.upgradeCounts).some((uid) => {
-        const card = UPGRADES[uid];
-        return card && !card.evolution && (game.upgradeCounts[uid] || 0) > 0 && game.upgradeCounts[uid] < card.maxStacks;
-      });
-      if (!hasTarget) unavailable = 'BRAK CELU';
+    const usable = typeof game.isShopItemUsable === 'function' ? game.isShopItemUsable(item.id) : true;
+    let reason = '';
+    if (!usable) {
+      if (item.id === 'life') reason = tr('shop.maxLives', 'MAKS. ŻYĆ');
+      else if (item.id === 'discard') reason = tr('shop.noOffers', 'BRAK OFERT');
+      else if (item.id === 'stack') reason = tr('shop.noTarget', 'BRAK CELU');
     }
+    const isFree = free && usable;
     const disabled = !canBuyShopItem(item.id);
-    const afford = game.tokens >= cost;
+    const afford = free || game.tokens >= cost;
+    const badge = isFree
+      ? `<em class="shop-free">${escapeHtml(tr('shop.freeBadge', 'GRATIS'))}</em>`
+      : reason
+        ? `<em>${escapeHtml(reason)}</em>`
+        : '';
+    const costNumber = isFree ? `<s>${cost}</s>` : `<b>${cost}</b>`;
+    const aria = isFree
+      ? `${item.name}, ${item.desc} ${tr('shop.freeBadge', 'GRATIS')}.`
+      : `${item.name}, ${item.desc} ${tr('shop.tokens', 'ŻETONY')}: ${cost}.`;
     return `
-      <button type="button" class="shop-item${disabled ? ' is-disabled' : ''}${afford ? '' : ' is-poor'}" data-shop-id="${escapeAttr(item.id)}"
+      <button type="button" class="shop-item${disabled ? ' is-disabled' : ''}${afford ? '' : ' is-poor'}${isFree ? ' is-free' : ''}" data-shop-id="${escapeAttr(item.id)}"
         style="--shop-color:${item.color};--shop-rgb:${hexToRgb(item.color)}" ${disabled ? 'disabled' : ''}
-        aria-label="${escapeAttr(`${item.name}, ${item.desc} Koszt: ${cost} żetonów.`)}">
+        aria-label="${escapeAttr(aria)}">
         <span class="shop-ico"><svg class="icon" aria-hidden="true"><use href="#${item.icon}"></use></svg></span>
         <span class="shop-body">
           <strong class="shop-name">${escapeHtml(item.name)}</strong>
           <span class="shop-desc">${escapeHtml(item.desc)}</span>
         </span>
-        <span class="shop-cost">${unavailable || blockedReason ? `<em>${escapeHtml(unavailable || blockedReason)}</em>` : ''}<b>${cost}</b> <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg></span>
+        <span class="shop-cost">${badge}${costNumber} <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg></span>
       </button>`;
   }).join('');
   E.shopItems.querySelectorAll('.shop-item').forEach((btn) => {
@@ -1927,6 +2098,26 @@ function buyShopItem(id) {
       const first = E.shopItems.querySelector('.shop-item:not(:disabled)');
       if (first) focusElement(first);
     }
+  }
+  updateHUD();
+  return result;
+}
+
+function takeShopLoan() {
+  if (!game.canUseShop()) return null;
+  synth.ensure();
+  const result = typeof game.takeSpiritLoan === 'function' ? game.takeSpiritLoan() : null;
+  if (!result) {
+    synth.sfxUI();
+    return null;
+  }
+  recordInput('shop', { item: 'loan' });
+  processEvents(game.drainEvents());
+  syncDraftFromGame();
+  if (ui.overlay === 'shop') {
+    renderShop();
+    const first = E.shopItems.querySelector('.shop-item:not(:disabled)');
+    if (first) focusElement(first);
   }
   updateHUD();
   return result;
@@ -2044,7 +2235,7 @@ function finalizeRunOnGameOver(e) {
     time: stats.time || 0,
     character: game.character || 'classic',
     ascension: game.ascension || 0,
-    cause: 'ghost',
+    cause: e.victory ? 'victory' : 'ghost',
     augments: Object.keys(game.upgradeCounts || {}).filter((id) => (game.upgradeCounts[id] || 0) > 0),
   });
   if (e.mode === 'classic') {
@@ -2085,7 +2276,8 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0) {
   if (isNewRecord) {
     E.gameoverBadge.innerHTML = `<svg class="icon icon-xs"><use href="#i-trophy"></use></svg> ${lang() === 'en' ? 'NEW RECORD' : 'NOWY REKORD'}`;
   }
-  setText(E.gameoverTitle, tr('gameover.title', 'KONIEC GRY'));
+  setText(E.gameoverTitle, e.victory ? tr('victory.title', 'ZWYCIĘSTWO!') : tr('gameover.title', 'KONIEC GRY'));
+  if (e.victory) setText(E.gameoverKicker, `${biome.name} • FALA ${e.level} • ${tr('victory.badge', 'ZWYCIĘSTWO')}`);
   setText(E.gameoverScore, formatNumber(e.score));
   setText(
     E.gameoverRecord,
@@ -2167,6 +2359,70 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0) {
   }
   if (E.btnSaveReplay) E.btnSaveReplay.disabled = !save.lastReplay;
   if (E.btnShareCard) E.btnShareCard.disabled = false;
+}
+
+function fillVictory(e, unlock = {}) {
+  const stats = e.stats || {};
+  if (E.victoryKicker) {
+    setText(
+      E.victoryKicker,
+      `${game.getBiome().name.toUpperCase()} • ${tr('victory.kicker', 'FALA 12 • WŁADCA POPIOŁU POKONANY')}`,
+    );
+  }
+  if (E.victoryTitle) setText(E.victoryTitle, tr('victory.title', 'ZWYCIĘSTWO!'));
+  if (E.victoryText) setText(E.victoryText, tr('victory.text', 'Pokonałeś Władcę Popiołu i domknąłeś drugi cykl światów.'));
+  if (E.victoryUnlock) {
+    let msg = '';
+    if (unlock.newLevel !== null && unlock.newLevel !== undefined) {
+      msg = tr('victory.unlocked', 'Odblokowano Ascension {level}: {name}')
+        .replace('{level}', String(unlock.newLevel))
+        .replace('{name}', getAscension(unlock.newLevel).name);
+    } else if (unlock.maxed) {
+      msg = tr('victory.maxed', 'Ascension 10 odblokowane — najwyższy poziom trudności.');
+    } else if (unlock.dailyBlocked) {
+      msg = tr('victory.dailyNote', 'Bieg dzienny nie zmienia odblokowania Ascension.');
+    }
+    E.victoryUnlock.hidden = !msg;
+    E.victoryUnlock.textContent = msg;
+    E.victoryUnlock.classList.toggle('is-new', !!(unlock.newLevel !== null && unlock.newLevel !== undefined));
+  }
+  const cells = [
+    ['FALA', String(e.level), 'is-cyan'],
+    ['WYNIK', formatNumber(e.score || 0), 'is-gold'],
+    ['CZAS', formatTime(stats.time), ''],
+    ['ŻYCIA', formatNumber(e.lives || 0), ''],
+    ['DUCHY', formatNumber(stats.ghosts || 0), ''],
+    ['BOSSY', formatNumber(stats.bossKills || 0), ''],
+    ['KOMBO', `×${formatMult(stats.bestCombo || 1)}`, 'is-gold'],
+    ['SZAŁY', formatNumber(stats.frenzies || 0), ''],
+    ['ŻETONY', formatNumber(e.tokens || 0), ''],
+    ['ASCENSION', String(e.ascension || 0), 'is-cyan'],
+  ];
+  if (E.victoryGrid) {
+    E.victoryGrid.innerHTML = cells
+      .map(([label, value, cls]) => `<div class="result-cell ${cls}"><span>${label}</span><strong>${value}</strong></div>`)
+      .join('');
+  }
+}
+
+function continueAfterVictory() {
+  if (ui.overlay !== 'victory') return false;
+  ui.victoryInfo = null;
+  setOverlay(null);
+  ui.pendingUpgradeAt = performance.now() + 140;
+  synth.ensure();
+  synth.sfxUI();
+  announce(lang() === 'en' ? 'Endless mode continues. Choose an augment.' : 'Kontynuujesz bez końca. Wybierz augment.');
+  return true;
+}
+
+function finishRunFromVictory() {
+  if (ui.overlay !== 'victory') return false;
+  ui.victoryInfo = null;
+  setOverlay(null);
+  if (!game.retireRun('victory')) return false;
+  processEvents(game.drainEvents());
+  return true;
 }
 
 function downloadShareCard() {
@@ -3034,6 +3290,43 @@ function updateHUD(force = false) {
   if (game.hasteTimer > 0) effects.push({ label: 'PRZYSPIESZENIE', value: `${game.hasteTimer.toFixed(1)} s`, color: '#7dfcff' });
   if (game.magnetTimer > 0) effects.push({ label: 'MAGNES', value: `${game.magnetTimer.toFixed(1)} s`, color: '#b69bff' });
   if (game.slowTimer > 0) effects.push({ label: 'BAŃKA CZASU', value: `${game.slowTimer.toFixed(1)} s`, color: '#9fefff' });
+  if ((game.lastBiteTimer || 0) > 0) effects.push({ label: tr('fx.lastBiteChip', 'OSTATNI KĘS'), value: `${game.lastBiteTimer.toFixed(1)} s`, color: '#ff7a3d' });
+  if ((game.spiritLoanDebt || 0) > 0) {
+    effects.push({
+      label: tr('fx.debt', 'DŁUG U DUCHA'),
+      value: tr('fx.debtValue', '−1 ×{count}').replace('{count}', String(game.spiritLoanDebt)),
+      color: '#c79bff',
+    });
+  }
+  if (game.stats.bankPulse) {
+    effects.push({
+      label: tr('fx.bank', 'BANK PULSU'),
+      value: tr('fx.bankValue', '{count}/25').replace('{count}', String(Math.floor(game.bankPulseRemainder || 0))),
+      color: '#ffe14a',
+    });
+  }
+  if (game.stats.vendingContract) {
+    effects.push({
+      label: tr('fx.vending', 'UMOWA'),
+      value: game.vendingContractUsed ? tr('fx.vendingUsed', 'wykorzystana') : tr('fx.vendingReady', '1 darmowy zakup'),
+      color: '#5ce1e6',
+    });
+  }
+  if (game.stats.tokenInterest && game.isRogueliteLike && game.isRogueliteLike()) {
+    const interestPreview = ((game.shopSpentThisWave || 0) === 0 ? 1 : 0) + ((game.tokensAtWaveStart || 0) >= 6 ? 2 : 0);
+    effects.push({
+      label: tr('fx.interest', 'ODSETKI'),
+      value: `${interestPreview > 0 ? '+' : ''}${interestPreview} ${tr('fx.tokensShort', 'ż.')}`,
+      color: '#ffd45c',
+    });
+  }
+  if (game.stats.mirrorReward && game.mutator && game.mutator.id === 'mirror') {
+    effects.push({
+      label: tr('fx.mirror', 'LUSTRO'),
+      value: game.dashUsedThisWave ? tr('fx.mirrorNone', 'Dash użyty') : tr('fx.mirrorValue', '+25% • +1 ż.'),
+      color: '#ff7be8',
+    });
+  }
   if ((game.pendingCombo || 0) > 0) effects.push({ label: 'COMBO W REZERWIE', value: `×${formatMult(Math.pow(game.stats.comboStep, game.pendingCombo))}`, color: '#ff8a3d' });
   if (game.stats.clutch && game.lives === 1) effects.push({ label: 'ADRENALINA', value: `×${formatMult(game.stats.clutchMult)}`, color: '#ff8a3d' });
   if (game.stats.critChance > 0) effects.push({ label: 'KRYT', value: `${Math.round(game.stats.critChance * 100)}%`, color: '#ffd45c' });
@@ -3541,7 +3834,73 @@ function processEvents(events) {
       case 'mimikHide':
       case 'dashEnd':
       case 'freezeEnd':
+      case 'fakeShadowEnd':
         break;
+
+      case 'fakeShadow': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#9ff7ff', radius: 64, life: 0.55, width: 3 });
+        fx.burst(p.x, p.y, {
+          count: reduced ? 8 : 16,
+          colors: ['#9ff7ff', '#e9feff', '#3ff2ff'],
+          speed: [30, 140],
+          size: [1.8, 4],
+          life: [0.3, 0.6],
+          drag: 2.6,
+        });
+        fx.text(p.x, p.y - 26, tr('fx.fakeShadow', 'FAŁSZYWY CIEŃ'), { color: '#9ff7ff', size: 12.5, life: 1.1, vy: -14 });
+        synth.sfxTeleport();
+        announce(tr('announce.fakeShadow', 'Fałszywy cień przyciąga dwa najbliższe duchy.'));
+        break;
+      }
+
+      case 'crystalCascade': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ff7be8', radius: 58, life: 0.45, width: 3 });
+        fx.sparkle(p.x, p.y, '#ff7be8', 10);
+        fx.text(
+          p.x,
+          p.y - 26,
+          tr('fx.cascade', 'KASKADA ×{count}').replace('{count}', String(e.count || 0)),
+          { color: '#ff7be8', size: 12.5, life: 1.1, vy: -14 },
+        );
+        synth.sfxCrit();
+        announce(tr('announce.crystalCascade', 'Kaskada kryształów: {count} kropek zamieniono w Puls.').replace('{count}', String(e.count || 0)));
+        break;
+      }
+
+      case 'lastBite': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ff7a3d', radius: 130, life: 0.6, width: 3.5 });
+        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 80, life: 0.44, width: 2.4, delay: 0.05 });
+        if (!reduced) fx.setFlash('#ff9f4a', 0.12, 3.2);
+        fx.text(p.x, Math.max(30, p.y - 34), tr('fx.lastBite', 'OSTATNI KĘS +150 PULSU'), { color: '#ff9f4a', size: 13.5, life: 1.35, vy: -16 });
+        synth.sfxCrit();
+        vibrate(20, save.settings.vibration);
+        announce(tr('announce.lastBite', 'Ostatni Kęs: +150 Pulsu i 2 sekundy nietykalności. Fala kończy się po 3 sekundach.'));
+        break;
+      }
+
+      case 'spiritLoan': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#c79bff', radius: 110, life: 0.6, width: 3 });
+        fx.text(p.x, p.y - 28, tr('fx.loan', 'KREDYT +2 ŻETONY'), { color: '#c79bff', size: 13.5, life: 1.25, vy: -16 });
+        synth.sfxToken();
+        announce(tr('announce.spiritLoan', 'Kredyt u Ducha: +2 żetony. Duch zabierze po 1 żetonie przez 3 kolejne fale.'));
+        if (!replaying && ui.overlay === 'shop') renderShop();
+        break;
+      }
+
+      case 'tokenDebt': {
+        const amount = Number(e.amount) || 0;
+        if (amount > 0) {
+          const p = toS(game.pac.x, game.pac.y);
+          fx.text(p.x, Math.max(24, p.y - 32), tr('fx.debtPaid', '−1 ŻETON (DŁUG)'), { color: '#ff8a8a', size: 12.5, life: 1.15, vy: -14 });
+          synth.sfxToken();
+        }
+        ui.tokensCache = -1;
+        break;
+      }
 
       case 'frenzyReady': {
         const p = toS(game.pac.x, game.pac.y);
@@ -3946,7 +4305,12 @@ function processEvents(events) {
           msg = `Ulepszono augment: ${card ? card.name : e.augmentId} (×${e.stacks}).`;
           fx.text(p.x, p.y - 30, `${(card ? card.name : 'AUGMENT').toUpperCase()} ×${e.stacks}`, { color: card ? card.color : '#c79bff', size: 13, life: 1.2, vy: -16 });
         } else if (e.item === 'crystal') msg = `Kryształ z automatu: ${e.effectName || e.effect}.`;
-        fx.text(p.x, p.y - 16, `−${e.cost} ŻETONÓW`, { color: '#ff8a3d', size: 12.5, life: 1.0, vy: -14 });
+        if (e.free) {
+          msg = tr('announce.shopFree', 'Darmowy zakup z Umowy z Automatem. Następny pakt będzie groźniejszy.');
+          fx.text(p.x, p.y - 16, tr('fx.freeBuy', 'GRATIS!'), { color: '#8dffdc', size: 15, life: 1.15, vy: -16 });
+        } else {
+          fx.text(p.x, p.y - 16, `−${e.cost} ŻETONÓW`, { color: '#ff8a3d', size: 12.5, life: 1.0, vy: -14 });
+        }
         announce(msg);
         syncDraftFromGame();
         if (!replaying) {
@@ -4194,6 +4558,11 @@ function processEvents(events) {
             contract: e.contract || null,
             pactOffer: game.pactOffer || null,
             event: game.eventOffer || e.event || null,
+            interestTokens: e.interestTokens || 0,
+            mirrorTokens: e.mirrorTokens || 0,
+            loanPaid: e.loanPaid || 0,
+            bonusTokens: e.bonusTokens || 0,
+            frenzyFinishBonus: e.frenzyFinishBonus || 0,
           };
           ui.pendingUpgradeAt = performance.now() + (reduced ? 320 : 850);
         } else {
@@ -4232,9 +4601,48 @@ function processEvents(events) {
           : e.mode === 'bossrush'
             ? `Etap ${e.bossrushStage} ukończony. Następny boss!`
             : 'Następna fala!';
+        const levelTokenNotes = [];
+        if (e.interestTokens > 0) levelTokenNotes.push(tr('draft.interest', 'odsetki +{n} ż.').replace('{n}', String(e.interestTokens)));
+        if (e.mirrorTokens > 0) levelTokenNotes.push(tr('draft.mirror', 'lustro +{n} ż.').replace('{n}', String(e.mirrorTokens)));
+        if (e.loanPaid > 0) levelTokenNotes.push(tr('draft.loanPaid', 'dług −{n} ż.').replace('{n}', String(e.loanPaid)));
+        const levelTokenSuffix = levelTokenNotes.length ? ` (${levelTokenNotes.join(', ')})` : '';
         announce(
-          `Fala ${e.level} ukończona. Bonus ${formatNumber(e.bonus)} punktów${e.cycleBonus > 0 ? ` i premia cyklu ${formatNumber(e.cycleBonus)}` : ''}. ${tail}`,
+          `Fala ${e.level} ukończona. Bonus ${formatNumber(e.bonus)} punktów${e.cycleBonus > 0 ? ` i premia cyklu ${formatNumber(e.cycleBonus)}` : ''}.${levelTokenSuffix} ${tail}`,
         );
+        break;
+      }
+
+      case 'victory': {
+        if (replaying) break;
+        const unlock = { newLevel: null, maxed: false, dailyBlocked: false };
+        if (game.mode === 'roguelite') {
+          const cap = ascensionUnlockedCap();
+          const target = nextAscensionUnlock(e.ascension);
+          if (target > cap) {
+            save.ascensionUnlocked = target;
+            unlock.newLevel = target;
+            ui.ascension = target;
+            persistSave();
+            refreshMenu();
+          } else if (cap >= ASCENSION_MAX) {
+            unlock.maxed = true;
+          }
+        } else if (game.mode === 'daily') {
+          unlock.dailyBlocked = true;
+        }
+        ui.victoryInfo = { ...e, unlock };
+        ui.pendingUpgradeAt = 0;
+        fillVictory(e, unlock);
+        setOverlay('victory');
+        synth.sfxAscend();
+        fx.setFlash('#ffd45c', reduced ? 0.06 : 0.18, 3.4);
+        let unlockLine = '';
+        if (unlock.newLevel !== null) {
+          unlockLine = ` ${tr('victory.unlocked', 'Odblokowano Ascension {level}: {name}')
+            .replace('{level}', String(unlock.newLevel))
+            .replace('{name}', getAscension(unlock.newLevel).name)}`;
+        }
+        announce(`${tr('victory.title', 'ZWYCIĘSTWO!')}!${unlockLine}`);
         break;
       }
 
@@ -4252,13 +4660,18 @@ function processEvents(events) {
         ui.picking = false;
         ui.pendingUpgradeAt = 0;
         ui.draftInfo = null;
+        ui.victoryInfo = null;
         ui.recycleMode = false;
         setOverlay(null);
         const isNewRecord = e.score > ui.recordAtRunStart && e.score > 0;
         const result = finalizeRunOnGameOver(e) || { fresh: [], sparksEarned: 0 };
         fillGameover(e, isNewRecord, result.fresh, result.sparksEarned || 0);
         setOverlay('gameover');
-        announce(`Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`);
+        announce(
+          e.victory
+            ? `Zwycięstwo! Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`
+            : `Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`,
+        );
         if (result.fresh && result.fresh.length) announceAchievements(result.fresh);
         break;
       }
@@ -4307,7 +4720,8 @@ function applyReplayInput(inp) {
       case 'shop':
         if (game.state === 'levelclear') {
           const item = inp.item || (SHOP_ITEMS[inp.index || 0] && SHOP_ITEMS[inp.index || 0].id);
-          if (item) game.buyShopItem(item);
+          if (item === 'loan') game.takeSpiritLoan();
+          else if (item) game.buyShopItem(item);
         }
         break;
       case 'draftMod':
@@ -4605,6 +5019,13 @@ function handleKeydown(e) {
     return;
   }
   if (ov === 'gameover') return;
+  if (ov === 'victory') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) continueAfterVictory();
+    }
+    return;
+  }
 
   // Upgrade draft: 1..9 picks a card. Focused card also responds to Enter.
   if (game.state === 'levelclear') {
@@ -4722,6 +5143,7 @@ function pollGamepad(now) {
     } else if (action.type === 'pause') {
       if (!ui.overlay && !ui.helpOpen) togglePause();
       else if (ui.overlay === 'pause') resumeGame();
+      else if (ui.overlay === 'victory') continueAfterVictory();
       else if (ui.overlay === 'shop') closeShop();
       else if (ui.overlay === 'cosmetics') closeCosmetics();
       else if (ui.overlay === 'event' && game.eventOffer && Array.isArray(game.eventOffer.choices) && game.eventOffer.choices.some((c) => c.id === 'leave')) {
@@ -4809,12 +5231,7 @@ function bindEvents() {
       startRun({ fromMenu: true });
     }
   });
-  E.ascSelect.addEventListener('change', () => {
-    ui.ascension = clampAscension(E.ascSelect.value);
-    refreshMenu();
-    synth.ensure();
-    synth.sfxUI();
-  });
+  // Ascension chips handle their own clicks/hover/focus in buildMenuUI.
 
   // --- Pause ---------------------------------------------------------------
   E.btnResume.addEventListener('click', () => resumeGame());
@@ -4832,6 +5249,7 @@ function bindEvents() {
   E.btnDoublePickLife.addEventListener('click', () => draftDoublePick(false));
   E.btnDoublePickTokens.addEventListener('click', () => draftDoublePick(true));
   E.shopClose.addEventListener('click', () => closeShop());
+  E.shopLoan.addEventListener('click', () => takeShopLoan());
   E.shopItems.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const items = Array.from(E.shopItems.querySelectorAll('.shop-item:not(:disabled)'));
@@ -4842,7 +5260,9 @@ function bindEvents() {
     focusElement(items[next]);
   });
 
-  // --- Game over -----------------------------------------------------------
+  // --- Game over / victory -------------------------------------------------
+  E.btnVictoryContinue.addEventListener('click', () => continueAfterVictory());
+  E.btnVictoryEnd.addEventListener('click', () => finishRunFromVictory());
   E.btnPlayAgain.addEventListener('click', () => startRun());
   E.btnShareCard.addEventListener('click', () => downloadShareCard());
   E.btnSaveReplay.addEventListener('click', () => downloadReplayFile());
@@ -5131,7 +5551,7 @@ function frame(now) {
     if (events.length) processEvents(events);
 
     // Present the inter-wave event first, then the augment draft a beat after the fanfare.
-    if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && ui.overlay !== 'shop' && ui.overlay !== 'event' && !ui.helpOpen) {
+    if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && ui.overlay !== 'victory' && ui.overlay !== 'shop' && ui.overlay !== 'event' && !ui.helpOpen) {
       if (!ui.pendingUpgradeAt || now >= ui.pendingUpgradeAt) {
         ui.pendingUpgradeAt = 0;
         if (ui.draftInfo.event && game.eventOffer) showEventOverlay();
@@ -5196,6 +5616,7 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     openShop,
     closeShop,
     buyShopItem,
+    takeShopLoan,
     acceptPact,
     declinePact,
     draftFreeReroll,
@@ -5236,5 +5657,9 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     equipCosmeticFromUI,
     applyCosmetics,
     computeRunSparks,
+    continueAfterVictory,
+    finishRunFromVictory,
+    fillVictory,
+    selectAscension,
   };
 }

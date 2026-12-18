@@ -136,11 +136,12 @@ export const UTILITY_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 3,
     tags: ['frenzy', 'ghost'],
-    desc: 'Puls ładuje się +12% szybciej, a duchy w mocy dają +2,5 Pulsu.',
+    desc: 'Puls ładuje się +12% szybciej, duchy w mocy dają +2,5 Pulsu, a zjedzenie ducha w Szałie wydłuża go o +0,25 s.',
     flavor: 'Im częściej ucztujesz, tym szybciej robisz się głodny.',
     apply(stats) {
       stats.frenzyRateMult += 0.12;
       stats.ghostFrenzyBonus += 2.5;
+      stats.frenzyGhostExtend += 0.25;
     },
   },
   {
@@ -151,11 +152,12 @@ export const UTILITY_AUGMENTS = [
     color: '#ffe66d',
     maxStacks: 3,
     tags: ['crit', 'frenzy'],
-    desc: '+5% szans na kryt i +0,4 s trwania Szału.',
+    desc: '+5% szans na kryt, +0,4 s trwania Szału, a kryt w trakcie Szału wydłuża go o +0,25 s.',
     flavor: 'Kryt iskrzy. Iskra podpala Puls.',
     apply(stats) {
       stats.critChance = Math.min(0.6, stats.critChance + 0.05);
       stats.frenzyDuration += 0.4;
+      stats.critFrenzyExtend += 0.25;
     },
   },
   {
@@ -166,11 +168,12 @@ export const UTILITY_AUGMENTS = [
     color: '#5ce1e6',
     maxStacks: 3,
     tags: ['magnet', 'crit', 'frenzy'],
-    desc: 'Magnes ładuje +30% więcej Pulsu, a kryty dają +30 punktów.',
+    desc: 'Magnes ładuje +30% więcej Pulsu, kryty dają +30 punktów i włączają magnes na 1,5 s.',
     flavor: 'Magnes celuje w słabe punkty kropek.',
     apply(stats) {
       stats.magnetFrenzyMult += 0.3;
       stats.critValueBonus += 30;
+      stats.critMagnet += 1.5;
     },
   },
   {
@@ -181,11 +184,12 @@ export const UTILITY_AUGMENTS = [
     color: '#5ce1ff',
     maxStacks: 3,
     tags: ['power'],
-    desc: 'Moc trwa +1,0 s dłużej, a kulki energii dają +25% punktów.',
+    desc: 'Moc trwa +1,0 s dłużej, kulki energii dają +25% punktów, a koniec Mocy ładuje +6 Pulsu.',
     flavor: 'Jeszcze jedna sekunda. Zawsze jeszcze jedna.',
     apply(stats) {
       stats.powerBonus += 1.0;
       stats.powerPelletValueMult += 0.25;
+      stats.powerEndFrenzy += 6;
     },
   },
   {
@@ -196,11 +200,12 @@ export const UTILITY_AUGMENTS = [
     color: '#ffb347',
     maxStacks: 4,
     tags: ['speed', 'dot'],
-    desc: '+3% prędkości i +6% punktów z kropek.',
+    desc: '+3% prędkości, +6% punktów z kropek, a każdy kryt daje +15% prędkości na 0,6 s.',
     flavor: 'Szybsze nogi, szybsze zęby.',
     apply(stats) {
       stats.speedMult += 0.03;
       stats.dotValueMult += 0.06;
+      stats.critHaste += 0.6;
     },
   },
   {
@@ -226,11 +231,12 @@ export const UTILITY_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 3,
     tags: ['speed', 'crystal'],
-    desc: '+4% prędkości i +1 s do czasowych efektów kryształów.',
+    desc: '+4% prędkości, +1 s do czasowych efektów kryształów, a użycie Dash ładuje +6 Pulsu Szału.',
     flavor: 'Pędzisz, zostawiając za sobą kolorowy ślad.',
     apply(stats) {
       stats.speedMult += 0.04;
       stats.crystalDurationBonus += 1;
+      stats.dashFrenzyGain += 6;
     },
   },
   {
@@ -241,11 +247,12 @@ export const UTILITY_AUGMENTS = [
     color: '#ffd45c',
     maxStacks: 4,
     tags: ['score'],
-    desc: 'Wszystkie punkty +4%, a bonus za falę +8%.',
+    desc: 'Wszystkie punkty +4%, bonus za falę +8%, a każdy duch w łańcuchu daje +20 punktów bazowych.',
     flavor: 'Tablica wyników już się boi.',
     apply(stats) {
       stats.scoreMult += 0.04;
       stats.levelBonusMult += 0.08;
+      stats.ghostChainScore += 20;
     },
   },
 ];

@@ -1800,6 +1800,48 @@ export class Renderer {
     ctx.restore();
   }
 
+  // "Fałszywy Cień": stationary decoy left by every third Dash. Ghosts that
+  // were pulled by it steer toward this spot for its short lifetime.
+  drawFakeShadows(ctx, game) {
+    const list = Array.isArray(game.fakeShadows) ? game.fakeShadows : [];
+    if (!list.length) return;
+    const k = this.scale;
+    const t = this.time;
+    for (const shadow of list) {
+      const timer = Number(shadow.timer) || 0;
+      if (timer <= 0) continue;
+      const duration = Math.max(0.1, Number(shadow.duration) || 2);
+      const ratio = clamp01(timer / duration);
+      const pos = this.w2s(shadow.x, shadow.y);
+      const x = pos.x;
+      const y = pos.y;
+      const pulse = 0.78 + 0.22 * Math.sin(t * 9 + shadow.id * 1.7);
+      const R = 10.2 * k;
+      this.drawGlow(ctx, '#9ff7ff', x, y, 34 * k, 0.38 * pulse, true);
+      ctx.save();
+      ctx.globalAlpha = (0.42 + 0.36 * ratio) * pulse;
+      ctx.fillStyle = '#bff8ff';
+      const mouth = 0.16 * Math.PI + 0.05 * Math.PI * Math.sin(t * 12 + shadow.id);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, R, mouth, TAU - mouth);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = withAlpha('#e9feff', 0.82);
+      ctx.lineWidth = Math.max(1, 1.2 * k);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = withAlpha('#9ff7ff', 0.85);
+      ctx.lineWidth = Math.max(1.2, 1.7 * k);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(x, y, R + 5.5 * k, -Math.PI / 2, -Math.PI / 2 + TAU * ratio);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   drawPac(ctx, game) {
     const pac = game.pac;
     const k = this.scale;
@@ -2007,6 +2049,18 @@ export class Renderer {
         ctx.lineTo(x + Math.cos(back + off) * (rad + 7 * k), y + Math.sin(back + off) * (rad + 7 * k));
         ctx.stroke();
       }
+      ctx.restore();
+    }
+    // "Ostatni Kęs": shrinking grace window after the final pellet.
+    if ((game.lastBiteTimer || 0) > 0) {
+      const ratio = clamp01(game.lastBiteTimer / 3);
+      ctx.save();
+      ctx.strokeStyle = withAlpha('#ff7a3d', 0.85);
+      ctx.lineWidth = 2 * k;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(x, y, R + 8.5 * k, -Math.PI / 2, -Math.PI / 2 + TAU * ratio);
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -2354,6 +2408,7 @@ export class Renderer {
     this.drawHazards(ctx, game);
     this.drawPellets(ctx, game, biome);
     this.drawFruit(ctx, game);
+    this.drawFakeShadows(ctx, game);
 
     for (const ghost of game.ghosts) {
       this.drawGhost(ctx, ghost, game);

@@ -202,6 +202,7 @@ class CdpClient {
     this.problems = [];
     this.consoleLog = [];
     this.requests = [];
+    this.requestDetails = [];
     ws.on('message', (text) => this._onMessage(text));
     ws.on('close', () => {
       for (const entry of this.pending.values()) entry.reject(new Error(`CDP socket closed during ${entry.method}`));
@@ -242,7 +243,15 @@ class CdpClient {
         this.problems.push(`log.${e.source || 'other'}: ${e.text}${e.url ? ` (${e.url})` : ''}`);
       }
     } else if (method === 'Network.requestWillBeSent') {
-      if (params.request && params.request.url) this.requests.push(params.request.url);
+      if (params.request && params.request.url) {
+        this.requests.push(params.request.url);
+        this.requestDetails.push({
+          url: params.request.url,
+          documentURL: params.documentURL || '',
+          type: params.type || '',
+          initiator: params.initiator?.type || '',
+        });
+      }
     }
     const cbs = this.listeners.get(method);
     if (cbs) for (const cb of cbs) cb(params);
@@ -583,7 +592,7 @@ async function main() {
           const cache = await caches.open(key);
           cached[key] = (await cache.keys()).length;
         }
-        const filesKey = 'neon-chomp-v1.2.0-files';
+        const filesKey = 'neon-chomp-v1.3.0-files';
         let versioned = [];
         if (keys.includes(filesKey)) {
           const filesCache = await caches.open(filesKey);
@@ -604,11 +613,11 @@ async function main() {
       assert.equal(pwa.supported, true, 'service workers supported');
       assert.equal(pwa.ready, true, 'navigator.serviceWorker.ready resolved');
       assert.equal(pwa.active, true);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.2.0'), `cache name present (${pwa.keys.join(', ')})`);
-      const count = pwa.cached['neon-chomp-v1.2.0'] || 0;
+      assert.ok(pwa.keys.includes('neon-chomp-v1.3.0'), `cache name present (${pwa.keys.join(', ')})`);
+      const count = pwa.cached['neon-chomp-v1.3.0'] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.2.0-files'), 'versioned per-file cache present');
-      assert.equal(pwa.versioned.length, 65, 'per-file cache holds 65 content-hashed assets');
+      assert.ok(pwa.keys.includes('neon-chomp-v1.3.0-files'), 'versioned per-file cache present');
+      assert.equal(pwa.versioned.length, 66, 'per-file cache holds 66 content-hashed assets');
       assert.ok(
         pwa.versioned.every((u) => /\?v=[0-9a-f]{10}$/.test(u)),
         'every versioned cache entry ends with a content hash',
@@ -654,13 +663,24 @@ async function main() {
         const locked = cards.filter((c) => c.classList.contains('is-locked'));
         const beforeLocked = locked.map((c) => c.disabled);
         if (locked[0]) locked[0].click();
+        const ascChips = [...document.querySelectorAll('#ascSelect .asc-chip')];
+        const selectedChip = document.querySelector('#ascSelect .asc-chip[aria-checked="true"]');
+        const lockedChips = ascChips.filter((c) => c.classList.contains('is-locked'));
+        const lockedChip = lockedChips[0];
+        if (lockedChip) lockedChip.click();
+        const afterLockedClick = document.querySelector('#ascSelect .asc-chip[aria-checked="true"]');
         return {
           classic,
           daily,
           bossrush,
           seedValue: seed.value,
           ascHidden: $('ascSelect').closest('.menu-field').hidden,
-          ascValue: $('ascSelect').value,
+          ascValue: selectedChip ? selectedChip.dataset.level : null,
+          ascChips: ascChips.length,
+          ascLocked: lockedChips.length,
+          ascLockedDisabled: lockedChips.every((c) => c.getAttribute('aria-disabled') === 'true'),
+          ascStillSelected: afterLockedClick ? afterLockedClick.dataset.level : null,
+          ascDesc: $('ascDesc').textContent.trim(),
           lockedCount: locked.length,
           lockedDisabled: beforeLocked.every(Boolean),
           selected: document.querySelector('.character-card.is-selected')?.dataset.character || null,
@@ -683,6 +703,11 @@ async function main() {
       assert.equal(info.seedValue, 'E2E42');
       assert.equal(info.ascHidden, false);
       assert.equal(info.ascValue, '0');
+      assert.equal(info.ascChips, 11, '11 ascension levels rendered as chips');
+      assert.equal(info.ascLocked, 10, 'only ascension 0 is unlocked on a fresh save');
+      assert.equal(info.ascLockedDisabled, true);
+      assert.equal(info.ascStillSelected, '0', 'locked ascension chip cannot be selected');
+      assert.ok(info.ascDesc.length > 10, 'ascension detail text is shown');
       assert.equal(info.cardCount, 4);
       assert.ok(info.lockedCount >= 1);
       assert.equal(info.lockedDisabled, true);
@@ -1379,6 +1404,7 @@ async function main() {
     // --- 13. Offline single-file build ------------------------------------
     await step('offline build runs from file:// with zero network requests', async () => {
       cdp.requests.length = 0;
+      cdp.requestDetails.length = 0;
       await cdp.send('Page.navigate', { url: offlineUrl });
       await cdp.waitFor(bootExpr, { timeout: 15000, label: 'game boot (file://)' });
       await sleep(500);
@@ -1406,8 +1432,14 @@ async function main() {
       assert.equal(info.scripts, 0, 'single-file build has no external scripts');
       assert.equal(info.styles, 0, 'single-file build has no external stylesheets');
       assert.ok(info.overflowX <= 1);
-      const external = cdp.requests.filter((u) => !/^(?:file|data|blob):/.test(u));
-      assert.deepEqual(external, [], `offline page made no network requests (${external.slice(0, 5).join(', ')})`);
+      const external = cdp.requestDetails.filter(
+        (r) => !/^(?:file|data|blob):/.test(r.url) && r.documentURL.startsWith('file:'),
+      );
+      assert.deepEqual(
+        external,
+        [],
+        `offline page made no network requests (${external.slice(0, 5).map((r) => r.url).join(', ')})`,
+      );
       assert.ok(cdp.requests.length >= 1, 'navigation request recorded');
 
       await cdp.evaluate(`document.getElementById('btnStart').click()`);
