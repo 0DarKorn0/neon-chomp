@@ -1,8 +1,9 @@
 // Persistent meta-progression: save shape + validation, starter characters,
 // achievements and run history helpers. Pure module (no DOM, no timers).
 import { MODE_IDS } from './modes.js';
+import { normalizeCosmetics, cosmeticSparksForRun } from './cosmetics.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export const DEFAULT_KEYS = Object.freeze({
   up: 'ArrowUp',
@@ -63,7 +64,15 @@ export function defaultSave() {
       tokensSpent: 0,
       playTime: 0,
       totalLevels: 0,
+      totalEvents: 0,
     },
+    // v1.2: cosmetic currency, wardrobe, per-mode/character stats, mid-run save
+    sparks: 0,
+    ownedCosmetics: ['default', 'frame-default', 'theme-default'],
+    equipped: { palette: 'default', frame: 'frame-default', theme: 'theme-default' },
+    modeStats: {},
+    charStats: {},
+    activeRun: null,
   };
 }
 
@@ -179,6 +188,49 @@ function sanitizeStats(raw) {
   return base;
 }
 
+export const MODE_STAT_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
+export const CHAR_STAT_IDS = Object.freeze(['classic', 'glutton', 'engineer', 'wraith', 'none']);
+
+export function blankUsageStats() {
+  return { runs: 0, bestScore: 0, bestLevel: 1, totalScore: 0, playTime: 0, bosses: 0, totalTokens: 0 };
+}
+
+function sanitizeUsageMap(raw, allowed) {
+  const out = {};
+  if (!isPlainObject(raw)) return out;
+  for (const id of allowed) {
+    const entry = raw[id];
+    if (!isPlainObject(entry)) continue;
+    const clean = blankUsageStats();
+    clean.runs = toInt(entry.runs, 0, 0);
+    clean.bestScore = toInt(entry.bestScore, 0, 0);
+    clean.bestLevel = toInt(entry.bestLevel, 1, 1);
+    clean.totalScore = toInt(entry.totalScore, 0, 0);
+    clean.playTime = toNum(entry.playTime, 0, 0, 1e9);
+    clean.bosses = toInt(entry.bosses, 0, 0);
+    clean.totalTokens = toInt(entry.totalTokens, 0, 0);
+    if (clean.runs > 0 || clean.bestScore > 0 || clean.totalScore > 0) out[id] = clean;
+  }
+  return out;
+}
+
+function sanitizeActiveRun(raw) {
+  if (!isPlainObject(raw)) return null;
+  if (raw.v !== 1) return null;
+  if (!MODE_IDS.includes(raw.mode)) return null;
+  if (raw.state !== 'ready' && raw.state !== 'playing') return null;
+  if (typeof raw.seed !== 'string' || raw.seed.length === 0 || raw.seed.length > 64) return null;
+  let cloned;
+  try {
+    const text = JSON.stringify(raw);
+    if (text.length > 160000) return null;
+    cloned = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  return cloned;
+}
+
 /** Normalise any raw object (old save, corrupted save, imported file) into a valid save. */
 export function normalizeSave(raw) {
   const base = defaultSave();
@@ -204,6 +256,13 @@ export function normalizeSave(raw) {
   base.tutorialDone = !!raw.tutorialDone;
   base.lastReplay = isPlainObject(raw.lastReplay) ? raw.lastReplay : null;
   base.stats = sanitizeStats(raw.stats);
+  base.sparks = toInt(raw.sparks, 0, 0, 1e9);
+  const cosmetics = normalizeCosmetics(raw.ownedCosmetics, raw.equipped);
+  base.ownedCosmetics = cosmetics.owned;
+  base.equipped = cosmetics.equipped;
+  base.modeStats = sanitizeUsageMap(raw.modeStats, MODE_STAT_IDS);
+  base.charStats = sanitizeUsageMap(raw.charStats, CHAR_STAT_IDS);
+  base.activeRun = sanitizeActiveRun(raw.activeRun);
   return base;
 }
 
@@ -223,6 +282,12 @@ const KNOWN_SAVE_KEYS = [
   'tutorialDone',
   'lastReplay',
   'stats',
+  'sparks',
+  'ownedCosmetics',
+  'equipped',
+  'modeStats',
+  'charStats',
+  'activeRun',
 ];
 
 /** Serialise the save as a portable, versioned JSON document. */
@@ -352,6 +417,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Zjedz pierwszego ducha.',
     icon: 'i-ghost',
     color: '#ff7be8',
+    sparks: 10,
     check: (ctx, save) => rs(ctx).ghosts >= 1 || save.bestScore > 0,
   },
   {
@@ -360,6 +426,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Zjedz 4 duchy w jednej Mocy lub jednym Szału (łańcuch ×8).',
     icon: 'i-chain',
     color: '#ffe14a',
+    sparks: 15,
     check: (ctx) => (rs(ctx).bestCombo || 1) >= 8,
   },
   {
@@ -368,6 +435,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Pokonaj bossa fali.',
     icon: 'i-crown',
     color: '#ffd45c',
+    sparks: 15,
     check: (ctx) => (rs(ctx).bossKills || 0) >= 1,
   },
   {
@@ -377,6 +445,7 @@ export const ACHIEVEMENTS = Object.freeze([
     icon: 'i-sword',
     color: '#ff5d8f',
     reward: 'wraith',
+    sparks: 30,
     check: (ctx) => (rs(ctx).bossKills || 0) >= 5,
   },
   {
@@ -386,15 +455,17 @@ export const ACHIEVEMENTS = Object.freeze([
     icon: 'i-rocket',
     color: '#3ff2ff',
     reward: 'glutton',
+    sparks: 25,
     check: (ctx, save) => (ctx && ctx.game && ctx.game.level >= 20) || save.bestWave >= 20,
   },
   {
     id: 'globetrotter',
-    name: 'Podróżnik Pięciu Światów',
-    desc: 'Odwiedź wszystkie 5 światów w jednym biegu.',
+    name: 'Podróżnik Sześciu Światów',
+    desc: 'Odwiedź wszystkie 6 światów w jednym biegu.',
     icon: 'i-orbit',
     color: '#8dffdc',
-    check: (ctx) => (ctx && ctx.game && ctx.game.level >= 21) || false,
+    sparks: 25,
+    check: (ctx) => (ctx && ctx.game && ctx.game.level >= 6) || false,
   },
   {
     id: 'tinkerer',
@@ -403,6 +474,7 @@ export const ACHIEVEMENTS = Object.freeze([
     icon: 'i-dice',
     color: '#4fe9ff',
     reward: 'engineer',
+    sparks: 25,
     check: (ctx, save) => (save.stats && save.stats.tokensSpent >= 20) || false,
   },
   {
@@ -411,6 +483,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Zdobądź 25 różnych augmentów w jednym biegu.',
     icon: 'i-gem',
     color: '#ff7be8',
+    sparks: 30,
     check: (ctx) => ownedTypes(ctx) >= 25,
   },
   {
@@ -419,6 +492,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Zdobądź ewolucję augmentu.',
     icon: 'i-double',
     color: '#c79bff',
+    sparks: 25,
     check: (ctx) => (rs(ctx).evolutions || 0) >= 1,
   },
   {
@@ -427,6 +501,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Zawrzyj pakt: weź legendę i zapłać klątwą.',
     icon: 'i-flame',
     color: '#ff5d6c',
+    sparks: 20,
     check: (ctx) => (rs(ctx).pacts || 0) >= 1,
   },
   {
@@ -435,6 +510,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Ukończ 10 fal w jednym biegu, nie tracąc ani jednej tarczy.',
     icon: 'i-shield',
     color: '#4fe9ff',
+    sparks: 30,
     check: (ctx) => (rs(ctx).levelsCleared || 0) >= 10 && (rs(ctx).shieldBlocks || 0) === 0,
   },
   {
@@ -443,14 +519,16 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Ukończ falę bez zjadania kulek energii.',
     icon: 'i-bolt',
     color: '#ffe14a',
+    sparks: 15,
     check: (ctx) => (rs(ctx).powerFreeWaves || 0) >= 1,
   },
   {
     id: 'cycleMaster',
     name: 'Zdobywca Pętli',
-    desc: 'Ukończ pełny cykl światów (5 fal).',
+    desc: 'Ukończ pełny cykl światów (6 fal).',
     icon: 'i-loop',
     color: '#ffb347',
+    sparks: 35,
     check: (ctx) => !!(ctx && ctx.extra && ctx.extra.cycleCleared),
   },
   {
@@ -459,6 +537,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Ukończ pełny cykl na poziomie ascension 1 lub wyższym.',
     icon: 'i-star',
     color: '#ff8a3d',
+    sparks: 45,
     check: (ctx) => !!(ctx && ctx.extra && ctx.extra.cycleCleared) && (ctx.ascension || 0) >= 1,
   },
   {
@@ -467,6 +546,7 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Rozegraj bieg dzienny do końca.',
     icon: 'i-clock',
     color: '#9ff7ff',
+    sparks: 20,
     check: (ctx) => !!(ctx && ctx.extra && ctx.extra.finishedDaily),
   },
   {
@@ -475,7 +555,44 @@ export const ACHIEVEMENTS = Object.freeze([
     desc: 'Zdobądź 10 000 punktów w trybie klasycznym.',
     icon: 'i-trophy',
     color: '#ffd45c',
+    sparks: 25,
     check: (ctx) => !!(ctx && ctx.mode === 'classic' && ctx.game && ctx.game.score >= 10000),
+  },
+  {
+    id: 'reactorWalker',
+    name: 'Serce Reaktora',
+    desc: 'Dotrzyj do 6. fali — świata Reaktora.',
+    icon: 'i-flame',
+    color: '#ff6b3d',
+    sparks: 20,
+    check: (ctx, save) => (ctx && ctx.game && ctx.game.level >= 6) || save.bestWave >= 6,
+  },
+  {
+    id: 'eventTrio',
+    name: 'Trzy Znaki',
+    desc: 'Rozstrzygnij 3 wydarzenia między falami w jednym biegu.',
+    icon: 'i-spark',
+    color: '#c79bff',
+    sparks: 25,
+    check: (ctx) => (rs(ctx).eventsResolved || 0) >= 3,
+  },
+  {
+    id: 'ascensionFive',
+    name: 'Piąty Krąg',
+    desc: 'Ukończ pełny cykl na poziomie ascension 5 lub wyższym.',
+    icon: 'i-crown',
+    color: '#ff8a3d',
+    sparks: 50,
+    check: (ctx) => !!(ctx && ctx.extra && ctx.extra.cycleCleared) && (ctx.ascension || 0) >= 5,
+  },
+  {
+    id: 'resumeRun',
+    name: 'Powrót do Gry',
+    desc: 'Wznów zapisany bieg po przerwie.',
+    icon: 'i-clock',
+    color: '#4fe9ff',
+    sparks: 15,
+    check: (ctx) => !!(ctx && ctx.extra && ctx.extra.resumed),
   },
 ]);
 
@@ -506,11 +623,50 @@ export function evaluateAchievements(save, ctx = {}) {
     }
     if (ok) {
       save.achievements[def.id] = 1;
+      // Achievements pay out cosmetic sparks ("Iskry") once.
+      save.sparks = toInt(save.sparks, 0, 0, 1e9) + Math.max(0, Math.floor(Number(def.sparks) || 0));
       fresh.push(def);
     }
   }
   if (fresh.length) refreshUnlockedCharacters(save);
   return fresh;
+}
+
+/** Spark payout for a finished run (pure bonus on top of achievement sparks). */
+export function computeRunSparks(summary = {}) {
+  return cosmeticSparksForRun(summary);
+}
+
+/**
+ * Record a finished run in per-mode and per-character stats. Returns the
+ * cleaned { mode, character } keys that were updated.
+ */
+export function recordRunStats(save, summary = {}) {
+  const mode = MODE_IDS.includes(summary.mode) ? summary.mode : 'roguelite';
+  const character = CHAR_STAT_IDS.includes(summary.character) ? summary.character : 'none';
+  const score = toInt(summary.score, 0, 0);
+  const level = toInt(summary.level, 1, 1);
+  const time = toNum(summary.time, 0, 0, 1e7);
+  const bosses = toInt(summary.bosses, 0, 0);
+  const tokens = toInt(summary.tokens, 0, 0);
+  const modes = sanitizeUsageMap(save.modeStats, MODE_STAT_IDS);
+  const chars = sanitizeUsageMap(save.charStats, CHAR_STAT_IDS);
+  const bump = (entry) => {
+    entry.runs += 1;
+    entry.bestScore = Math.max(entry.bestScore, score);
+    entry.bestLevel = Math.max(entry.bestLevel, level);
+    entry.totalScore += score;
+    entry.playTime = Math.round((entry.playTime + time) * 10) / 10;
+    entry.bosses += bosses;
+    entry.totalTokens += tokens;
+  };
+  modes[mode] = modes[mode] || blankUsageStats();
+  bump(modes[mode]);
+  chars[character] = chars[character] || blankUsageStats();
+  bump(chars[character]);
+  save.modeStats = modes;
+  save.charStats = chars;
+  return { mode, character };
 }
 
 // ---------------------------------------------------------------------------

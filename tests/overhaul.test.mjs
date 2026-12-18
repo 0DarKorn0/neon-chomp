@@ -174,9 +174,9 @@ test('finishing wave 8 and 16 emits mazeGrow and rebuilds actors on the larger b
   assert.equal(grow2.length, 1);
   assert.deepEqual({ rings: grow2[0].rings, cols: grow2[0].cols, rowCount: grow2[0].rowCount }, { rings: 2, cols: 40, rowCount: 43 });
   assert.equal(game.pelletsRemaining, game.maze.totalPellets);
-  // Wave 17 is not a boss wave, and (17 − 1) % 5 = 1 so the biome wraps to sunset.
-  assert.equal(game.getBiome().id, 'sunset');
-  // The 5-world cycle is longer than the 4-wave pattern, so bosses now rotate.
+  // Wave 17 is not a boss wave, and (17 - 1) % 6 = 4 so the biome is cathedral.
+  assert.equal(game.getBiome().id, 'cathedral');
+  // The 6-world cycle is longer than the 4-wave pattern, so bosses now rotate.
   assert.equal(game.contract !== undefined, true);
   // Pac-Man, ghosts and fruit all sit on walkable / valid cells of the big maze.
   assert.ok(isPacWalkable(game.maze.rows, Math.floor(game.pac.x), Math.round(game.pac.y)));
@@ -320,14 +320,14 @@ test('ghost roster grows with waves and adds the boss every fourth wave', () => 
     const bosses = roster.filter((id) => bossIds.includes(id));
     assert.equal(bosses.length, isBossLevel(level) ? 1 : 0, `exactly one boss variant on wave ${level}`);
   }
-  // Bosses rotate with the 5-world cycle: 4→overlord, 8→harbinger, 12→ashlord,
-  // 16→architect, and wave 24 starts the next lap on overlord again.
+  // Bosses rotate through all four variants with every boss wave: 4→overlord,
+  // 8→harbinger, 12→ashlord, 16→architect, and wave 20 starts the next lap.
   assert.equal(getBossVariant(4).id, 'overlord');
   assert.equal(getBossVariant(8).id, 'harbinger');
   assert.equal(getBossVariant(12).id, 'ashlord');
   assert.equal(getBossVariant(16).id, 'architect');
-  assert.equal(getBossVariant(20).id, 'architect');
-  assert.equal(getBossVariant(24).id, 'overlord');
+  assert.equal(getBossVariant(20).id, 'overlord');
+  assert.equal(getBossVariant(24).id, 'harbinger');
   assert.deepEqual(getGhostRoster(8), [
     'blinky', 'pinky', 'inky', 'clyde', 'shade', 'warden', 'dasher', 'wraith', 'harbinger',
   ]);

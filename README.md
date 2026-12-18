@@ -1,6 +1,6 @@
 # NEON CHOMP
 
-Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.1.1**: **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **122 karty** (108 augmentów + 6 ewolucji + 8 Przeciążenia), **34 synergie**, **5 światów**, **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **automat między falami**, **pakt klątwa za legendę**, **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **ascension 0–10**, **16 osiągnięć**, **4 kapsuły startowe**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
+Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.2.0**: **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **150 kart** (132 augmenty + 10 ewolucji + 8 Przeciążeń), **38 synergii**, **6 światów** (w tym Stopiony Reaktor z bramami laserowymi), **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **wydarzenia między falami**, **automat między falami**, **pakt klątwa za legendę** (9 klątw), **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **zapis i wznowienie biegu w środku fali**, **ascension 0–10**, **20 osiągnięć**, **Iskry i Szata Neonów** (14 kosmetyków), **4 kapsuły startowe**, **statystyki per tryb i kapsuła**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
 
 Całość działa w czystym JavaScripcie (ES modules + Canvas 2D + Web Audio), **bez żadnych zależności runtime** i bez build-stepu. Oprawa to autorski styl **riso-arcade'owego plakatu na CRT-owym automacie**: atramentowe tło z półtonami i ziarnem, kremowe karty z twardym cieniem, jaskrawe plamy czerwieni, cyjanu, żółci i magenty oraz fonty Bungee / Saira Condensed / Space Mono.
 
@@ -8,7 +8,7 @@ Całość działa w czystym JavaScripcie (ES modules + Canvas 2D + Web Audio), *
 
 ### Najprościej: jeden plik offline (bez serwera, Node i internetu)
 
-**`neon-chomp-offline.html`** (ok. 1,3 MB) to cała gra w jednym pliku — skrypty, style, fonty i ikona są w nim osadzone. Skopiuj go na pendrive, wyślij mailem / przez komunikator albo wrzuć do chmury i otwórz dwuklikiem w przeglądarce (na komputerze lub Androidzie). Działa z `file://`, bez serwera, instalacji programów i połączenia z siecią — bez żadnych requestów sieciowych. Na iPhone lokalne pliki HTML bywają uciążliwe — tam najpewniejszy jest hosting z sekcji niżej (albo `neon-chomp-offline.html` wrzucony na dowolny darmowy hosting).
+**`neon-chomp-offline.html`** (ok. 1,4 MB) to cała gra w jednym pliku — skrypty, style, fonty i ikona są w nim osadzone. Skopiuj go na pendrive, wyślij mailem / przez komunikator albo wrzuć do chmury i otwórz dwuklikiem w przeglądarce (na komputerze lub Androidzie). Działa z `file://`, bez serwera, instalacji programów i połączenia z siecią — bez żadnych requestów sieciowych. Na iPhone lokalne pliki HTML bywają uciążliwe — tam najpewniejszy jest hosting z sekcji niżej (albo `neon-chomp-offline.html` wrzucony na dowolny darmowy hosting).
 
 Po zmianach w kodzie odświeżysz plik poleceniem `npm run offline` (`node tools/build-offline.mjs`).
 
@@ -29,11 +29,36 @@ Alternatywnie na Windows: kliknij dwukrotnie `start.cmd`. Inny port: `npm start 
 - **Jeden plik offline:** skopiuj `neon-chomp-offline.html` na telefon / inny komputer i otwórz w przeglądarce (patrz wyżej) — bez żadnych serwerów i programów.
 - **Ta sama sieć Wi-Fi:** na komputerze uruchom `npm run lan` (na Windows możesz też kliknąć dwukrotnie `start-lan.cmd`). Serwer wypisze adresy w stylu `http://192.168.1.42:4173` — wpisz taki adres w przeglądarce telefonu lub drugiego komputera. Oba urządzenia muszą być w tej samej sieci Wi-Fi, a przy pierwszym uruchomieniu zezwól Node.js w zaporze systemowej (sieć prywatna). Komputer z serwerem musi pozostać włączony.
 - **Kopia na innym komputerze:** skopiuj cały folder `neon-chomp`. Na miejscu odpal `npm start` / `start.cmd` (z Node 18+) albo bez Node: `python -m http.server 4173` (Python 3) i otwórz `http://localhost:4173`. Do samej gry wystarczą `index.html`, `src/`, `assets/`, `sw.js` i `manifest.webmanifest`; `server.mjs`, `package.json`, `start*.cmd` ułatwiają start, a `tests/` i `tools/` można pominąć.
-- **Publiczny link (telefon poza domem, każdy komputer):** gra to zwykłe pliki statyczne — wrzuć folder na darmowy hosting: Netlify Drop (przeciągnij folder `neon-chomp` na https://app.netlify.com/drop), Cloudflare Pages, GitHub Pages lub itch.io (ZIP z `index.html` w środku, opcja „This file will be played in the browser”). Dostajesz adres HTTPS działający wszędzie; rekordy zapisują się osobno w każdej przeglądarce (`localStorage`). Na `http://localhost` / `https://` gra jest też **PWA**: rejestruje service worker, cache'uje powłokę (58 pozycji) i pozwala dodać ją do ekranu głównego.
+- **Publiczny link (telefon poza domem, każdy komputer):** gra to zwykłe pliki statyczne — wrzuć folder na darmowy hosting: Netlify Drop (przeciągnij folder `neon-chomp` na https://app.netlify.com/drop), Cloudflare Pages, GitHub Pages lub itch.io (ZIP z `index.html` w środku, opcja „This file will be played in the browser”). Dostajesz adres HTTPS działający wszędzie; rekordy zapisują się osobno w każdej przeglądarce (`localStorage`). Na `http://localhost` / `https://` gra jest też **PWA**: rejestruje service worker, cache'uje powłokę (66 pozycji: 65 plików wersjonowanych per-plik + nawigacja) i pozwala dodać ją do ekranu głównego.
 
 > Nie otwieraj `index.html` dwuklikiem (`file://`) — przeglądarki blokują wtedy zewnętrzne moduły ES i fonty. Do otwierania z dysku służy `neon-chomp-offline.html`; `index.html` wymaga `http://` lub `https://`. PWA (manifest, ikony dotykowe, service worker) ładuje się wyłącznie na `http:`/`https:` — plik offline pozostaje w 100% samowystarczalny i nie wykonuje żadnych żądań sieciowych.
 
+## Co nowego w wersji 1.2.0
+
+Wydanie „Neonowe kombinacje”: zapis biegu w środku fali, nowa treść roguelite, meta-progresja z Iskrami oraz porządki techniczne.
+
+1. **Zapis i wznowienie biegu w środku fali** — pełny stan biegu (czas, wynik, fala, kapsuła, RNG, plansza, kropki, Pac-Man, duchy, hazardy, zdolności, stosy augmentów, klątwy, pakt, oferta wydarzenia, kontrakt, Zakłócenie, statystyki biegu) zapisuje się automatycznie w `localStorage` (`save.activeRun`) przy pauzie, wyjściu do menu i ukryciu karty przeglądarki. Po powrocie (nawet po zamknięciu i ponownym otwarciu karty) menu pokazuje **KONTYNUUJ** z trybem, falą, kapsułą i wynikiem; wznowienie przywraca dokładnie ten sam układ i zegar dzięki deterministycznemu `Game.serialize()` / `Game.loadSnapshot()`. Snapshot jest walidowany i czyszczony (uszkodzone lub nieznane pola nie wywalają gry), a nowy bieg albo game over go czyści. Za pierwsze wznowienie czeka osiągnięcie **Powrót do Gry** (+15 Iskier).
+2. **24 nowe augmenty (`src/augments/v12.js`)** — oparte na wyzwalaczach i warunkach zamiast płaskich procentów: Bateria Kinetyczna, Smuga Magnesu, Deflektor, Dziesięcina Duchów, Procent Łańcucha, Lustrzany Lęk, Kryształowa Konserwa, Fasetowany Pęd, Pryzmatyczna Bateria, Fasetowany Nadmiar, Ostatnia Linia, Duchowa Tarcza, Echo Zdolności, Iskra Szału, Zryw, Zapasowy Zryw, Powtórka Mocy, Krytyczny Kondensator, Złota Pieczęć, Kamienie Milowe, Uczta na Bossie, Lojalność Automatu, Ciężka Obecność i Słodka Zemsta. Katalog roguelite to teraz **150 kart**: 132 augmenty (44 zwykłe, 62 rzadkie, 21 epickich, 5 legendarnych) + 10 ewolucji + 8 Przeciążeń.
+3. **4 nowe ewolucje i 4 nowe synergie par** — Pętla Kinetyczna (Bateria Kinetyczna + Pryzmatyczna Bateria) odblokowuje **Silnik Wieczny**, Szklana Wola (Ostatnia Linia + Słodka Zemsta) → **Nieugięta Wola**, Mroźny Skarbiec (Kryształowa Konserwa + Pryzmatyczna Bateria) → **Wieczny Kryształ**, Łowiecki Instynkt (Ciężka Obecność + Procent Łańcucha) → **Szczytowy Drapieżnik**. Razem **10 ewolucji** i **38 synergii** (32 pary + 6 trio), w synergiach bierze udział 58 augmentów.
+4. **6. świat: Stopiony Reaktor (`reactor`)** — nowy biom od 6. fali z własną paletą, ścianami, muzyką i nowym hazardem: **bramy laserowe** (`laser`, cykl 3,6 s: 2,0 s aktywne i 1,6 s bezpieczne z ostrzeżeniem przed odpaleniem). Laser pojawia się od 9. fali (po dwa typy hazardów naraz), a rotacja hazardów wygląda tak: 5. taśmy, 6. lód, 7. portale, 8. drzwi, 9. laser + taśmy, 10. taśmy + lód, 12. portale + drzwi. Pełny cykl to teraz **6 fal** (bonus cyklu `1000 + 250 × cykl` na 6., 12., 18. fali), a bossy z co 4. fali rotują po kolei przez wszystkie cztery warianty.
+5. **3 nowe klątwy paktu** — **Puste Kieszenie** (żetony z nagród i kontraktów o połowę mniejsze, zaokrąglane w górę), **Tępe Krawędzie** (zdolności ładują się o 25% wolniej) i **Kruche Kryształy** (kryształy zostają na planszy o 1,5 s krócej); razem **9 klątw**.
+6. **Wydarzenia między falami** — po każdej 3. ukończonej fali (3, 6, 9…) **przed** draftem otwiera się nakładka wydarzenia z 3 opcjami:
+   - **Ołtarz Przekleństw** — *Dotknij ołtarza*: losowa klątwa, ale +3 żetony i +250 pkt; *Złóż 2 żetony*: +700 pkt, +25% ładunku zdolności i +15 Pulsu; *Odwróć się*: +100 pkt.
+   - **Zakład o Życie** — *Postaw życie*: 50% +1 życie (do limitu) i +600 pkt, 50% −1 życie (nigdy ostatnie); *Postaw 2 żetony*: +1 tarcza, +20 Pulsu i +300 pkt; *Nie ryzykuj*: +100 pkt.
+   - **Kapliczka** — *Pomodl się*: +1 tarcza i +15 Pulsu; *Medytuj*: pełny ładunek wszystkich zdolności i +200 pkt; *Złóż dziesięcinę*: −1 życie (nigdy ostatnie) za +3 żetony i +300 pkt.
+
+   Opcje z kosztem są nieaktywne, gdy brakuje żetonów albo zostałoby 0 żyć; wybór działa kliknięciem lub klawiszami `1`–`3` (`Esc` = bezpieczne wyjście, gdy jest dostępne). Po wyborze gra wraca do normalnego draftu augmentów. Wydarzenia mają własne osiągnięcie **Trzy Znaki** i są częścią zapisu biegu.
+7. **Szata Neonów (sklep kosmetyczny) za Iskry** — nowa waluta **Iskry**: za ukończony bieg (`wynik / 500 + fala + 4 × bossy + 5 × ascension`, mnożniki: Daily ×1,25, Boss Rush ×1,1, Classic ×0,75) oraz jednorazowo za osiągnięcia (20 trofeów = 500 Iskier). W menu **SZATA NEONÓW** (14 pozycji): 6 palet (Klasyczny Neon, Żar Popiołu, Miętowy Prąd, Orchidea, Burza Słoneczna, Głębia), 4 ramki planszy (Standardowa, Złocona, Obwód, Pustka) i 4 motywy gabinetu (Nocny Posterunek, Zachód, Szklarnia, Reaktor); 11 płatnych pozycji kosztuje łącznie 1145 Iskier. Kupno i zakładanie jednym kliknięciem, podgląd kolorów, blokada przy braku Iskier (`BRAKUJE N ✦`), zapis w `save.ownedCosmetics` / `save.equipped`, motyw działa natychmiast przez zmienne CSS.
+8. **20 osiągnięć i statystyki per tryb oraz per kapsuła** — nowe trofea: **Powrót do Gry** (wznowienie zapisu), **Serce Reaktora** (dotarcie do 6. fali), **Trzy Znaki** (3 wydarzenia w jednym biegu), **Piąty Krąg** (pełny cykl na Ascension ≥ 5), **Wyniesiony** (pełny cykl na Ascension ≥ 1) i zaktualizowane **Podróżnik Sześciu Światów** oraz **Zdobywca Pętli** (cykl = 6 fal). Każde osiągnięcie wypłaca Iskry (łącznie 500). Dziennik statystyk pokazuje dodatkowo osobną tabelę dla każdego trybu (`modeStats`) i każdej kapsuły (`charStats`): biegi, najlepszy wynik, najlepsza fala, średni wynik, czas, bossy i żetony.
+9. **Porządki techniczne** — `main.js` odchudzony o 5 czystych modułów `src/ui/*.js` (`format.js`, `tutorial.js`, `event-view.js`, `cosmetics-view.js`, `stats-view.js`, bez DOM, testowane w Node); **per-plikowe wersjonowanie cache** w service workerze (`PWA_ASSET_VERSIONS` w `src/pwa.js`, 65 plików z hashem `?v=…` w osobnym cache `neon-chomp-v1.2.0-files`, narzędzie `npm run pwa-versions`); nowy zestaw **testów wizualnych CDP** `tools/visual.mjs` (`npm run visual`, 6 viewportów od 1024×768 do 2560×1440, sprawdza menu, nakładki, wydarzenie i HUD pod kątem overflow i błędów konsoli) uruchamiany w CI; e2e rozszerzone do **15 kroków** (zapis/wznowienie po pełnym reloadzie, wydarzenie + draft, zakupy i trwałość kosmetyków, wersjonowany cache SW); offline `neon-chomp-offline.html` ma teraz 38 modułów (ok. 1,4 MB).
+
+10. **Balans i ekonomia (przegląd 1.2.0)** — cykl światów ujednolicony do 6 fal (bonus `1000 + 250 × cykl` na 6., 12., 18. fali; wcześniej renderer liczył go co 4 fale), bossy rotują z każdą falą bossową zamiast „po jednym na cykl” (stara formuła oparta na 5-światowym cyklu rozjeżdżała się z falami bossów co 4: na 16. i 20. fali pojawiał się pod rząd Architekt; teraz 4. Overlord, 8. Harbinger, 12. Władca Popiołu, 16. Architekt, 20. znów Overlord…). Po przeglądzie liczb: **Dziesięcina Duchów** wypłaca żeton tylko za pierwszą dwójkę duchów w jednej Mocy (wcześniej za każdą parę — przy 4–6 duchach dawało to 2–3 żetony z jednej Mocy), **Złota Pieczęć** sama zwiększa szansę na złote kropki o 8% (bez tego legendarny efekt był martwy bez innych kart złota), **Krytyczny Kondensator** sam daje +5% szansy na kryt na stos (wcześniej był martwą epiczną kartą bez innych kart krytyków), **Ciężka Obecność** spowalnia o 12% na stos (2 stosy = 24%, więc opisany limit 25% jest osiągalny z ewolucją), **Kamienie Milowe** dają +6 Pulsu i +40 pkt za stos co 50 kropek (poprzednie +8/+50 biło inne commony łączące Szał i punkty), **Złóż dziesięcinę** w kapliczce daje 3 żetony za życie (cena życia w automacie to 4 żetony, więc 2 żetony byłyby nieopłacalne), a klątwa **Puste Kieszenie** zmniejsza żetony o połowę zamiast o 25% (żeby realnie bolała wobec wartości legendy z paktu). Iskry za bieg rosną z ascension (`+5 × poziom`), więc wyższe poziomy trudności są opłacalne także w meta-progresji.
+
+Stan wydania: **198 testów** (`npm test`) w 12 plikach, **15/15 e2e** (`npm run e2e`), **6/6 viewportów** w testach wizualnych (`npm run visual`), offline `neon-chomp-offline.html` z 38 modułami, cache PWA `neon-chomp-v1.2.0`.
+
 ## Co nowego w wersji 1.1.1
+
+> Sekcja historyczna — liczby (174 testy, 12 kroków e2e, 30 modułów, `neon-chomp-v1.1.1`) dotyczą wydania 1.1.1. Aktualne wartości znajdziesz w sekcji 1.2.0 oraz w dalszej części README.
 
 Wydanie porządkowe po feedbacku z ekranów v1.1.0 —— 8 poprawek UI/UX + nowa opcja mobilna:
 
@@ -46,7 +71,7 @@ Wydanie porządkowe po feedbacku z ekranów v1.1.0 —— 8 poprawek UI/UX + now
 7. **Zamiana stron sterowania dotykowego** — nowa opcja w Ustawieniach („Zamień strony sterowania dotykowego (D-pad po prawej)”) zamienia miejscami D-pad i przyciski akcji na telefonie/tablecie (PL/EN, zapis w `save.settings.touchSwap`, domyślnie wyłączona).
 8. **Skalowanie UI na dużych monitorach** — nowe progi gęstości: ≥1600×900 (czytelniejszy HUD, większy automat, szersze menu i nakładki), ≥2200×1200 (2560×1440: automat 1040 px, stage do 2120 px, większe fonty i dialogi), kompaktowy układ dla niskich laptopów (1280×720, 1366×768) oraz dla tabletu 1024×768. Nakładki (ustawienia, osiągnięcia, statystyki, samouczek, pomoc, sklep, pauza, draft) mieszczą się bez przycinania na 1280–2560 px.
 
-Stan wydania: **174 testy** (`npm test`) i **12/12 e2e** (`npm run e2e`), offline `neon-chomp-offline.html` z 30 modułami, cache PWA `neon-chomp-v1.1.1`.
+Stan wydania 1.1.1 (historyczny): **174 testy** (`npm test`) i **12/12 e2e** (`npm run e2e`), offline `neon-chomp-offline.html` z 30 modułami, cache PWA `neon-chomp-v1.1.1`.
 
 ## Co nowego w wersji 1.1.0
 
@@ -85,16 +110,20 @@ Wszystkie 29 funkcji z planu v1.1 (+ wymagania dodatkowe: czytelne karty augment
 ## Co jest nowego względem klasyka
 
 - **Puls Szału (Neonowy Szał)** — wskaźnik rośnie za kropki, kulki energii, zjadane duchy i kryształy. Przy 100% wciśnij `SPACJĘ` (lub przycisk na mobile), aby na kilka sekund wejść w szał: **×2 punkty**, szybszy Pac-Man, spowolnione i jadalne duchy, fioletowo-złota aura oraz mocniejsza muzyka. Augmenty potrafią zmagazynować drugi ładunek (do 200%).
-- **Roguelite: 122 karty i draft po każdej fali** — wybierasz 1 kartę z 3 (albo 4 z augmentem **Szeroki Wybór**): 39 zwykłych, 53 rzadkie, 12 epickich, 4 legendarne + 6 ewolucji + 8 Przeciążenia. Stacki sumują się (od 1 do 6 kopii), a karty zmieniają sposób gry: ekonomia, ryzyko, tarcze, magnes, obrażenia bossów, kryształy, łańcuchy, zdolności i wiele więcej.
-- **34 synergie (28 par + 6 trio)** — łączenie konkretnych augmentów daje premie wykraczające poza zwykłe sumowanie stacków. Karty dopełniające synergię są **2,4× częściej** losowane w drafcie, mają złotą ramkę i podpowiedź, czego brakuje. 51 augmentów bierze udział w synergiach.
+- **Roguelite: 150 kart i draft po każdej fali** — wybierasz 1 kartę z 3 (albo 4 z augmentem **Szeroki Wybór**): 44 zwykłe, 62 rzadkie, 21 epickich, 5 legendarnych + 10 ewolucji + 8 Przeciążeń. Stacki sumują się (od 1 do 6 kopii), a karty zmieniają sposób gry: ekonomia, ryzyko, tarcze, magnes, obrażenia bossów, kryształy, łańcuchy, zdolności, wyzwalacze (koniec Mocy, wygaśnięcie kryształu, utrata tarczy, kamienie milowe) i wiele więcej. Od 1.2.0 katalog uzupełnia 24 augmenty z `src/augments/v12.js`.
+- **38 synergii (32 pary + 6 trio)** — łączenie konkretnych augmentów daje premie wykraczające poza zwykłe sumowanie stacków. Karty dopełniające synergię są **2,4× częściej** losowane w drafcie, mają złotą ramkę i podpowiedź, czego brakuje. 58 augmentów bierze udział w synergiach.
+- **6 światów i hazardy planszy** — NEON HARBOR, SUNSET GRID, TOXIC GARDEN, VOID ROYALE, PRISM CATHEDRAL i **STOPIONY REAKTOR** (od 6. fali). Każdy ma własną paletę, tło, ściany, kryształy i muzykę. Od 5. fali dochodzą taśmy, lodowisko, portale i drzwi jednokierunkowe, a od 9. fali **bramy laserowe** (cykl 3,6 s: 2,0 s aktywne + 1,6 s bezpieczne z ostrzeżeniem; od 9. fali po dwa typy hazardów naraz).
+- **Wydarzenia między falami** — po każdej 3. ukończonej fali (3, 6, 9…) **przed** draftem wybierasz jedną z 3 opcji wydarzenia: **Ołtarz Przekleństw** (losowa klątwa za +3 żetony i +250 pkt, opłata 2 żetonów za +700 pkt +25% ładunku zdolności +15 Pulsu albo odwrót za +100 pkt), **Zakład o Życie** (50% szans na +1 życie i +600 pkt, 50% na −1 życie nigdy ostatnie; 2 żetony za +1 tarczę +20 Pulsu +300 pkt; odwrót +100 pkt) i **Kapliczka** (modlitwa: +1 tarcza +15 Pulsu; medytacja: pełny ładunek zdolności +200 pkt; dziesięcina: −1 życie nigdy ostatnie za +3 żetony +300 pkt). Opcje z kosztem blokują się przy braku żetonów lub ostatnim życiu; wybór klawiszami `1`–`3` lub kliknięciem, `Esc` = bezpieczny odwrót. Wydarzenia nie zastępują draftu — po wyborze normalnie dobierasz kartę.
+- **Powtórki, seedy i tryby** — 4 tryby: **Roguelite** (pełny draft i meta), **Klasyczny Arcade** (bez augmentów i Zakłóceń, top 10), **Dzienny Bieg** (seed z daty UTC, jedna próba na dzień) i **Boss Rush** (same walki z bossami: Overlord → Harbinger → Władca Popiołu → Architekt Pustki, …). Do tego kod seeda, wyzwanie tygodniowe, ascension 0–10 i powtórki z eksportem JSON.
 - **8 kryształów z prawdziwymi efektami** — od Cyjanowego Kryształu do Rdzenia Nieskończoności (100 → 3000 pkt): Zryw (Puls + przyspieszenie), Moc, Gorączka Złota (×1,5 pkt), tarcza, życie, magnes, bańka czasu (spowolnienie duchów + nietykalność) i Rdzeń (Puls + Moc + Gorączka + tarcza). Pojawiają się po zjedzeniu ~30% kropek i znikają po 9,5 s.
-- **18 duchów** — 4 klasyczne (Blinky, Pinky, Inky, Clyde), 4 archetypy z 1.0 (Shade, Warden, Dasher, Wraith), 4 nowe z 1.1 (Mimik, Splitter, Blinker, Strażnik), 4 bossy (Overlord, Harbinger, Władca Popiołu, Architekt Pustki), 2 mini-bossy (Strażnik Wrót, Bliźniaki) i Sługa przywoływany przez Architekta. Co 4. falę jest boss, a od 9. fali na nieparzystych falach mini-boss; od 4. fali jeden z duchów jest elitarny (Furia, Złocony, Okuty).
+- **18 duchów** — 4 klasyczne (Blinky, Pinky, Inky, Clyde), 4 archetypy z 1.0 (Shade, Warden, Dasher, Wraith), 4 nowe z 1.1 (Mimik, Splitter, Blinker, Strażnik), 4 bossy (Overlord, Harbinger, Władca Popiołu, Architekt Pustki), 2 mini-bossy (Strażnik Wrót, Bliźniaki) i Sługa przywoływany przez Architekta. Co 4. falę jest boss (warianty rotują po kolei co falę bossową: 4. Overlord, 8. Harbinger, 12. Władca Popiołu, 16. Architekt, 20. znów Overlord…), a od 9. fali na nieparzystych falach mini-boss; od 4. fali jeden z duchów jest elitarny (Furia, Złocony, Okuty).
 - **16 Zakłóceń** — od 2. fali każda fala ma inną zasadę ze stałą premią i ceną (m.in. Lustrzany Labirynt, Gęsta Mgła, Śliskie Korytarze, Godziny Szczytu); rotacja bez powtórzeń w cyklu.
-- **5 światów i hazardy planszy** — NEON HARBOR, SUNSET GRID, TOXIC GARDEN, VOID ROYALE i PRISM CATHEDRAL. Każdy ma własną paletę, tło, ściany, kryształy i muzykę. Od 5. fali dochodzą taśmy, lodowisko, portale i drzwi jednokierunkowe.
 - **Rosnący labirynt** — plansza startuje jako 28×31, na 9. fali rośnie o pierścień do **34×37** (392 kulek), a na 17. fali do **40×43**. Nowe korytarze, dom duchów, tunel i kryształy przesuwają się razem z planszą.
 - **Krytyczne kęsy, combo i adrenalina** — kryty dają +75 pkt, łańcuch zjadanych duchów to 200 → 400 → 800 → 1600 pkt (×2 w Szału), a przy ostatnim życiu augmenty adrenaliny podbijają tempo i punkty.
 - **Tarcze, Druga Szansa, bossowie i ewolucje** — tarcze kumulują się do 5 i każda pochłania jedno zderzenie; **Druga Szansa** odradza na ostatnim życiu; pancerz (Warden, boss, elita Okuty, klątwa Pancerny Boss) wymaga kilku ugryzień w Mocy lub Szału, chyba że wzmocnisz obrażenia augmentami. Ewolucje zamieniają dopalone karty w nowe legendy.
-- **Oprawa** — plakatowa oprawa UI (karty z papieru, twarde cienie, taska z marquee, bezel i panel sterowania automatu), na płótnie sitodrukowe ściany z półtonami i przesuniętymi płytami CMYK, kropki jak nadruki, cząstki, wstrząsy, flesze, smugi, scanline'y CRT oraz w pełni syntezowana muzyka (7 utworów) i 38 efektów dźwiękowych (Web Audio, bez plików audio).
+- **Oprawa** — plakatowa oprawa UI (karty z papieru, twarde cienie, taska z marquee, bezel i panel sterowania automatu), na płótnie sitodrukowe ściany z półtonami i przesuniętymi płytami CMYK, kropki jak nadruki, cząstki, wstrząsy, flesze, smugi, scanline'y CRT oraz w pełni syntezowana muzyka (8 utworów: harbor, sunset, toxic, void, cathedral, reactor, boss, menu) i 41 efektów dźwiękowych (Web Audio, bez plików audio).
+- **Iskry i Szata Neonów** — meta-progresja kosmetyczna: Iskry zdobywasz za osiągnięcia (20 trofeów = 500 Iskier) i ukończone biegi (`wynik / 500 + fala + 4 × bossy + 5 × ascension`, min. 1; mnożniki: Daily ×1,25, Boss Rush ×1,1, Classic ×0,75, Roguelite ×1). W menu **SZATA NEONÓW** kupujesz i zakładasz 14 kosmetyków (6 palet, 4 ramki planszy, 4 motywy gabinetu; 3 startowe darmowe, 11 płatnych łącznie za 1145 Iskier). Motyw działa natychmiast przez zmienne CSS; zakupy i wybór zapisują się w `save.ownedCosmetics` / `save.equipped`. Dziennik statystyk pokazuje osobne tabele dla każdego trybu (`modeStats`) i każdej kapsuły (`charStats`).
+- **Zapis i wznowienie biegu** — w pauzie, przy wyjściu do menu i po ukryciu karty bieg trafia do `save.activeRun` (schemat zapisu v2). Po powrocie menu pokazuje **KONTYNUUJ** (tryb, fala, kapsuła, wynik); `Game.loadSnapshot()` odtwarza deterministycznie planszę, duchy, hazardy, RNG, draft, wydarzenie i pakt. Nowy bieg lub game over czyści zapis.
 - **Dostępność i responsywność** — układ 3-kolumnowy na desktopie, kompaktowy HUD + D-pad i przycisk Szału na telefonie, osobny układ poziomy, obsługa klawiatury, pada, swipe'ów i czytników ekranu (`aria-live`), tryb ograniczonego ruchu, wysokiego kontrastu i większego HUD, pomoc (`?`) z przyklejonym przyciskiem zamykania.
 
 ## Sterowanie
@@ -111,7 +140,7 @@ Wszystkie 29 funkcji z planu v1.1 (+ wymagania dodatkowe: czytelne karty augment
 | Pełny ekran | `F` |
 | Start / ponowna gra | `Enter` na podświetlonym przycisku lub kliknięcie |
 
-Domyślne klawisze (`DEFAULT_KEYS` w `src/meta.js`): ruch — strzałki, Szał — `Space`, Dash — `KeyQ`, Bomba — `KeyE`, Zamrożenie — `KeyR`. W ustawieniach można je zmienić (Esc anuluje, duplikat jest odrzucany). Gra automatycznie pauzuje się po ukryciu karty przeglądarki. Rekord, najlepsza fala, liczba biegów, wyciszenie, ustawienia, osiągnięcia, kapsuły, historia, top 10 arcade, dziennik dnia, samouczek i ostatnia powtórka zapisują się w `localStorage` (`neon-chomp-save-v1`).
+Domyślne klawisze (`DEFAULT_KEYS` w `src/meta.js`): ruch — strzałki, Szał — `Space`, Dash — `KeyQ`, Bomba — `KeyE`, Zamrożenie — `KeyR`. W ustawieniach można je zmienić (Esc anuluje, duplikat jest odrzucany). Gra automatycznie pauzuje się po ukryciu karty przeglądarki i zapisuje wtedy bieg do wznowienia. Rekord, najlepsza fala, liczba biegów, wyciszenie, ustawienia, osiągnięcia, kapsuły, historia, top 10 arcade, dziennik dnia, samouczek, ostatnia powtórka, Iskry, kosmetyki, statystyki per tryb/kapsuła oraz aktywny bieg zapisują się w `localStorage` (`neon-chomp-save-v1`). W wydarzeniach między falami klawisze `1`–`3` wybierają opcję, a `Esc` oznacza bezpieczny odwrót (gdy jest dostępny).
 
 ## Zasady w skrócie
 
@@ -121,10 +150,10 @@ Domyślne klawisze (`DEFAULT_KEYS` w `src/meta.js`): ruch — strzałki, Szał �
 - Kryształ = wartość tieru (100 → 3000 pkt) × mnożniki, plus efekt tieru (niektóre augmenty mogą go podwoić).
 - Zdolności: ładują się automatycznie (Dash ~5,5%/s, Bomba ~3,4%/s, Zamrożenie ~4,0%/s), startują z 45% ładunku, a kryształy i augmenty przyspieszają ładowanie. Dash daje chwilową nietykalność, Bomba odsyła zwykłe duchy do domu i zdejmuje pancerz bossom, Zamrożenie spowalnia wszystkie duchy.
 - Żetony: +2 za każdą falę bossową, +2 (lub więcej z augmentami) za wykonany kontrakt, z kryształów i wybranych kart; w automacie: Przerzut 2, Wyrzuć kartę 1, Dodatkowe życie 4, Ulepsz augment 3, Losowy kryształ 2 (ceny modyfikuje Inżynier i augmenty). Żetony nie przechodzą do save — są tylko w biegu.
-- Pakt po bossie: legendarny augment od razu + jedna trwała klątwa (Szybkie Cienie, Krótka Moc, Kruchy Szał, Szklane Życie, Złamane Tarcze lub Pancerny Boss); można odmówić i wybrać zwykłą kartę.
+- Pakt po bossie: legendarny augment od razu + jedna trwała klątwa z 9 dostępnych (Szybkie Cienie, Krótka Moc, Kruchy Szał, Szklane Życie, Złamane Tarcze, Pancerny Boss, Puste Kieszenie, Tępe Krawędzie, Kruche Kryształy); można odmówić i wybrać zwykłą kartę.
 - Startujesz z 3 życiami; limit to 5, a legendarne **Powiększone Serce** podnosi go do 6 (i od razu daje +1 życie). Co 10 000 pkt (lub częściej z augmentami) dostajesz dodatkowe życie.
 - Tarcze: maks. 5 na raz; każda chroni przed jednym zderzeniem i daje chwilę nietykalności.
-- Ukończenie fali = bonus `500 + 150 × numer fali` (bez mnożników) + wybór augmentu; co 4. fala dodatkowo `1000 + 250 × cykl`.
+- Ukończenie fali = bonus `500 + 150 × numer fali` (bez mnożników) + wybór augmentu; pełny cykl to 6 fal, więc co 6. fala (6., 12., 18.…) dodatkowo `1000 + 250 × cykl`.
 - Śmierć = utrata życia; po stracie ostatniego kończy się bieg i pojawia się podsumowanie statystyk (z przyciskami: Zagraj ponownie, Karta wyniku PNG, Zapisz powtórkę, Menu).
 
 ## Struktura projektu
@@ -134,60 +163,72 @@ neon-chomp/
 ├─ index.html               # szkielet UI, sprite SVG, wszystkie overlaye (papierowe dialogi)
 ├─ neon-chomp-offline.html  # cała gra w jednym pliku (offline, bez serwera) — wynik npm run offline
 ├─ manifest.webmanifest     # manifest PWA (ikony 192/512, theme-color, display standalone)
-├─ sw.js                    # service worker (module worker; precache 58 pozycji z src/pwa.js)
+├─ sw.js                    # service worker (module worker; PWA_ASSETS + per-plikowy PWA_ASSET_VERSIONS z src/pwa.js)
 ├─ server.mjs               # serwer statyczny (zero zależności, tryb lokalny i --lan, MIME .webmanifest)
 ├─ start.cmd                # szybki start na Windows (tylko ten komputer)
 ├─ start-lan.cmd            # szybki start dla telefonu / LAN na Windows
-├─ package.json             # skrypty npm start / dev / lan / offline / test / e2e; zero zależności
-├─ .github/workflows/ci.yml # CI: Node 20/22, testy, offline diff, e2e, artefakty
+├─ package.json             # skrypty npm start / dev / lan / offline / pwa-versions / test / e2e / visual; zero zależności
+├─ .github/workflows/ci.yml # CI: Node 20/22, testy, offline diff, e2e, testy wizualne, artefakty
 ├─ tools/
 │  ├─ build-offline.mjs     # skleja moduły ES, CSS i fonty w jeden plik HTML (zero zależności)
-│  └─ e2e.mjs               # testy e2e w Chromium: serwer statyczny + klient CDP na WebSocket
+│  ├─ pwa-versions.mjs      # wylicza i wpisuje hashe PWA_ASSET_VERSIONS (per-plikowy cache SW)
+│  ├─ e2e.mjs               # testy e2e w Chromium: serwer statyczny + klient CDP na WebSocket (15 kroków)
+│  └─ visual.mjs            # testy wizualne CDP: 6 viewportów 1024×768–2560×1440, overflow i błędy konsoli
 ├─ assets/
 │  ├─ favicon.svg
 │  ├─ icon-192.png, icon-512.png  # ikony PWA
 │  └─ fonts/                # Bungee, Saira Condensed, Space Mono (woff2) + licencje OFL
 ├─ src/
-│  ├─ constants.js          # stałe, tuning, definicje 18 duchów, bossy, mini-bossy, harmonogram
+│  ├─ constants.js          # stałe, tuning, definicje 18 duchów, bossy (rotacja co falę bossową), mini-bossy, harmonogram
 │  ├─ maze.js               # plansze 28×31 + pierścienie (34×37, 40×43), pellet grid, walidacja
 │  ├─ maze-geometry.js      # wyznaczanie pętli ścian dla renderera
-│  ├─ biomes.js             # 5 światów + 8 tierów kryształów
+│  ├─ biomes.js             # 6 światów (harbor, sunset, toxic, void, cathedral, reactor) + 8 tierów kryształów
 │  ├─ mutators.js           # 16 Zakłóceń i ich rotacja
-│  ├─ upgrades.js           # katalog (108 + 6 ewolucji + 8 Przeciążenia), synergie, statystyki, draft
-│  ├─ augments/             # karty pogrupowane tematycznie (importowane tylko przez upgrades.js)
+│  ├─ upgrades.js           # katalog (132 + 10 ewolucji + 8 Przeciążenia), 38 synergii, statystyki, draft
+│  ├─ augments/             # karty pogrupowane tematycznie (8 plików, w tym v12.js; importowane tylko przez upgrades.js)
 │  ├─ abilities.js          # definicje zdolności Dash / Bomba / Zamrożenie
 │  ├─ contracts.js          # 7 kontraktów fal
-│  ├─ pacts.js              # 6 klątw i logika paktu
+│  ├─ pacts.js              # 9 klątw i logika paktu
 │  ├─ shop.js               # 5 pozycji automatu
-│  ├─ hazards.js            # taśmy, lodowisko, portale, drzwi (od 5. fali)
-│  ├─ modes.js              # tryby, seedy (daily/weekly), ascension 0–10, RNG
-│  ├─ meta.js               # save, ustawienia, osiągnięcia (16), kapsuły (4), eksport/import, statystyki
+│  ├─ hazards.js            # taśmy, lodowisko, portale, drzwi, bramy laserowe (od 5. fali; laser od 9.)
+│  ├─ events.js             # wydarzenia między falami (ołtarz, zakład o życie, kapliczka) — czysta logika
+│  ├─ cosmetics.js          # Iskry, kosmetyki (palety/ramki/motywy), ceny, zakup i ekwipunek — czysta logika
+│  ├─ modes.js              # tryby, seedy (daily/weekly), ascension 0–10 (getAscensionMods), RNG
+│  ├─ meta.js               # save v2 (normalizeSave, exportSave, importSave), ustawienia, 20 osiągnięć, 4 kapsuły, statystyki
 │  ├─ replay.js             # format powtórek, sanityzacja i podsumowanie
 │  ├─ gamepad.js            # Gamepad API + wibracje (czyste funkcje)
 │  ├─ sharecard.js          # dane i rysowanie karty wyniku PNG 1200×1600
 │  ├─ i18n.js               # słowniki PL/EN, selektory tłumaczeń
-│  ├─ pwa.js                # manifest, lista PWA_ASSETS, instalacja linków i rejestracja SW
-│  ├─ engine.js             # deterministyczny silnik gry (czysty JS, bez DOM)
-│  ├─ renderer.js           # Canvas 2D w stylu sitodruku: świat, duchy, Pac-Man, hazardy, mgła, banery
+│  ├─ pwa.js                # manifest, PWA_ASSETS (66), PWA_ASSET_VERSIONS, instalacja linków i rejestracja SW
+│  ├─ engine.js             # deterministyczny silnik gry (czysty JS, bez DOM; serialize/loadSnapshot)
+│  ├─ renderer.js           # Canvas 2D w stylu sitodruku: świat, duchy, Pac-Man, hazardy, lasery, mgła, banery
 │  ├─ fx.js                 # cząstki, pierścienie, smugi, wstrząsy, flesze
-│  ├─ audio.js              # syntezator: 7 utworów + 38 SFX (Web Audio)
-│  ├─ main.js               # warstwa prezentacji: HUD, overlaye, wejście, zapis, PWA
+│  ├─ audio.js              # syntezator: 8 utworów + 41 SFX (Web Audio)
+│  ├─ main.js               # warstwa prezentacji: HUD, overlaye, wejście, zapis/wznowienie, kosmetyki, PWA
+│  ├─ ui/                   # czyste moduły bez DOM: format.js, tutorial.js, event-view.js, cosmetics-view.js, stats-view.js
 │  └─ styles.css            # cały styl: plakatowy interfejs, responsive, a11y
-└─ tests/                   # testy node:test (11 plików + helpers.mjs)
+└─ tests/                   # testy node:test (12 plików + helpers.mjs)
 ```
 
 Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany — losowość wstrzykuje się przez `new Game({ rng, seed, mode, ascension, character })`, a cała komunikacja ze światem zewnętrznym idzie przez kolejkę zdarzeń `drainEvents()`. Dzięki temu logika jest w pełni testowalna w Node, działają seedy, daily i powtórki. Pod `?debug=1` gra udostępnia `window.__NEON_CHOMP__` (między innymi `game`, `renderer`, `fx`, `synth`, `save`, `ui`, `processEvents`, `showUpgradeOverlay`, `startRun`, `startReplay`) do diagnostyki i testów w przeglądarce.
 
 ### Zapis i eksport
 
-- Klucz `localStorage`: `neon-chomp-save-v1`; `loadSave()` normalizuje typy i dokłada brakujące pola (`normalizeSave` w `src/meta.js`).
-- Pola: `bestScore`, `bestWave`, `runs`, `muted`, `settings` (muzyka/SFX, `musicOn`, `reduceFx`, `lang`, `vibration`, `touchSwap`, `highContrast`, `bigHud`, `keys`), `achievements`, `unlockedCharacters`, `character`, `bestAscension`, `daily`, `history`, `classicTop`, `tutorialDone`, `lastReplay`, `stats`.
+- Klucz `localStorage`: `neon-chomp-save-v1` (schemat `SAVE_VERSION = 2`); `loadSave()` normalizuje typy i dokłada brakujące pola (`normalizeSave` w `src/meta.js`), a starsze zapisy v1 dostają domyślne wartości nowych pól.
+- Pola: `bestScore`, `bestWave`, `runs`, `muted`, `settings` (muzyka/SFX, `musicOn`, `reduceFx`, `lang`, `vibration`, `touchSwap`, `highContrast`, `bigHud`, `keys`), `achievements`, `unlockedCharacters`, `character`, `bestAscension`, `daily`, `history`, `classicTop`, `tutorialDone`, `lastReplay`, `stats` (w tym `totalEvents`), a od 1.2.0: `sparks` (waluta Iskier), `ownedCosmetics`, `equipped` (paleta/ramka/motyw), `modeStats`, `charStats`, `activeRun` (zapisany bieg w środku fali lub `null`).
+- `activeRun` przechodzi przez `sanitizeActiveRun`: wymaga `v === 1`, poprawnego trybu, stanu `ready`/`playing`, seeda 1–64 znaków i rozmiaru JSON ≤ 160 000 znaków; uszkodzony snapshot jest odrzucany, a `Game.loadSnapshot()` dodatkowo czyści wszystkie pod-obiekty (nieznane augmenty/duchy są pomijane, wartości są ograniczane do dozwolonych zakresów).
 - Ustawienia → Zapisz: **EKSPORTUJ ZAPIS (JSON)** pobiera `neon-chomp-save.json` (`{ app: 'neon-chomp', version, save }`), **IMPORTUJ ZAPIS** waliduje plik i odrzuca śmieci bez zmiany save, **RESETUJ ZAPIS** pyta o potwierdzenie.
+
+### Iskry i kosmetyki
+
+- `cosmeticSparksForRun({ mode, score, level, bosses, ascension })` w `src/cosmetics.js`: `max(1, floor(score / 500) + level + bosses × 4 + ascension × 5)` z mnożnikiem trybu (Daily ×1,25, Boss Rush ×1,1, Classic ×0,75, Roguelite ×1). Iskry za osiągnięcia wypłaca `evaluateAchievements` jednorazowo (`def.sparks`, łącznie 500 za 20 trofeów).
+- `COSMETICS` (14 pozycji, 3 kategorie w `COSMETIC_CATEGORIES`): 6 palet (1 darmowa „Klasyczny Neon” + 5 płatnych: Żar Popiołu 60, Miętowy Prąd 75, Orchidea 90, Burza Słoneczna 110, Głębia 130), 4 ramki planszy (Standardowa darmowa + Złocona 80, Obwód 100, Pustka 140) i 4 motywy gabinetu (Nocny Posterunek darmowy + Zachód 90, Szklarnia 110, Reaktor 160). Łącznie 11 płatnych pozycji za 1145 Iskier.
+- Zakup i ekwipunek: `buyCosmetic(save, id)` / `equipCosmetic(save, id)` (czyste funkcje); UI w `main.js` + `src/ui/cosmetics-view.js` (`article.cosmetic-card`, `button[data-cosmetic-id][data-cosmetic-action]`), motyw przez zmienne CSS na `document.documentElement` (`--cosmetic-accent` itd.).
 
 ### PWA
 
-- `manifest.webmanifest` jest generowany z `MANIFEST` w `src/pwa.js` (test `tests/pwa.test.mjs` pilnuje zgodności), a `PWA_ASSETS` (58 pozycji: wszystkie 30 modułów, fonty, ikony, manifest, favicon, `./` i `./index.html`) to jedyne źródło listy precache.
-- `sw.js` to **module worker** importujący `PWA_CACHE_NAME` i `PWA_ASSETS` z `./src/pwa.js`; nawigacje obsługuje network-first z fallbackiem do cache, zasoby cache-first z cichym odświeżaniem w tle. Stare cache są usuwane przy aktywacji.
+- `manifest.webmanifest` jest generowany z `MANIFEST` w `src/pwa.js` (test `tests/pwa.test.mjs` pilnuje zgodności), a `PWA_ASSETS` (66 pozycji: 65 wersjonowanych plików — wszystkie 38 modułów, style, fonty, ikony, manifest, favicon, `index.html` — oraz `./`) to jedyne źródło listy precache. `PWA_ASSET_VERSIONS` (66 kluczy) trzyma 10-znakowe hashe treści generowane przez `npm run pwa-versions`.
+- `sw.js` to **module worker** importujący `PWA_CACHE_NAME`, `PWA_ASSETS` i `PWA_ASSET_VERSIONS` z `./src/pwa.js`; nawigacje obsługuje network-first z fallbackiem do cache, a wersjonowane pliki (`path?v=<hash>`) trafiają do osobnego cache `neon-chomp-v1.2.0-files` i są serwowane cache-first. Zmiana jednego pliku zmienia tylko jego URL w cache, więc stare i nowe wersje nie kolidują; stare cache są usuwane przy aktywacji.
 - `main.js` woła `installPwaHead({ doc, loc })` (dodaje link manifestu i apple-touch-icon tylko na `http:`/`https:`) oraz rejestruje SW z `{ scope: './', type: 'module' }`. Na `file://` (w tym `neon-chomp-offline.html`) nic się nie rejestruje i nie ma żadnych linków PWA.
 
 ### Wydajność
@@ -201,42 +242,51 @@ Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany 
 ## Testy
 
 ```bash
-npm test        # 174 testy node:test w 11 plikach
-npm run e2e     # 12 kroków e2e w Chromium (headless, zero zależności) + zrzuty w e2e-shots/
+npm test         # 198 testów node:test w 12 plikach
+npm run e2e      # 15 kroków e2e w Chromium (headless, zero zależności) + zrzuty w e2e-shots/
+npm run visual   # testy wizualne CDP na 6 viewportach (1024×768–2560×1440) + zrzuty w e2e-shots/
 ```
 
-Testy jednostkowe i kontraktowe (`node --test`, **174 testy w 11 plikach** + `helpers.mjs`):
+Testy jednostkowe i kontraktowe (`node --test`, **198 testów w 12 plikach** + `helpers.mjs`):
 
 - `engine.test.mjs` (37) — start, pauza, kropki, kryty, kulki energii, Moc, Szał, combo, tarcze, śmierć, kryształy, życia, magnes, powrót duchów do bazy i augmenty,
-- `upgrades.test.mjs` (16) — katalog 108 + 4 Przeciążenia, 34 synergie z realnym efektem, `computeStats`, limit kryta i magnesu, losowanie i ważenie ofert, boost kart dopełniających synergię, puste pule, `Szeroki Wybór`, limit `extraLife`,
-- `overhaul.test.mjs` (20) — rosnący labirynt (28×31 → 34×37 → 40×43), Zakłócenia, archetypy duchów (Shade, Dasher, Wraith), boss i elity, pancerz, wszystkie 8 efektów kryształów, Druga Szansa, wielokrotne tarcze z regeneracją, złote kropki, aktywacja synergii w drafcie i karty Przeciążenia,
-- `maze.test.mjs` (7) — geometria i walidacja plansz, rotacja światów i cykli,
-- `audio.test.mjs` (13) — struktura 7 utworów, sekcje, warstwy, limity gainów, 38 metod `sfx*`, brak `Math.random` w schedulerze, miękkie krzywe,
+- `upgrades.test.mjs` (16) — katalog 132 + 4 Przeciążenia, 38 synergii z realnym efektem, `computeStats`, limit kryta i magnesu, losowanie i ważenie ofert, boost kart dopełniających synergię, puste pule, `Szeroki Wybór`, limit `extraLife`,
+- `overhaul.test.mjs` (20) — rosnący labirynt (28×31 → 34×37 → 40×43), Zakłócenia, archetypy duchów (Shade, Dasher, Wraith), boss i elity (rotacja wariantów co falę bossową), pancerz, wszystkie 8 efektów kryształów, Druga Szansa, wielokrotne tarcze z regeneracją, złote kropki, aktywacja synergii w drafcie i karty Przeciążenia,
+- `maze.test.mjs` (7) — geometria i walidacja plansz, rotacja 6 światów i cykli,
+- `audio.test.mjs` (13) — struktura 8 utworów, sekcje, warstwy, limity gainów, 41 metod `sfx*`, brak `Math.random` w schedulerze, miękkie krzywe,
 - `v11-engine.test.mjs` (23) — tryby (classic/daily/bossrush/roguelite), seedy i ascension, kapsuły, 16 Zakłóceń (w tym brak inwersji sterowania), 4 nowe archetypy, 4 bossy i mini-bossy, hazardy, pakt i klątwy, kontrakty, sklep i żetony, zdolności, ewolucje, narzędzia draftu (reroll/recycle/double pick), eventy, powtórki i determinizm,
 - `v11-modules.test.mjs` (20) — `modes.js`, `meta.js` (save/export/import/osiągnięcia/statystyki), `pacts.js`, `contracts.js`, `shop.js`, `hazards.js`, `replay.js`, `abilities.js`, `gamepad.js`, `sharecard.js`, `i18n.js`, `pwa.js`,
-- `ui-contract.test.mjs` (24) — spójność ID między `index.html` i `main.js`, semantyka nakładek (dialog/alertdialog/status, `hidden`), ikony SVG, klucze i18n PL/EN, brak inwersji sterowania, klasy CSS, czytelność kart augmentów (≥16 px, ciemny atrament), zero `shadowBlur` poza sprite'em, brak transform/filter na obudowie automatu, klawisze domyślne, fonty i licencje, zbilansowane nawiasy CSS, a od 1.1.1: chipsy trybów, panel posiadanych augmentów w drafcie, podgląd zablokowanych kapsuł, `touchSwap` i progi desktopowe 1600/2200 px,
-- `pwa.test.mjs` (8) — manifest zgodny z `MANIFEST`, ikony PNG 192/512, kompletność i unikalność `PWA_ASSETS` (58), spójność `PWA_CACHE_NAME` z wersją `package.json`, kontrakt `sw.js`, wstrzykiwanie linków tylko na http(s), workflow CI, kontrakt harnessu e2e,
+- `v12.test.mjs` (18) — zapis/wznowienie (`serialize`/`loadSnapshot`, odrzucanie uszkodzonych snapshotów, determinizm), wydarzenia między falami (`EVENTS`, `rollEventOffer`, dostępność opcji, `resolveEvent`), 24 nowe augmenty i 4 ewolucje, 6. świat i lasery, 9 klątw, Iskry i kosmetyki (`cosmeticSparksForRun`, zakup/ekwipunek/normalizacja), osiągnięcia i statystyki per tryb/kapsuła, czyste moduły `src/ui/*.js`, schemat zapisu v2,
+- `ui-contract.test.mjs` (28) — spójność ID między `index.html` i `main.js`, semantyka nakładek (dialog/alertdialog/status, `hidden`), ikony SVG, klucze i18n PL/EN, brak inwersji sterowania, klasy CSS, czytelność kart augmentów (≥16 px, ciemny atrament), zero `shadowBlur` poza sprite'em, brak transform/filter na obudowie automatu, klawisze domyślne, fonty i licencje, zbilansowane nawiasy CSS, chipsy trybów, panel posiadanych augmentów w drafcie, podgląd zablokowanych kapsuł, `touchSwap`, progi desktopowe 1600/2200 px, a od 1.2.0: nakładki wydarzenia i Szaty Neonów, przycisk Kontynuuj i elementy kosmetyków,
+- `pwa.test.mjs` (10) — manifest zgodny z `MANIFEST`, ikony PNG 192/512, kompletność i unikalność `PWA_ASSETS` (66) i `PWA_ASSET_VERSIONS`, spójność `PWA_CACHE_NAME` z wersją `package.json`, kontrakt `sw.js` (w tym cache per plik), wstrzykiwanie linków tylko na http(s), workflow CI (testy, offline diff, e2e, visual), kontrakt harnessu e2e i narzędzia `pwa-versions`,
 - `server.test.mjs` (4) — typy MIME, ochrona przed path traversal, 404/405, adresy LAN i parsowanie opcji `--lan` / `--port` / `--host`,
-- `offline.test.mjs` (2) — samodzielny plik `neon-chomp-offline.html` (30 modułów): brak zewnętrznych odwołań, fonty i ikona w data URI, poprawna składnia skryptu, zgodność pliku ze źródłami.
+- `offline.test.mjs` (2) — samodzielny plik `neon-chomp-offline.html` (38 modułów, w tym 5 `src/ui/*.js`): brak zewnętrznych odwołań, fonty i ikona w data URI, poprawna składnia skryptu, zgodność pliku ze źródłami.
 
 ### Testy e2e w przeglądarce
 
-`npm run e2e` (`node tools/e2e.mjs`) nie wymaga żadnych paczek npm ani Playwrighta: sam szuka Chrome/Edge (`CHROME_PATH` ma priorytet), uruchamia go headless z losowym profilem, podnosi `createStaticServer()` na efemerycznym porcie `127.0.0.1` i steruje stroną przez CDP (własny, minimalny klient WebSocket na `node:net`). Kroki:
+`npm run e2e` (`node tools/e2e.mjs`) nie wymaga żadnych paczek npm ani Playwrighta: sam szuka Chrome/Edge (`CHROME_PATH` ma priorytet), uruchamia go headless z losowym profilem, podnosi `createStaticServer()` na efemerycznym porcie `127.0.0.1` i steruje stroną przez CDP (własny, minimalny klient WebSocket na `node:net`). 15 kroków:
 
 1. start po `http://` w menu, linki PWA, mieszczenie się menu na 1440×900, zrzut `e2e-01-menu.png`,
-2. rejestracja service workera, cache `neon-chomp-v1.1.1` z ≥50 pozycjami i `index.html`,
+2. rejestracja service workera, cache powłoki `neon-chomp-v1.2.0` (≥50 pozycji, `index.html`) i osobny cache plików wersjonowanych (`?v=`),
 3. tryby w menu, normalizacja seeda, ascension, zablokowane kapsuły,
-4. nakładki: ustawienia (suwaki, checkboxy, remap 8 akcji, język), osiągnięcia (16 kart), statystyki, samouczek, pomoc,
+4. nakładki: ustawienia (suwaki, checkboxy, remap 8 akcji, język), osiągnięcia (20 kart), statystyki (także per tryb/kapsuła), samouczek, pomoc,
 5. start biegu roguelite z seeda `E2E42`, zrzut `e2e-02-run.png`,
 6. zdolności Dash/Bomba/Zamrożenie z klawiatury (`Q`/`E`/`R`) i licznik użyć,
 7. pauza `P` i powrót przyciskiem Wznów,
 8. draft po ukończeniu fali: 3 karty, opis ≥16 px, darmowy przerzut, zrzut `e2e-03-draft.png`,
 9. automat: 5 pozycji, zakup Przerzutu, powrót do draftu, wybór karty → fala 2,
-10. offline `file://…/neon-chomp-offline.html?debug=1`: brak linków PWA i SW, zero zewnętrznych requestów, start biegu, zrzut `e2e-04-offline-run.png`,
-11. widok mobilny 390×844 (DPR 2): brak poziomego przewijania, czytelne przyciski i canvas, zrzuty `e2e-05-mobile-menu.png`, `e2e-06-mobile-run.png`,
-12. brak błędów konsoli, wyjątków i wpisów `Log` poziomu error.
+10. zapis w środku fali: wyjście do menu, pełny reload strony (`Page.navigate`), przycisk **KONTYNUUJ**, wznowienie z tym samym wynikiem/falą i osiągnięcie `resumeRun`, zrzuty `e2e-04-continue-menu.png`, `e2e-04-resumed.png`,
+11. wydarzenie między falami na fali 3: nakładka z 3 opcjami → wybór → draft → fala 4, zrzuty `e2e-05-event.png`, `e2e-05-draft-after-event.png`,
+12. Szata Neonów: 3 grupy/14 kart, zakup i założenie kosmetyku, trwałość po reloadzie, blokada przy braku Iskier (`BRAKUJE N ✦`, nieudany zakup nie zmienia salda ani własności), zrzuty `e2e-06-cosmetics.png`, `e2e-06-cosmetics-equipped.png`,
+13. offline `file://…/neon-chomp-offline.html?debug=1`: brak linków PWA i SW, zero zewnętrznych requestów, start biegu, zrzut `e2e-04-offline-run.png`,
+14. widok mobilny 390×844 (DPR 2): brak poziomego przewijania, czytelne przyciski i canvas, zrzuty `e2e-05-mobile-menu.png`, `e2e-06-mobile-run.png`,
+15. brak błędów konsoli, wyjątków i wpisów `Log` poziomu error.
 
 Zrzuty trafiają do `e2e-shots/` (gitignored); przy błędzie skrypt zapisuje `failure-NN.png` i kończy się kodem 1. W CI (`.github/workflows/ci.yml`) ten sam zestaw kroków działa na Node 20 i 22, a zrzuty są uploadowane jako artefakt.
+
+### Testy wizualne
+
+`npm run visual` (`node tools/visual.mjs`, zero zależności, ten sam mechanizm CDP co e2e) otwiera grę na **6 viewportach**: 1024×768, 1280×720, 1440×900, 1600×900, 1920×1080 i 2560×1440. Dla każdego sprawdza menu, nakładki (osiągnięcia, statystyki, Szata Neonów, wydarzenie), HUD oraz brak poziomego overflow i błędów konsoli, zapisując zrzuty do `e2e-shots/` (lub `VISUAL_OUT`). Zmienne: `CHROME_PATH`, `VISUAL_HEADFUL=1`, `VISUAL_VIEWPORTS=1024x768,1920x1080`, `VISUAL_OUT`. W CI działa na obu wersjach Node i uploaduje zrzuty jako artefakt `visual-screenshots-node-*`.
 
 ## Licencje
 

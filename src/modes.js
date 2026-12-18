@@ -60,14 +60,23 @@ export function hashString(text) {
 
 /** Deterministic mulberry32 PRNG returning floats in [0, 1). */
 export function mulberry32(seed) {
-  let state = (Number(seed) >>> 0) || 0x9e3779b9;
-  return function next() {
+  const initial = (Number(seed) >>> 0) || 0x9e3779b9;
+  let state = initial;
+  const next = function next() {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  // Save/resume snapshot hooks: pure read + restore of the 32-bit stream state.
+  next.getState = () => state >>> 0;
+  next.setState = (value) => {
+    const n = Number(value);
+    state = Number.isFinite(n) ? (n >>> 0) || initial : initial;
+    return state;
+  };
+  return next;
 }
 
 /** Stable 32-bit integer derived from a seed code. */

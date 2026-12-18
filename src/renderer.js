@@ -16,6 +16,7 @@ import {
 } from './constants.js';
 import { getFruitTier, FRUIT_TIERS } from './biomes.js';
 import { traceWallLoops } from './maze-geometry.js';
+import { isLaserActive, LASER_PERIOD, LASER_ON } from './hazards.js';
 
 const TAU = Math.PI * 2;
 const DOT_SPRITE_SIZE = 48;
@@ -880,6 +881,68 @@ export class Renderer {
         withAlpha('#d9fff5', pulse),
         Math.max(1.8, 2.6 * k),
       );
+    }
+
+    // Pulsing laser gates (reactor world): bright when active, emitters when off.
+    for (const laser of f.lasers || []) {
+      const active = isLaserActive(laser, game.time || 0);
+      const raw = (game.time || 0) + (Number(laser.phase) || 0);
+      const cycleT = ((raw % LASER_PERIOD) + LASER_PERIOD) % LASER_PERIOD;
+      const warn = !active && cycleT > LASER_PERIOD - 0.55;
+      for (const cell of laser.cells || []) {
+        const rect = this.cellRect(cell.c, cell.r);
+        const cx = rect.x + tile / 2;
+        const cy = rect.y + tile / 2;
+        ctx.save();
+        roundedRectPath(ctx, rect.x + 1.5, rect.y + 1.5, tile - 3, tile - 3, tile * 0.16);
+        ctx.fillStyle = withAlpha('#ff4f6d', active ? 0.2 : warn ? 0.1 : 0.05);
+        ctx.fill();
+        ctx.strokeStyle = withAlpha('#ff8a5c', active ? 0.8 : warn ? 0.55 : 0.3);
+        ctx.lineWidth = Math.max(1.1, 1.4 * k);
+        if (!active) ctx.setLineDash([tile * 0.12, tile * 0.12]);
+        ctx.stroke();
+        ctx.restore();
+        if (active) {
+          ctx.save();
+          // Hot beam along the gate's main axis with a pale core.
+          const first = laser.cells[0];
+          const horizontal = Math.abs(cell.r - first.r) === 0 && Math.abs(cell.c - first.c) > 0;
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = withAlpha('#ff4f6d', 0.9);
+          ctx.lineWidth = Math.max(4, tile * 0.3);
+          ctx.beginPath();
+          if (horizontal) {
+            ctx.moveTo(rect.x + 2, cy);
+            ctx.lineTo(rect.x + tile - 2, cy);
+          } else {
+            ctx.moveTo(cx, rect.y + 2);
+            ctx.lineTo(cx, rect.y + tile - 2);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = withAlpha('#fff0d6', 0.95);
+          ctx.lineWidth = Math.max(1.4, tile * 0.09);
+          ctx.beginPath();
+          if (horizontal) {
+            ctx.moveTo(rect.x + 2, cy);
+            ctx.lineTo(rect.x + tile - 2, cy);
+          } else {
+            ctx.moveTo(cx, rect.y + 2);
+            ctx.lineTo(cx, rect.y + tile - 2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // Emitter nodes at both tile edges.
+          ctx.save();
+          const em = Math.max(2, tile * 0.14);
+          ctx.fillStyle = withAlpha('#ff8a5c', warn ? 0.9 : 0.6);
+          ctx.beginPath();
+          ctx.arc(rect.x + tile * 0.16, cy, em, 0, TAU);
+          ctx.arc(rect.x + tile * 0.84, cy, em, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
     }
   }
 
@@ -2117,7 +2180,7 @@ export class Renderer {
     if (game.state === 'levelclear') {
       const hasDraft = mode !== 'classic' && mode !== 'bossrush';
       const bonus = Math.round((500 + game.level * 150) * (game.stats.levelBonusMult || 1));
-      const cycleBonus = hasDraft && game.level % 4 === 0 ? 1000 + (game.cycle || 1) * 250 : 0;
+      const cycleBonus = hasDraft && game.level % 6 === 0 ? 1000 + (game.cycle || 1) * 250 : 0;
       const pulse = 0.95 + 0.05 * Math.abs(Math.sin(t * 6));
       const accent = '#ffe14a';
       const accent2 = '#ff5fd8';

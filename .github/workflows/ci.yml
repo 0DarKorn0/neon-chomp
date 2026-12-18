@@ -39,11 +39,23 @@ jobs:
       - name: Testy e2e w przeglądarce (Chrome headless)
         run: npm run e2e
 
+      - name: Testy wizualne (6 viewportów, 1024–2560)
+        run: npm run visual
+
       - name: Zrzuty ekranu e2e
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots-node-${{ matrix.node-version }}
+          path: e2e-shots
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Zrzuty ekranu testów wizualnych
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-screenshots-node-${{ matrix.node-version }}
           path: e2e-shots
           if-no-files-found: ignore
           retention-days: 7

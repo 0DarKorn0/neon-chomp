@@ -583,6 +583,12 @@ async function main() {
           const cache = await caches.open(key);
           cached[key] = (await cache.keys()).length;
         }
+        const filesKey = 'neon-chomp-v1.2.0-files';
+        let versioned = [];
+        if (keys.includes(filesKey)) {
+          const filesCache = await caches.open(filesKey);
+          versioned = (await filesCache.keys()).map((req) => new URL(req.url).pathname + new URL(req.url).search);
+        }
         const match = await caches.match('./index.html');
         return {
           supported: true,
@@ -591,15 +597,23 @@ async function main() {
           scope: reg.scope,
           keys,
           cached,
+          versioned,
           hasIndex: !!match,
         };
       })()`);
       assert.equal(pwa.supported, true, 'service workers supported');
       assert.equal(pwa.ready, true, 'navigator.serviceWorker.ready resolved');
       assert.equal(pwa.active, true);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.1.1'), `cache name present (${pwa.keys.join(', ')})`);
-      const count = pwa.cached['neon-chomp-v1.1.1'] || 0;
+      assert.ok(pwa.keys.includes('neon-chomp-v1.2.0'), `cache name present (${pwa.keys.join(', ')})`);
+      const count = pwa.cached['neon-chomp-v1.2.0'] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
+      assert.ok(pwa.keys.includes('neon-chomp-v1.2.0-files'), 'versioned per-file cache present');
+      assert.equal(pwa.versioned.length, 65, 'per-file cache holds 65 content-hashed assets');
+      assert.ok(
+        pwa.versioned.every((u) => /\?v=[0-9a-f]{10}$/.test(u)),
+        'every versioned cache entry ends with a content hash',
+      );
+      assert.ok(pwa.versioned.some((u) => u.startsWith('/src/engine.js?v=')), 'engine module is version-cached');
       assert.equal(pwa.hasIndex, true);
     });
 
@@ -704,10 +718,12 @@ async function main() {
         overlay: window.__NEON_CHOMP__.ui.overlay,
         cards: document.querySelectorAll('#achievementsOverlay .achievement-card').length,
         icos: document.querySelectorAll('#achievementsOverlay .achievement-ico').length,
+        sparks: document.getElementById('achievementsSparks').textContent.trim(),
       }))()`);
       assert.equal(ach.overlay, 'achievements');
-      assert.equal(ach.cards, 16, '16 achievements listed');
-      assert.equal(ach.icos, 16);
+      assert.equal(ach.cards, 20, '20 achievements listed');
+      assert.equal(ach.icos, 20);
+      assert.match(ach.sparks, /ISKIER/);
       await cdp.evaluate(`document.getElementById('btnCloseAchievements').click()`);
       await cdp.waitFor(`document.getElementById('achievementsOverlay').hidden`, { label: 'achievements closed' });
 
@@ -963,7 +979,404 @@ async function main() {
       assert.equal(afterPick.wave, '02');
     });
 
-    // --- 10. Offline single-file build ------------------------------------
+    // --- 10. Mid-run save & resume -----------------------------------------
+    await step('mid-run save survives exiting to menu and a full page reload', async () => {
+      await cdp.waitFor(`window.__NEON_CHOMP__.game.state === 'playing'`, { timeout: 6000, label: 'wave 2 playing' });
+      await sleep(500);
+      await pressKey(cdp, 'p');
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.game.paused === true && ${overlayVisible('pauseOverlay')}`,
+        { label: 'pause before exit' },
+      );
+      const paused = await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        return {
+          time: E.game.time,
+          score: E.game.score,
+          level: E.game.level,
+          tokens: E.game.tokens,
+          lives: E.game.lives,
+          pacX: E.game.pac.x,
+          pacY: E.game.pac.y,
+          pellets: E.game.pelletsRemaining,
+        };
+      })()`);
+      await cdp.evaluate(`document.getElementById('btnMenuPause').click()`);
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.ui.overlay === 'menu' && ${overlayVisible('menuOverlay')} && !document.getElementById('btnContinue').hidden`,
+        { label: 'back in menu with continue' },
+      );
+      const menu = await cdp.evaluate(`(() => {
+        const raw = JSON.parse(localStorage.getItem('neon-chomp-save-v1') || 'null');
+        const active = raw && raw.activeRun;
+        const btn = document.getElementById('btnContinue');
+        return {
+          state: window.__NEON_CHOMP__.game.state,
+          btnDisabled: btn.disabled,
+          btnText: btn.textContent.replace(/\\s+/g, ' ').trim(),
+          active: active
+            ? {
+                v: active.v,
+                mode: active.mode,
+                seed: active.seed,
+                state: active.state,
+                level: active.level,
+                time: active.time,
+                score: active.score,
+                tokens: active.tokens,
+                lives: active.lives,
+                pacX: active.pac.x,
+                pacY: active.pac.y,
+                pellets: active.pelletsRemaining,
+              }
+            : null,
+        };
+      })()`);
+      assert.equal(menu.state, 'menu');
+      assert.equal(menu.btnDisabled, false);
+      assert.match(menu.btnText, /KONTYNUUJ/);
+      assert.match(menu.btnText, /fala 2/i, 'continue button shows the saved wave');
+      assert.ok(menu.active, 'activeRun persisted in localStorage');
+      assert.equal(menu.active.v, 1);
+      assert.equal(menu.active.mode, 'roguelite');
+      assert.equal(menu.active.seed, 'E2E42');
+      assert.equal(menu.active.state, 'playing');
+      assert.equal(menu.active.level, paused.level);
+      assert.equal(menu.active.time, paused.time, 'snapshot stores the exact run clock');
+      assert.equal(menu.active.score, paused.score);
+      assert.equal(menu.active.tokens, paused.tokens);
+      assert.equal(menu.active.lives, paused.lives);
+      assert.equal(menu.active.pacX, paused.pacX, 'Pac-Man saved on the same tile');
+      assert.equal(menu.active.pacY, paused.pacY);
+      assert.equal(menu.active.pellets, paused.pellets);
+
+      // Full browser reload: the snapshot must survive a localStorage round-trip.
+      await cdp.send('Page.navigate', { url: baseUrl });
+      await cdp.waitFor(bootExpr, { timeout: 12000, label: 'boot after reload' });
+      await cdp.waitFor(
+        `!document.getElementById('btnContinue').hidden && !document.getElementById('btnContinue').disabled`,
+        { label: 'continue button after reload' },
+      );
+      await shot('e2e-04-continue-menu');
+      await cdp.evaluate(`document.getElementById('btnContinue').click()`);
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.game.seed === 'E2E42' && window.__NEON_CHOMP__.game.state === 'playing' && window.__NEON_CHOMP__.game.level === 2`,
+        { timeout: 6000, label: 'run resumed' },
+      );
+      const resumed = await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        const raw = JSON.parse(localStorage.getItem('neon-chomp-save-v1') || 'null');
+        const active = raw && raw.activeRun;
+        return {
+          overlay: E.ui.overlay,
+          paused: E.game.paused,
+          menuHidden: document.getElementById('menuOverlay').hidden,
+          upgradeHidden: document.getElementById('upgradeOverlay').hidden,
+          pausedOverlayHidden: document.getElementById('pauseOverlay').hidden,
+          wave: document.getElementById('uiWave').textContent.trim(),
+          time: E.game.time,
+          score: E.game.score,
+          lives: E.game.lives,
+          tokens: E.game.tokens,
+          achievements: raw ? raw.achievements : null,
+          sparks: raw ? raw.sparks : 0,
+          refreshed: active
+            ? { time: active.time, score: active.score, level: active.level, pacX: active.pac.x, pacY: active.pac.y }
+            : null,
+        };
+      })()`);
+      assert.equal(resumed.overlay, null);
+      assert.equal(resumed.paused, false);
+      assert.equal(resumed.menuHidden, true);
+      assert.equal(resumed.upgradeHidden, true);
+      assert.equal(resumed.pausedOverlayHidden, true);
+      assert.equal(resumed.wave, '02');
+      assert.ok(resumed.time >= paused.time && resumed.time < paused.time + 2, 'run clock continues from the snapshot');
+      assert.ok(resumed.score >= paused.score, 'score kept after resume');
+      assert.equal(resumed.lives, paused.lives);
+      assert.equal(resumed.tokens, paused.tokens);
+      assert.ok(resumed.refreshed, 'resumed run re-saved to localStorage');
+      assert.equal(resumed.refreshed.level, 2);
+      assert.equal(resumed.refreshed.time, paused.time, 're-save matches the restored clock');
+      assert.equal(resumed.refreshed.score, paused.score);
+      assert.equal(resumed.refreshed.pacX, paused.pacX, 'resumed Pac-Man starts on the saved tile');
+      assert.equal(resumed.refreshed.pacY, paused.pacY);
+      assert.equal(resumed.achievements && resumed.achievements.resumeRun, 1, 'resumeRun achievement unlocked');
+      assert.ok(resumed.sparks >= 15, 'resume paid achievement sparks');
+      await shot('e2e-04-resumed');
+    });
+
+    // --- 11. Inter-wave event ------------------------------------------------
+    await step('inter-wave event overlay resolves a choice before the augment draft', async () => {
+      await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        E.game.level = 3;
+        E.game.prepareLevel();
+        E.game.state = 'playing';
+        E.game.paused = false;
+        E.game.drainEvents();
+        E.game.completeLevel();
+        E.processEvents(E.game.drainEvents());
+      })()`);
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.game.state === 'levelclear' && !!window.__NEON_CHOMP__.game.eventOffer && window.__NEON_CHOMP__.ui.overlay === 'event' && ${overlayVisible('eventOverlay')}`,
+        { timeout: 6000, label: 'event overlay' },
+      );
+      const ev = await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        const buttons = [...document.querySelectorAll('#eventChoices .event-choice')];
+        return {
+          offerId: E.game.eventOffer.id,
+          offerName: E.game.eventOffer.name,
+          offerChoices: E.game.eventOffer.choices.map((c) => c.id),
+          title: document.getElementById('eventTitle').textContent.trim(),
+          desc: document.getElementById('eventDesc').textContent.trim(),
+          kicker: document.getElementById('eventKicker').textContent.trim(),
+          choices: buttons.map((b) => ({
+            id: b.dataset.eventChoice,
+            disabled: b.disabled,
+            label: b.querySelector('.event-choice-label')?.textContent.trim() || '',
+            desc: b.querySelector('.event-choice-desc')?.textContent.trim() || '',
+            hint: b.querySelector('.event-choice-hint')?.textContent.trim() || '',
+          })),
+          upgradeHidden: document.getElementById('upgradeOverlay').hidden,
+          eventsResolved: E.game.runStats.eventsResolved,
+          iconHref: document.getElementById('eventIconUse').getAttribute('href'),
+        };
+      })()`);
+      assert.ok(['altar', 'bet', 'shrine'].includes(ev.offerId), `known event rolled (${ev.offerId})`);
+      assert.equal(ev.title, ev.offerName);
+      assert.ok(ev.title.length > 3 && ev.desc.length > 20);
+      assert.match(ev.kicker, /WYDARZENIE MIĘDZY FALAMI/);
+      assert.equal(ev.choices.length, 3);
+      assert.deepEqual(ev.choices.map((c) => c.id), ev.offerChoices);
+      assert.ok(ev.choices.every((c) => c.label.length > 2 && c.desc.length > 4), 'every choice is labelled');
+      assert.equal(ev.upgradeHidden, true, 'event comes before the draft');
+      assert.equal(ev.eventsResolved, 0);
+      assert.ok(ev.iconHref && ev.iconHref.startsWith('#i-'), 'event icon uses the allowed sprite set');
+      await shot('e2e-05-event');
+
+      // Pick a deterministic free choice for whichever event rolled.
+      const choiceByEvent = { altar: 'leave', bet: 'leave', shrine: 'pray' };
+      const choiceId = choiceByEvent[ev.offerId];
+      const before = await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        return { score: E.game.score, shield: E.game.shield, frenzy: E.game.frenzyMeter, tokens: E.game.tokens };
+      })()`);
+      await cdp.evaluate(
+        `document.querySelector('#eventChoices .event-choice[data-event-choice="${choiceId}"]').click()`,
+      );
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.ui.overlay === 'upgrade' && ${overlayVisible('upgradeOverlay')} && window.__NEON_CHOMP__.game.eventOffer === null`,
+        { timeout: 6000, label: 'draft after event' },
+      );
+      const after = await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        return {
+          eventsResolved: E.game.runStats.eventsResolved,
+          score: E.game.score,
+          shield: E.game.shield,
+          frenzy: E.game.frenzyMeter,
+          cards: document.querySelectorAll('#upgradeCards .upgrade-card').length,
+          draftEvent: E.ui.draftInfo ? E.ui.draftInfo.event : 'no-draft',
+          eventHidden: document.getElementById('eventOverlay').hidden,
+          lastEventId: E.game.lastEventId,
+        };
+      })()`);
+      assert.equal(after.eventsResolved, 1);
+      assert.equal(after.eventHidden, true);
+      assert.equal(after.cards, 3, 'augment draft follows the event');
+      assert.equal(after.draftEvent, null);
+      assert.equal(after.lastEventId, ev.offerId);
+      if (ev.offerId === 'shrine') {
+        assert.ok(after.shield >= before.shield + 1 || after.frenzy > before.frenzy, 'shrine prayer paid off');
+      } else {
+        assert.ok(after.score >= before.score + 100, 'leaving paid +100 score');
+      }
+      await shot('e2e-05-draft-after-event');
+
+      // Pick a card to advance into wave 4 and keep the run live.
+      await cdp.evaluate(`document.querySelector('#upgradeCards .upgrade-card').click()`);
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.game.level === 4 && window.__NEON_CHOMP__.game.state === 'playing'`,
+        { timeout: 8000, label: 'wave 4 playing' },
+      );
+      await cdp.waitFor(`document.getElementById('uiWave').textContent.trim() === '04'`, {
+        label: 'HUD wave 4 counter',
+      });
+    });
+
+    // --- 12. Neon Wardrobe cosmetics -----------------------------------------
+    await step('Neon Wardrobe sells, equips and persists spark cosmetics', async () => {
+      await pressKey(cdp, 'p');
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.game.paused === true && ${overlayVisible('pauseOverlay')}`,
+        { label: 'pause before wardrobe' },
+      );
+      await cdp.evaluate(`document.getElementById('btnMenuPause').click()`);
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.ui.overlay === 'menu' && ${overlayVisible('menuOverlay')}`,
+        { label: 'menu before wardrobe' },
+      );
+      await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        E.save.sparks = 500;
+        E.save.ownedCosmetics = ['default', 'frame-default', 'theme-default'];
+        E.save.equipped = { palette: 'default', frame: 'frame-default', theme: 'theme-default' };
+        E.applyCosmetics();
+        document.getElementById('btnCosmetics').click();
+      })()`);
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.ui.overlay === 'cosmetics' && ${overlayVisible('cosmeticsOverlay')}`,
+        { label: 'cosmetics overlay' },
+      );
+      const shop = await cdp.evaluate(`(() => {
+        const cards = [...document.querySelectorAll('#cosmeticsGrid [data-cosmetic-card]')];
+        return {
+          title: document.getElementById('cosmeticsTitle').textContent.trim(),
+          sparks: document.getElementById('cosmeticsSparks').textContent.trim(),
+          groups: document.querySelectorAll('#cosmeticsGrid .cosmetics-group').length,
+          cards: cards.length,
+          equipped: cards.filter((c) => c.classList.contains('is-equipped')).length,
+          locked: cards.filter((c) => c.classList.contains('is-locked')).length,
+          buyDisabled: document.querySelector('#cosmeticsGrid [data-cosmetic-card="ember"] button[data-cosmetic-action="buy"]')?.disabled,
+        };
+      })()`);
+      assert.equal(shop.title, 'SZATA NEONÓW');
+      assert.match(shop.sparks, /500 ISKIER/);
+      assert.equal(shop.groups, 3, 'palettes, frames and cabinet themes');
+      assert.equal(shop.cards, 14);
+      assert.equal(shop.equipped, 3, 'one equipped item per category');
+      assert.equal(shop.locked, 11);
+      assert.equal(shop.buyDisabled, false, '500 sparks afford the cheapest palette');
+      await shot('e2e-06-cosmetics');
+
+      // Buy + equip one item in every category through the real buttons.
+      const picks = [
+        ['ember', 'palette', 'cosmeticPalette'],
+        ['frame-gold', 'frame', 'cosmeticFrame'],
+        ['theme-reactor', 'theme', 'cosmeticTheme'],
+      ];
+      for (const [id, , datasetKey] of picks) {
+        await cdp.evaluate(
+          `document.querySelector('#cosmeticsGrid button[data-cosmetic-id="${id}"][data-cosmetic-action="buy"]').click()`,
+        );
+        await cdp.waitFor(
+          `!!document.querySelector('#cosmeticsGrid button[data-cosmetic-id="${id}"][data-cosmetic-action="equip"]') && !document.querySelector('#cosmeticsGrid button[data-cosmetic-id="${id}"][data-cosmetic-action="equip"]').disabled`,
+          { label: `${id} bought` },
+        );
+        await cdp.evaluate(
+          `document.querySelector('#cosmeticsGrid button[data-cosmetic-id="${id}"][data-cosmetic-action="equip"]').click()`,
+        );
+        await cdp.waitFor(`document.body.dataset.${datasetKey} === '${id}'`, { label: `${id} equipped` });
+      }
+      const after = await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        const raw = JSON.parse(localStorage.getItem('neon-chomp-save-v1') || 'null');
+        return {
+          sparks: E.save.sparks,
+          sparksLine: document.getElementById('cosmeticsSparks').textContent.trim(),
+          sparksShort: [...document.querySelectorAll('#cosmeticsGrid button[data-cosmetic-action="buy"]')].filter((b) => b.disabled).length,
+          owned: E.save.ownedCosmetics.slice().sort(),
+          equipped: E.save.equipped,
+          dataset: {
+            palette: document.body.dataset.cosmeticPalette,
+            frame: document.body.dataset.cosmeticFrame,
+            theme: document.body.dataset.cosmeticTheme,
+          },
+          accent: getComputedStyle(document.documentElement).getPropertyValue('--cosmetic-accent').trim(),
+          equippedCards: document.querySelectorAll('#cosmeticsGrid [data-cosmetic-card].is-equipped').length,
+          stored: raw ? { sparks: raw.sparks, owned: raw.ownedCosmetics.slice().sort(), equipped: raw.equipped } : null,
+        };
+      })()`);
+      assert.equal(after.sparks, 200, '500 - 60 - 80 - 160');
+      assert.match(after.sparksLine, /200 ISKIER/);
+      assert.deepEqual(after.owned, [
+        'default',
+        'ember',
+        'frame-default',
+        'frame-gold',
+        'theme-default',
+        'theme-reactor',
+      ]);
+      assert.deepEqual(after.equipped, { palette: 'ember', frame: 'frame-gold', theme: 'theme-reactor' });
+      assert.deepEqual(after.dataset, { palette: 'ember', frame: 'frame-gold', theme: 'theme-reactor' });
+      assert.equal(after.accent, '#ff8a3d');
+      assert.equal(after.equippedCards, 3);
+      assert.equal(after.stored && after.stored.sparks, 200);
+      assert.deepEqual(after.stored, { sparks: 200, owned: after.owned, equipped: after.equipped });
+      await shot('e2e-06-cosmetics-equipped');
+
+      // Low balance: unowned items lock with a "missing sparks" label and refuse purchase.
+      const poor = await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        E.save.sparks = 20;
+        E.renderCosmetics();
+        const buys = [...document.querySelectorAll('#cosmeticsGrid button[data-cosmetic-action="buy"]')];
+        const mint = document.querySelector('#cosmeticsGrid [data-cosmetic-card="mint"] button[data-cosmetic-action="buy"]');
+        const rejected = E.buyCosmeticFromUI('mint');
+        return {
+          buyButtons: buys.length,
+          disabled: buys.filter((b) => b.disabled).length,
+          mintLabel: mint ? mint.textContent.trim() : '',
+          mintDisabled: mint ? mint.disabled : null,
+          rejectedOk: rejected.ok,
+          rejectedReason: rejected.reason,
+          rejectedMissing: rejected.missing,
+          sparks: E.save.sparks,
+          ownsMint: E.save.ownedCosmetics.includes('mint'),
+        };
+      })()`);
+      assert.equal(poor.buyButtons, 8, 'all 11 paid items still unowned');
+      assert.equal(poor.disabled, 8, 'every remaining item is disabled at 20 sparks');
+      assert.match(poor.mintLabel, /BRAKUJE 55/);
+      assert.equal(poor.mintDisabled, true);
+      assert.equal(poor.rejectedOk, false);
+      assert.equal(poor.rejectedReason, 'sparks');
+      assert.equal(poor.rejectedMissing, 55);
+      assert.equal(poor.sparks, 20, 'failed purchase does not spend sparks');
+      assert.equal(poor.ownsMint, false);
+      // Restore the displayed balance (not persisted: the reload below reads 200 from localStorage).
+      await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        E.save.sparks = 200;
+        E.renderCosmetics();
+        E.refreshMenu();
+      })()`);
+
+      // Close + reload: cosmetics and sparks survive and are applied on boot.
+      await cdp.evaluate(`document.getElementById('btnCloseCosmetics').click()`);
+      await cdp.waitFor(
+        `window.__NEON_CHOMP__.ui.overlay === 'menu' && document.getElementById('cosmeticsOverlay').hidden`,
+        { label: 'cosmetics closed' },
+      );
+      await cdp.send('Page.navigate', { url: baseUrl });
+      await cdp.waitFor(bootExpr, { timeout: 12000, label: 'boot after cosmetics reload' });
+      const boot = await cdp.evaluate(`(() => {
+        const raw = JSON.parse(localStorage.getItem('neon-chomp-save-v1') || 'null');
+        return {
+          palette: document.body.dataset.cosmeticPalette,
+          frame: document.body.dataset.cosmeticFrame,
+          theme: document.body.dataset.cosmeticTheme,
+          accent: getComputedStyle(document.documentElement).getPropertyValue('--cosmetic-accent').trim(),
+          menuSparks: document.getElementById('uiMenuSparks').textContent.trim(),
+          sparks: raw ? raw.sparks : -1,
+          equipped: raw ? raw.equipped : null,
+          continueHidden: document.getElementById('btnContinue').hidden,
+        };
+      })()`);
+      assert.equal(boot.palette, 'ember');
+      assert.equal(boot.frame, 'frame-gold');
+      assert.equal(boot.theme, 'theme-reactor');
+      assert.equal(boot.accent, '#ff8a3d');
+      assert.match(boot.menuSparks, /200/);
+      assert.match(boot.menuSparks, /ISKIER/);
+      assert.equal(boot.sparks, 200);
+      assert.deepEqual(boot.equipped, { palette: 'ember', frame: 'frame-gold', theme: 'theme-reactor' });
+      assert.equal(boot.continueHidden, false, 'active run still resumable after reload');
+    });
+
+    // --- 13. Offline single-file build ------------------------------------
     await step('offline build runs from file:// with zero network requests', async () => {
       cdp.requests.length = 0;
       await cdp.send('Page.navigate', { url: offlineUrl });
@@ -1015,7 +1428,7 @@ async function main() {
       await shot('e2e-04-offline-run');
     });
 
-    // --- 11. Mobile viewport ----------------------------------------------
+    // --- 14. Mobile viewport ----------------------------------------------
     await step('mobile viewport 390x844 lays out menu and run without horizontal overflow', async () => {
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: 390,
@@ -1077,7 +1490,7 @@ async function main() {
       });
     });
 
-    // --- 12. Console health ------------------------------------------------
+    // --- 15. Console health ------------------------------------------------
     await step('no console errors, exceptions or failed log entries during the whole run', async () => {
       const problems = cdp.problems.slice();
       assert.deepEqual(problems, [], `browser problems:\n${problems.join('\n')}`);

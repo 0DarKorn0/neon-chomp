@@ -33,9 +33,47 @@ import {
   addHistoryEntry,
   recordClassicScore,
   computeHistoryStats,
+  recordRunStats,
+  computeRunSparks,
+  MODE_STAT_IDS,
+  CHAR_STAT_IDS,
   KEY_ACTIONS,
   DEFAULT_KEYS,
 } from './meta.js';
+import {
+  COSMETICS,
+  COSMETIC_CATEGORIES,
+  getCosmetic,
+  cosmeticsByCategory,
+  ownCosmetic,
+  buyCosmetic,
+  equipCosmetic,
+  normalizeCosmetics,
+} from './cosmetics.js';
+import { getEvent, choiceAvailability } from './events.js';
+import {
+  clamp01,
+  formatMult,
+  formatClock,
+  hexToRgb,
+  escapeHtml,
+  escapeAttr,
+  formatKeyCodeText,
+} from './ui/format.js';
+import { tutorialSteps, tutorialStepAt } from './ui/tutorial.js';
+import {
+  eventKickerText,
+  eventChoiceViews,
+  eventResolutionText,
+  eventResolutionTag,
+} from './ui/event-view.js';
+import {
+  cosmeticCategoryLabel,
+  cosmeticActionState,
+  cosmeticSparksLine,
+  cosmeticStateText,
+} from './ui/cosmetics-view.js';
+import { usageRows, usageSummaryText } from './ui/stats-view.js';
 import {
   MODE_IDS,
   MODE_DEFS,
@@ -86,13 +124,27 @@ const E = {
   tutorialOverlay: $('tutorialOverlay'),
   confirmOverlay: $('confirmOverlay'),
   replayOverlay: $('replayOverlay'),
+  eventOverlay: $('eventOverlay'),
+  cosmeticsOverlay: $('cosmeticsOverlay'),
   srAnnouncer: $('srAnnouncer'),
+
+  eventKicker: $('eventKicker'),
+  eventTitle: $('eventTitle'),
+  eventDesc: $('eventDesc'),
+  eventIconUse: $('eventIconUse'),
+  eventChoices: $('eventChoices'),
+
+  cosmeticsTitle: $('cosmeticsTitle'),
+  cosmeticsSparks: $('cosmeticsSparks'),
+  cosmeticsGrid: $('cosmeticsGrid'),
+  btnCloseCosmetics: $('btnCloseCosmetics'),
 
   uiScore: $('uiScore'),
   uiBest: $('uiBest'),
   uiLives: $('uiLives'),
   uiMenuBest: $('uiMenuBest'),
   uiMenuProgress: $('uiMenuProgress'),
+  uiMenuSparks: $('uiMenuSparks'),
 
   btnSound: $('btnSound'),
   soundIconUse: $('soundIconUse'),
@@ -145,6 +197,8 @@ const E = {
   menuMessage: $('menuMessage'),
 
   btnStart: $('btnStart'),
+  btnContinue: $('btnContinue'),
+  btnCosmetics: $('btnCosmetics'),
   btnHow: $('btnHow'),
   btnTutorial: $('btnTutorial'),
   btnAchievements: $('btnAchievements'),
@@ -202,6 +256,7 @@ const E = {
   gameoverRecord: $('gameoverRecord'),
   gameoverMeta: $('gameoverMeta'),
   gameoverGrid: $('gameoverGrid'),
+  gameoverSparks: $('gameoverSparks'),
   gameoverAugments: $('gameoverAugments'),
 
   settingsTitle: $('settingsTitle'),
@@ -228,6 +283,7 @@ const E = {
 
   achievementsTitle: $('achievementsTitle'),
   achievementsProgress: $('achievementsProgress'),
+  achievementsSparks: $('achievementsSparks'),
   btnCloseAchievements: $('btnCloseAchievements'),
   achievementsList: $('achievementsList'),
 
@@ -237,6 +293,8 @@ const E = {
   statsHistory: $('statsHistory'),
   statsClassic: $('statsClassic'),
   statsDaily: $('statsDaily'),
+  statsModes: $('statsModes'),
+  statsChars: $('statsChars'),
 
   tutorialStep: $('tutorialStep'),
   tutorialTitle: $('tutorialTitle'),
@@ -412,6 +470,8 @@ const OVERLAY_KEYS = [
   'stats',
   'tutorial',
   'confirm',
+  'event',
+  'cosmetics',
 ];
 const overlayEls = {
   menu: E.menuOverlay,
@@ -424,6 +484,8 @@ const overlayEls = {
   stats: E.statsOverlay,
   tutorial: E.tutorialOverlay,
   confirm: E.confirmOverlay,
+  event: E.eventOverlay,
+  cosmetics: E.cosmeticsOverlay,
 };
 const overlayPrimary = {
   menu: E.btnStart,
@@ -436,12 +498,13 @@ const overlayPrimary = {
   stats: E.btnCloseStats,
   tutorial: E.btnTutorialNext,
   confirm: E.btnConfirmCancel,
+  event: null,
+  cosmetics: E.btnCloseCosmetics,
 };
 
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lang = () => normalizeLang(save.settings && save.settings.lang);
 const tr = (key, fallback) => translate(lang(), key, fallback);
 
@@ -453,17 +516,8 @@ function formatNumber(value) {
   }
 }
 
-function formatMult(value) {
-  const rounded = Math.round(value * 100) / 100;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-}
-
-function formatTime(seconds) {
-  const total = Math.max(0, Math.floor(seconds || 0));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
+const formatTime = formatClock;
+const formatKeyCode = (code) => formatKeyCodeText(code, lang());
 
 function setText(node, value) {
   if (node && node.textContent !== value) node.textContent = value;
@@ -478,26 +532,6 @@ function setWidth(node, pct) {
 function setVar(node, name, value) {
   if (!node) return;
   if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value);
-}
-
-function hexToRgb(hex) {
-  let h = String(hex || '#ffffff').replace('#', '');
-  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-  const num = parseInt(h, 16);
-  if (Number.isNaN(num)) return '255,255,255';
-  return `${(num >> 16) & 255},${(num >> 8) & 255},${num & 255}`;
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function escapeAttr(value) {
-  return escapeHtml(value).replace(/'/g, '&#39;');
 }
 
 function announce(message) {
@@ -537,31 +571,6 @@ function isRunLive() {
 
 function isReducedFx() {
   return !!ui.reduceFx;
-}
-
-function formatKeyCode(code) {
-  const map = {
-    ArrowUp: '↑',
-    ArrowDown: '↓',
-    ArrowLeft: '←',
-    ArrowRight: '→',
-    Space: lang() === 'en' ? 'SPACE' : 'SPACJA',
-    Enter: 'ENTER',
-    Escape: 'ESC',
-    ShiftLeft: 'L-SHIFT',
-    ShiftRight: 'R-SHIFT',
-    ControlLeft: 'L-CTRL',
-    ControlRight: 'R-CTRL',
-    AltLeft: 'L-ALT',
-    AltRight: 'R-ALT',
-    Tab: 'TAB',
-    Backspace: 'BACKSPACE',
-  };
-  if (map[code]) return map[code];
-  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
-  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
-  if (/^Numpad/.test(code)) return code.replace('Numpad', 'NUM ');
-  return String(code || '—').toUpperCase();
 }
 
 function modeLabel(id) {
@@ -655,6 +664,7 @@ function applySettings() {
   if (E.setVibration) E.setVibration.checked = !!s.vibration;
   if (E.setTouchSwap) E.setTouchSwap.checked = !!s.touchSwap;
   if (E.setLang) E.setLang.value = normalizeLang(s.lang);
+  applyCosmetics();
   applySoundUI();
   applyLanguage(s.lang);
 }
@@ -693,6 +703,8 @@ function applyLanguage(nextLang) {
   if (ui.overlay === 'achievements') renderAchievements();
   if (ui.overlay === 'stats') renderStats();
   if (ui.overlay === 'tutorial') renderTutorial();
+  if (ui.overlay === 'cosmetics') renderCosmetics();
+  if (ui.overlay === 'event' && game.eventOffer) renderEventOverlay();
   if (ui.overlay === 'settings') {
     setText(E.settingsTitle, translate(code, 'settings.title', 'USTAWIENIA'));
   }
@@ -746,6 +758,24 @@ function renderKeyRemap() {
 // ---------------------------------------------------------------------------
 // Biome theming, sound, fullscreen
 // ---------------------------------------------------------------------------
+function applyCosmetics() {
+  const clean = normalizeCosmetics(save.ownedCosmetics, save.equipped);
+  save.ownedCosmetics = clean.owned;
+  save.equipped = clean.equipped;
+  const palette = getCosmetic(clean.equipped.palette) || getCosmetic('default');
+  const frame = getCosmetic(clean.equipped.frame) || getCosmetic('frame-default');
+  const theme = getCosmetic(clean.equipped.theme) || getCosmetic('theme-default');
+  const root = document.documentElement;
+  const swatch = (palette && palette.swatch) || ['#ffe14a', '#3ff2ff'];
+  root.style.setProperty('--cosmetic-accent', swatch[0]);
+  root.style.setProperty('--cosmetic-accent-rgb', hexToRgb(swatch[0]));
+  root.style.setProperty('--cosmetic-accent2', swatch[1] || swatch[0]);
+  root.style.setProperty('--cosmetic-accent2-rgb', hexToRgb(swatch[1] || swatch[0]));
+  document.body.dataset.cosmeticPalette = palette ? palette.id : 'default';
+  document.body.dataset.cosmeticFrame = frame ? frame.id : 'frame-default';
+  document.body.dataset.cosmeticTheme = theme ? theme.id : 'theme-default';
+}
+
 function applyBiome(biome, force = false) {
   if (!force && ui.biomeId === biome.id) return;
   ui.biomeId = biome.id;
@@ -950,7 +980,26 @@ function refreshMenu() {
     const prog = achievementProgress(save);
     setText(E.uiMenuProgress, `${tr('menu.achievements', 'OSIĄGNIĘCIA')}: ${prog.unlocked}/${prog.total}`);
   }
+  if (E.uiMenuSparks) {
+    setText(E.uiMenuSparks, `✦ ${formatNumber(save.sparks || 0)} ${tr('menu.sparks', 'ISKIER')}`);
+  }
   if (E.btnReplay) E.btnReplay.disabled = !save.lastReplay;
+  if (E.btnContinue) {
+    const active = save.activeRun && typeof save.activeRun === 'object' ? save.activeRun : null;
+    E.btnContinue.hidden = !active;
+    E.btnContinue.disabled = !active;
+    if (active) {
+      const lv = Math.max(1, Math.floor(Number(active.level) || 1));
+      const activeMode = normalizeMode(active.mode);
+      const activeChar = active.character && CHARACTERS[active.character] ? CHARACTERS[active.character].name : '';
+      const label = lang() === 'en' ? 'CONTINUE' : 'KONTYNUUJ';
+      const labelNode = E.btnContinue.querySelector('.btn-label');
+      if (labelNode) setText(labelNode, label);
+      const detail = `${modeLabel(activeMode)} • ${lang() === 'en' ? 'wave' : 'fala'} ${lv}${activeChar ? ` • ${activeChar}` : ''} • ${formatNumber(active.score || 0)} ${lang() === 'en' ? 'pts' : 'pkt'}`;
+      setText(E.btnContinue.querySelector('.btn-continue-meta'), detail);
+      E.btnContinue.setAttribute('aria-label', `${label}: ${detail}`);
+    }
+  }
 }
 
 function buildMenuUI() {
@@ -1003,7 +1052,7 @@ function setMode(mode, opts = {}) {
 // ---------------------------------------------------------------------------
 // Overlays, pause and help
 // ---------------------------------------------------------------------------
-const DIALOG_OVERLAYS = new Set(['menu', 'pause', 'upgrade', 'gameover', 'shop', 'settings', 'achievements', 'stats', 'tutorial', 'confirm']);
+const DIALOG_OVERLAYS = new Set(['menu', 'pause', 'upgrade', 'gameover', 'shop', 'settings', 'achievements', 'stats', 'tutorial', 'confirm', 'event', 'cosmetics']);
 
 function setOverlay(name) {
   const next = name || null;
@@ -1022,6 +1071,7 @@ function setOverlay(name) {
   if (ui.helpOpen || ui.replay.active) return;
   let target = overlayPrimary[next];
   if (next === 'upgrade') target = E.upgradeCards.querySelector('.upgrade-card') || E.btnFreeReroll;
+  if (next === 'event') target = E.eventChoices.querySelector('.event-choice:not(:disabled)');
   if (!target) target = overlayEls[next]?.querySelector('button:not(:disabled)');
   if (!target) return;
   window.setTimeout(() => {
@@ -1034,7 +1084,9 @@ function focusOverlayPrimary() {
   if (!next) return;
   const target = next === 'upgrade'
     ? E.upgradeCards.querySelector('.upgrade-card') || E.btnFreeReroll
-    : overlayPrimary[next];
+    : next === 'event'
+      ? E.eventChoices.querySelector('.event-choice:not(:disabled)')
+      : overlayPrimary[next];
   focusElement(target || overlayEls[next]?.querySelector('button:not(:disabled)'));
 }
 
@@ -1067,6 +1119,7 @@ function togglePause() {
     if (ui.overlay === 'pause' || !ui.overlay) resumeGame();
     return;
   }
+  if (canPauseNow() && !game.paused) saveActiveRun();
   if (!canPauseNow()) return;
   attemptPause();
 }
@@ -1158,6 +1211,102 @@ function makeRecordingFor(game) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Mid-run save / resume (v1.2)
+// ---------------------------------------------------------------------------
+function saveActiveRun() {
+  if (ui.replay.active) return false;
+  if (game.state !== 'ready' && game.state !== 'playing') return false;
+  try {
+    save.activeRun = game.serialize();
+    persistSave();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearActiveRun() {
+  if (save.activeRun !== null && save.activeRun !== undefined) {
+    save.activeRun = null;
+    persistSave();
+  }
+}
+
+function resumeSavedRun() {
+  const snap = save.activeRun;
+  if (!snap || typeof snap !== 'object') {
+    refreshMenu();
+    return false;
+  }
+  if (ui.replay.active) exitReplay(true);
+  if (ui.helpOpen) closeHelp();
+  const next = new Game({
+    mode: snap.mode,
+    seed: snap.seed,
+    ascension: snap.ascension,
+    character: snap.character,
+  });
+  const ok = next.loadSnapshot(snap);
+  if (!ok) {
+    save.activeRun = null;
+    persistSave();
+    const msg = lang() === 'en'
+      ? 'The saved run could not be restored and was cleared.'
+      : 'Nie udało się wczytać zapisanego biegu — zapis został usunięty.';
+    setMenuMessage(msg);
+    refreshMenu();
+    announce(msg);
+    return false;
+  }
+  synth.ensure();
+  game = next;
+  fx.clear();
+  ui.currentSetup = {
+    mode: game.mode,
+    seed: game.seed,
+    seedRandom: false,
+    ascension: game.ascension || 0,
+    character: game.character || null,
+  };
+  ui.recording = makeRecordingFor(game);
+  ui.recordAtRunStart = save.bestScore;
+  ui.picking = false;
+  ui.pendingUpgradeAt = 0;
+  ui.draftInfo = null;
+  ui.fruitOutcome = null;
+  ui.recycleMode = false;
+  ui.lastClassicRank = -1;
+  ui.cycleClearedThisRun = game.level > 6;
+  ui.contractSig = '';
+  ui.cursesSig = '';
+  ui.seedCache = '';
+  ui.bossSig = '';
+  ui.mutatorHidden = null;
+  synth.setFrenzy(false);
+  synth.setPaused(false);
+  setFrenzyVisual(false);
+  synth.setTrack(musicTrackForGame(), true);
+  if (!synth.musicOn) synth.startMusic(musicTrackForGame());
+  applyBiome(game.getBiome(), true);
+  setOverlay(null);
+  blurActive();
+  ui.replay = { active: false, rec: null, index: 0, speed: 1, time: 0, finished: false };
+  try {
+    save.activeRun = game.serialize();
+  } catch {
+    // keep the previous snapshot if re-serialising fails
+  }
+  persistSave();
+  synth.sfxResume();
+  updateHUD(true);
+  lastFrame = performance.now();
+  const fresh = evaluateRunAchievements({ resumed: true });
+  announce(lang() === 'en' ? 'Saved run resumed.' : 'Wznowiono zapisany bieg.');
+  if (fresh && fresh.length) announceAchievements(fresh);
+  return true;
+}
+
 function startRun(options = {}) {
   if (ui.replay.active) exitReplay(true);
   if (ui.helpOpen) closeHelp();
@@ -1213,6 +1362,7 @@ function startRun(options = {}) {
   ui.cycleClearedThisRun = false;
   ui.recordAtRunStart = save.bestScore;
   save.runs += 1;
+  save.activeRun = null;
   persistSave();
   fx.clear();
   game = createGame(setup);
@@ -1224,6 +1374,7 @@ function startRun(options = {}) {
 }
 
 function goToMenu() {
+  if (!ui.replay.active) saveActiveRun();
   if (ui.replay.active) exitReplay(true);
   if (ui.helpOpen) {
     ui.helpOpen = false;
@@ -1491,8 +1642,88 @@ function buildUpgradeCards(info) {
   if (E.upgradeFootBar) E.upgradeFootBar.innerHTML = foot;
 }
 
+// ---------------------------------------------------------------------------
+// Inter-wave events ("Wydarzenia między falami", v1.2)
+// ---------------------------------------------------------------------------
+function renderEventOverlay() {
+  if (!E.eventChoices) return;
+  const offer = game.eventOffer || (ui.draftInfo && ui.draftInfo.event) || null;
+  if (!offer) return;
+  const code = lang();
+  const level = (ui.draftInfo && ui.draftInfo.level) || (game && game.level) || 1;
+  setText(E.eventKicker, eventKickerText(level, code));
+  setText(E.eventTitle, offer.name || '');
+  setText(E.eventDesc, offer.desc || '');
+  if (E.eventIconUse) E.eventIconUse.setAttribute('href', `#${offer.icon || 'i-spark'}`);
+  if (E.eventOverlay) E.eventOverlay.style.setProperty('--event-color', offer.color || '#ffd45c');
+  const views = eventChoiceViews(offer, code);
+  E.eventChoices.innerHTML = views
+    .map(
+      (v) => `
+      <button type="button" class="event-choice" data-event-choice="${escapeAttr(v.id)}"${v.disabled ? ' disabled' : ''} aria-label="${escapeAttr(v.aria)}">
+        <span class="event-choice-key" aria-hidden="true">${v.key}</span>
+        <span class="event-choice-body">
+          <strong class="event-choice-label">${escapeHtml(v.label)}</strong>
+          <span class="event-choice-desc">${escapeHtml(v.desc)}</span>
+          ${v.hint ? `<em class="event-choice-hint">${escapeHtml(v.hint)}</em>` : ''}
+        </span>
+      </button>`,
+    )
+    .join('');
+  E.eventChoices.querySelectorAll('.event-choice').forEach((btn) => {
+    btn.addEventListener('click', () => resolveEventChoice(btn.dataset.eventChoice));
+  });
+}
+
+function showEventOverlay() {
+  if (game.state !== 'levelclear' || !game.eventOffer) return false;
+  renderEventOverlay();
+  setOverlay('event');
+  announce(
+    lang() === 'en'
+      ? `${game.eventOffer.name}. Choose your response.`
+      : `${game.eventOffer.name}. Wybierz reakcję.`,
+  );
+  return true;
+}
+
+function resolveEventChoice(choiceId) {
+  if (ui.picking || game.state !== 'levelclear' || !game.eventOffer) return false;
+  if (ui.overlay !== 'event' && ui.overlay !== null) return false;
+  const offer = game.eventOffer;
+  const def = getEvent(offer.id);
+  const defChoice = def ? def.choices.find((c) => c.id === choiceId) : null;
+  if (!defChoice) return false;
+  const avail = choiceAvailability(defChoice, { tokens: game.tokens, lives: game.lives });
+  if (avail.disabled) {
+    synth.ensure();
+    synth.sfxContractFail();
+    return false;
+  }
+  synth.ensure();
+  synth.sfxEvent();
+  const result = game.resolveEvent(choiceId);
+  if (!result) return false;
+  recordInput('event', { choiceId });
+  if (ui.draftInfo) {
+    ui.draftInfo.event = null;
+    ui.draftInfo.offers = [...game.offers];
+    ui.draftInfo.currentTokens = game.tokens;
+    ui.draftInfo.score = game.score;
+    ui.draftInfo.pactOffer = game.pactOffer;
+  }
+  ui.pendingUpgradeAt = performance.now() + (ui.reduceFx ? 140 : 320);
+  setOverlay(null);
+  processEvents(game.drainEvents());
+  return true;
+}
+
 function showUpgradeOverlay() {
   if (!ui.draftInfo || game.state !== 'levelclear' || !game.isRogueliteLike()) return;
+  if (ui.draftInfo.event && game.eventOffer) {
+    showEventOverlay();
+    return;
+  }
   ui.recycleMode = false;
   buildUpgradeCards(ui.draftInfo);
   setOverlay('upgrade');
@@ -1722,10 +1953,11 @@ function commitRecords() {
 function announceAchievements(fresh) {
   if (!fresh || !fresh.length) return;
   for (const def of fresh) {
-    const msg = `${lang() === 'en' ? 'Achievement unlocked' : 'Osiągnięcie odblokowane'}: ${def.name}!`;
+    const sparks = Math.max(0, Math.floor(Number(def.sparks) || 0));
+    const msg = `${lang() === 'en' ? 'Achievement unlocked' : 'Osiągnięcie odblokowane'}: ${def.name}!${sparks > 0 ? ` +${sparks} ✦` : ''}`;
     announce(msg);
     const p = toS(game.pac.x, game.pac.y);
-    fx.text(p.x, Math.max(36, p.y - 52), `TROFEA: ${def.name.toUpperCase()}`, {
+    fx.text(p.x, Math.max(36, p.y - 52), `TROFEA: ${def.name.toUpperCase()}${sparks > 0 ? ` +${sparks}✦` : ''}`, {
       color: def.color || '#ffe14a',
       size: 14,
       life: 1.8,
@@ -1762,11 +1994,13 @@ function commitRunTotals(stats) {
   st.tokensSpent = (st.tokensSpent || 0) + (stats.tokensSpent || 0);
   st.playTime = (st.playTime || 0) + (stats.time || 0);
   st.totalLevels = (st.totalLevels || 0) + (stats.levelsCleared || 0);
+  st.totalEvents = (st.totalEvents || 0) + (stats.eventsResolved || 0);
 }
 
 function finalizeRunOnGameOver(e) {
   const stats = e.stats || {};
   const iso = new Date().toISOString();
+  save.activeRun = null;
   if (ui.recording) {
     save.lastReplay = finalizeRecording(ui.recording, {
       score: e.score,
@@ -1784,6 +2018,23 @@ function finalizeRunOnGameOver(e) {
   }
   commitRunTotals(stats);
   save.runs = Math.max(1, save.runs || 1);
+  recordRunStats(save, {
+    mode: e.mode || game.mode,
+    character: game.character || 'none',
+    score: e.score,
+    level: e.level,
+    time: stats.time || 0,
+    bosses: stats.bossKills || 0,
+    tokens: stats.tokens || 0,
+  });
+  const sparksEarned = computeRunSparks({
+    mode: e.mode || game.mode,
+    score: e.score,
+    level: e.level,
+    bosses: stats.bossKills || 0,
+    ascension: e.ascension || 0,
+  });
+  save.sparks = Math.max(0, Math.floor(Number(save.sparks) || 0)) + sparksEarned;
   addHistoryEntry(save, {
     date: iso,
     mode: e.mode || game.mode,
@@ -1822,10 +2073,10 @@ function finalizeRunOnGameOver(e) {
   });
   refreshUnlockedCharacters(save);
   persistSave();
-  return { prevBest, fresh, extra };
+  return { prevBest, fresh, extra, sparksEarned };
 }
 
-function fillGameover(e, isNewRecord, fresh = []) {
+function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0) {
   const stats = e.stats || {};
   const biome = game.getBiome();
   const mode = e.mode || game.mode;
@@ -1840,6 +2091,14 @@ function fillGameover(e, isNewRecord, fresh = []) {
     E.gameoverRecord,
     `${lang() === 'en' ? 'BEST' : 'REKORD'}: ${formatNumber(save.bestScore)} • ${lang() === 'en' ? 'RUNS' : 'BIEGÓW'}: ${save.runs}`,
   );
+  if (E.gameoverSparks) {
+    setText(
+      E.gameoverSparks,
+      lang() === 'en'
+        ? `+${formatNumber(sparksEarned)} ✦ sparks for this run • ${formatNumber(save.sparks || 0)} total`
+        : `+${formatNumber(sparksEarned)} ✦ iskier za ten bieg • razem ${formatNumber(save.sparks || 0)}`,
+    );
+  }
   const charDef = getCharacter(game.character || 'classic');
   const metaBits = [];
   if (mode === 'classic') {
@@ -1862,6 +2121,8 @@ function fillGameover(e, isNewRecord, fresh = []) {
     ['SZAŁY', formatNumber(stats.frenzies || 0), ''],
     ['TARCZE', formatNumber(stats.shieldBlocks || 0), ''],
     ['ŻETONY', formatNumber(stats.tokens || 0), ''],
+    ['WYDARZENIA', formatNumber(stats.eventsResolved || 0), ''],
+    ['ISKRY', `+${formatNumber(sparksEarned)}`, 'is-gold'],
   ];
   E.gameoverGrid.innerHTML = cells
     .map(([label, value, cls]) => `<div class="result-cell ${cls}"><span>${label}</span><strong>${value}</strong></div>`)
@@ -2027,16 +2288,23 @@ function renderAchievements() {
   const prog = achievementProgress(save);
   setText(E.achievementsProgress, `${prog.unlocked} / ${prog.total}`);
   setText(E.achievementsTitle, lang() === 'en' ? 'ACHIEVEMENTS' : 'OSIĄGNIĘCIA');
+  if (E.achievementsSparks) {
+    setText(E.achievementsSparks, `✦ ${formatNumber(save.sparks || 0)} ${lang() === 'en' ? 'SPARKS' : 'ISKIER'}`);
+  }
   E.achievementsList.innerHTML = ACHIEVEMENTS.map((def) => {
     const unlocked = isAchievementUnlocked(save, def.id);
     const reward = def.reward && CHARACTERS[def.reward]
       ? `<span class="achievement-reward">${lang() === 'en' ? 'Unlocks capsule' : 'Odblokowuje kapsułę'}: ${escapeHtml(CHARACTERS[def.reward].name)}</span>`
       : '';
+    const sparks = Math.max(0, Math.floor(Number(def.sparks) || 0));
+    const sparksTag = sparks > 0
+      ? `<span class="achievement-sparks">+${formatNumber(sparks)} ✦</span>`
+      : '';
     return `
       <div class="achievement-card${unlocked ? ' is-unlocked' : ' is-locked'}" style="--ach-color:${def.color || '#ffe14a'};--ach-rgb:${hexToRgb(def.color || '#ffe14a')}">
         <span class="achievement-ico" aria-hidden="true"><svg class="icon"><use href="#${def.icon}"></use></svg></span>
         <span class="achievement-body">
-          <strong>${escapeHtml(def.name)}</strong>
+          <strong>${escapeHtml(def.name)} ${sparksTag}</strong>
           <span>${escapeHtml(def.desc)}</span>
           ${reward}
         </span>
@@ -2072,6 +2340,8 @@ function renderStats() {
     [lang() === 'en' ? 'TOKENS SPENT' : 'ŻETONY WYDANE', formatNumber(st.tokensSpent || 0), ''],
     [lang() === 'en' ? 'ACHIEVEMENTS' : 'OSIĄGNIĘCIA', `${prog.unlocked}/${prog.total}`, 'is-cyan'],
     [lang() === 'en' ? 'BEST ASCENSION' : 'NAJWYŻSZA ASCENSION', String(save.bestAscension || 0), ''],
+    [lang() === 'en' ? 'EVENTS' : 'WYDARZENIA', formatNumber(st.totalEvents || 0), ''],
+    [lang() === 'en' ? 'SPARKS' : 'ISKIER', formatNumber(save.sparks || 0), 'is-gold'],
   ];
   E.statsSummary.innerHTML = cards
     .map(([label, value, cls]) => `<div class="stat-card ${cls}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`)
@@ -2114,6 +2384,39 @@ function renderStats() {
       .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.date)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div></div>`)
       .join('');
   }
+
+  // Per-mode and per-character usage breakdown (v1.2).
+  const modeLabels = {};
+  for (const id of MODE_STAT_IDS) modeLabels[id] = modeLabel(id);
+  const charLabels = { none: lang() === 'en' ? 'No capsule' : 'Bez kapsuły' };
+  for (const id of CHAR_STAT_IDS) {
+    if (CHARACTERS[id]) charLabels[id] = CHARACTERS[id].name;
+  }
+  const renderUsage = (rows, emptyText) => {
+    if (!rows.length) return `<p class="empty-note">${escapeHtml(emptyText)}</p>`;
+    return rows
+      .map(
+        (row) => `<div class="usage-row">
+          <div class="usage-row-head"><strong>${escapeHtml(row.label)}</strong><span>${escapeHtml(usageSummaryText(row, lang()))}</span></div>
+          <div class="usage-row-meta"><span>${lang() === 'en' ? 'Bosses' : 'Bossy'}: ${formatNumber(row.bosses)}</span><span>${lang() === 'en' ? 'Tokens' : 'Żetony'}: ${formatNumber(row.totalTokens)}</span></div>
+        </div>`,
+      )
+      .join('');
+  };
+  if (E.statsModes) {
+    const rows = usageRows(save.modeStats, MODE_STAT_IDS, modeLabels);
+    E.statsModes.innerHTML = renderUsage(
+      rows,
+      lang() === 'en' ? 'No finished runs by mode yet.' : 'Brak ukończonych biegów w podziale na tryby.',
+    );
+  }
+  if (E.statsChars) {
+    const rows = usageRows(save.charStats, CHAR_STAT_IDS, charLabels);
+    E.statsChars.innerHTML = renderUsage(
+      rows,
+      lang() === 'en' ? 'No finished runs by capsule yet.' : 'Brak ukończonych biegów w podziale na kapsuły.',
+    );
+  }
 }
 
 function openStats() {
@@ -2125,65 +2428,115 @@ function openStats() {
   announce(tr('stats.title', 'Statystyki i historia'));
 }
 
-const TUTORIAL_STEPS = {
-  pl: [
-    {
-      title: 'Krok 1: Cel gry',
-      text: 'Zjedz wszystkie kropki na planszy, zanim zrobią to duchy. Każda ukończona fala daje premię punktową i wybór augmentu. Gra nie ma ostatniej fali — liczy się jak najdalszy zasięg i wynik.',
-    },
-    {
-      title: 'Krok 2: Ruch',
-      text: 'Sterujesz strzałkami, WASD, krzyżakiem dotykowym albo padem. Na telefonie możesz też przesuwać palcem po planszy. Kierunek zmienisz także przed skrzyżowaniem — Pac-Man skręci, gdy będzie mógł.',
-    },
-    {
-      title: 'Krok 3: Neonowy Szał',
-      text: 'Kropki, kulki energii, kryształy i zjadane duchy ładują Puls Szału. Gdy wskaźnik zapłonie, wciśnij SPACJĘ: duchy staną się jadalne i wolniejsze, a punkty rosną. Kolejne duchy w łańcuchu dają 200 → 400 → 800 → 1600 punktów.',
-    },
-    {
-      title: 'Krok 4: Zdolności',
-      text: 'Dash (Q) daje chwilową nietykalność i szybki przelot, Bomba (E) rozbija pancerz i odrzuca duchy w promieniu, a Zamrożenie (R) mocno zwalnia wrogów. Ładują się z czasem, kryształami, kontraktami i żetonami. Klawisze zmienisz w Ustawieniach.',
-    },
-    {
-      title: 'Krok 5: Automat, kontrakty i pakt',
-      text: 'Od 2. fali masz kontrakt na żetony i punkty. Między falami wydaj żetony w Automacie (przerzut, wyrzucenie karty, życie, stack, kryształ). Po bossie możesz zawrzeć Pakt: legendarny augment w zamian za trwałą klątwę. Darmowy przerzut, recykling i podwójny wybór pomagają ułożyć draft.',
-    },
-    {
-      title: 'Krok 6: Światy, bossy i tryby',
-      text: 'Pięć światów zmienia muzykę, krańce planszy i przeszkody: od 5. fali pojawiają się taśmy, lód, portale i jednokierunkowe drzwi. Co 4. fala czeka boss, a od 9. fali także mini-bossy. W menu wybierzesz Roguelite, Dzienny Bieg, Klasyczny Arcade, Boss Rush oraz Ascension 0–10. Powodzenia!',
-    },
-  ],
-  en: [
-    {
-      title: 'Step 1: The goal',
-      text: 'Eat every dot on the board before the ghosts get you. Every cleared wave grants a score bonus and an augment choice. There is no final wave — distance and score are what count.',
-    },
-    {
-      title: 'Step 2: Movement',
-      text: 'Move with the arrow keys, WASD, the on-screen d-pad or a gamepad. On touch screens you can also swipe on the board. You may queue a turn before a junction — Pac-Man turns as soon as he can.',
-    },
-    {
-      title: 'Step 3: Neon Frenzy',
-      text: 'Dots, power pellets, crystals and eaten ghosts charge the Frenzy Pulse. When the dial glows, press SPACE: ghosts become edible and slower while your score multiplier rises. Chain ghosts for 200 → 400 → 800 → 1600 points.',
-    },
-    {
-      title: 'Step 4: Abilities',
-      text: 'Dash (Q) grants a burst of speed and brief invulnerability, Bomb (E) shatters armor and blasts nearby ghosts, and Freeze (R) slows enemies dramatically. They recharge over time, from crystals, contracts and tokens. Remap keys in Settings.',
-    },
-    {
-      title: 'Step 5: Vending machine, contracts and pacts',
-      text: 'From wave 2 a wave contract pays tokens and points. Between waves spend tokens in the Vending Machine (reroll, discard, extra life, augment stack, crystal). After a boss you may take a Pact: a legendary augment for a permanent curse. Free reroll, recycling and double pick help shape your draft.',
-    },
-    {
-      title: 'Step 6: Worlds, bosses and modes',
-      text: 'Five worlds change music, board edges and hazards: from wave 5 you meet belts, ice, portals and one-way doors. Every 4th wave has a boss, and from wave 9 also mini-bosses. The menu offers Roguelite, Daily Run, Classic Arcade, Boss Rush and Ascension 0–10. Good luck!',
-    },
-  ],
-};
+// ---------------------------------------------------------------------------
+// Neon Wardrobe cosmetics shop (v1.2)
+// ---------------------------------------------------------------------------
+function renderCosmetics() {
+  if (!E.cosmeticsGrid) return;
+  const code = lang();
+  setText(E.cosmeticsTitle, code === 'en' ? 'NEON WARDROBE' : 'SZATA NEONÓW');
+  setText(E.cosmeticsSparks, cosmeticSparksLine(save.sparks || 0, code));
+  const clean = normalizeCosmetics(save.ownedCosmetics, save.equipped);
+  const sparks = Math.max(0, Math.floor(Number(save.sparks) || 0));
+  E.cosmeticsGrid.innerHTML = COSMETIC_CATEGORIES.map((cat) => {
+    const catLabel = cosmeticCategoryLabel(cat.id, code === 'en' ? cat.id : cat.name, code);
+    const items = cosmeticsByCategory(cat.id)
+      .map((item) => {
+        const owned = clean.owned.includes(item.id);
+        const isEquipped = clean.equipped[item.category] === item.id;
+        const act = cosmeticActionState(item, { lang: code, owned, equipped: isEquipped, sparks });
+        const swatch = (item.swatch || ['#ffe14a'])
+          .map((hex) => `<i class="cosmetic-swatch" style="--sw:${escapeAttr(hex)}"></i>`)
+          .join('');
+        const badge = isEquipped
+          ? `<span class="cosmetic-badge is-equipped">${escapeHtml(cosmeticStateText('equipped', code))}</span>`
+          : owned
+            ? `<span class="cosmetic-badge is-owned">${escapeHtml(cosmeticStateText('owned', code))}</span>`
+            : `<span class="cosmetic-badge is-locked">${escapeHtml(cosmeticStateText('locked', code))}</span>`;
+        const action = act.action === 'none'
+          ? `<span class="cosmetic-equipped-mark" aria-hidden="true">✓</span>`
+          : `<button type="button" class="btn btn-sm cosmetic-action cosmetic-action-${act.action}${act.disabled ? ' is-disabled' : ''}"
+              data-cosmetic-id="${escapeAttr(item.id)}" data-cosmetic-action="${escapeAttr(act.action)}"${act.disabled ? ' disabled' : ''}
+              aria-label="${escapeAttr(`${item.name}: ${act.label}`)}">${escapeHtml(act.label)}</button>`;
+        return `
+          <article class="cosmetic-card${isEquipped ? ' is-equipped' : ''}${owned ? ' is-owned' : ' is-locked'}" data-cosmetic-card="${escapeAttr(item.id)}">
+            <div class="cosmetic-preview cosmetic-preview-${escapeAttr(item.category)}">${swatch}</div>
+            <div class="cosmetic-body">
+              <div class="cosmetic-head"><strong class="cosmetic-name">${escapeHtml(item.name)}</strong>${badge}</div>
+              <p class="cosmetic-desc">${escapeHtml(item.desc)}</p>
+              <div class="cosmetic-foot">${action}</div>
+            </div>
+          </article>`;
+      })
+      .join('');
+    return `
+      <section class="cosmetics-group" aria-label="${escapeAttr(catLabel)}">
+        <h3 class="cosmetics-group-title"><svg class="icon icon-xs" aria-hidden="true"><use href="#${cat.icon}"></use></svg> ${escapeHtml(catLabel)}</h3>
+        <div class="cosmetics-items">${items}</div>
+      </section>`;
+  }).join('');
+}
+
+function openCosmetics() {
+  renderCosmetics();
+  synth.ensure();
+  synth.sfxUI();
+  ui.settingsReturn = ui.overlay || 'menu';
+  setOverlay('cosmetics');
+  announce(lang() === 'en' ? 'Neon Wardrobe.' : 'Szata Neonów.');
+}
+
+function closeCosmetics() {
+  if (ui.overlay !== 'cosmetics') return;
+  synth.ensure();
+  synth.sfxUI();
+  refreshMenu();
+  setOverlay('menu');
+}
+
+function buyCosmeticFromUI(id) {
+  synth.ensure();
+  const res = buyCosmetic(save, id);
+  if (!res.ok) {
+    synth.sfxContractFail();
+    if (res.reason === 'sparks') {
+      announce(lang() === 'en' ? `Not enough sparks. ${res.missing} short.` : `Brakuje ${res.missing} iskier.`);
+    } else {
+      announce(lang() === 'en' ? 'Cannot buy this item.' : 'Nie można kupić tej rzeczy.');
+    }
+    return res;
+  }
+  persistSave();
+  applyCosmetics();
+  renderCosmetics();
+  refreshMenu();
+  synth.sfxBuy();
+  announce(lang() === 'en' ? `Bought: ${res.item.name}.` : `Kupiono: ${res.item.name}.`);
+  if (ui.overlay === 'cosmetics') focusOverlayPrimary();
+  return res;
+}
+
+function equipCosmeticFromUI(id) {
+  synth.ensure();
+  const res = equipCosmetic(save, id);
+  if (!res.ok) {
+    synth.sfxContractFail();
+    return res;
+  }
+  persistSave();
+  applyCosmetics();
+  renderCosmetics();
+  refreshMenu();
+  synth.sfxUI();
+  announce(lang() === 'en' ? `Equipped: ${res.item.name}.` : `Założono: ${res.item.name}.`);
+  return res;
+}
 
 function renderTutorial() {
-  const steps = TUTORIAL_STEPS[lang()] || TUTORIAL_STEPS.pl;
-  const index = Math.max(0, Math.min(steps.length - 1, ui.tutorialIndex));
-  const step = steps[index];
+  const at = tutorialStepAt(ui.tutorialIndex, lang());
+  const steps = at.steps;
+  const index = at.index;
+  const step = at.step;
   setText(E.tutorialStep, `${index + 1} / ${steps.length}`);
   setText(E.tutorialTitle, step.title);
   setText(E.tutorialText, step.text);
@@ -2225,7 +2578,7 @@ function closeTutorial(markDone = true) {
 }
 
 function tutorialNext() {
-  const steps = TUTORIAL_STEPS[lang()] || TUTORIAL_STEPS.pl;
+  const steps = tutorialSteps(lang());
   synth.ensure();
   synth.sfxUI();
   if (ui.tutorialIndex >= steps.length - 1) {
@@ -3020,6 +3373,7 @@ function processEvents(events) {
         if (!replaying) {
           fillPauseStats();
           setOverlay('pause');
+          saveActiveRun();
         }
         announce('Pauza.');
         break;
@@ -3099,6 +3453,82 @@ function processEvents(events) {
         synth.setFrenzy(game.frenzyTimer > 0);
         synth.sfxPower();
         announce(`Moc aktywna przez ${e.duration.toFixed(1)} sekundy. Duchy są jadalne.`);
+        break;
+      }
+
+      case 'eventResolved': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 120, life: 0.6, width: 3 });
+        fx.burst(p.x, p.y, {
+          count: reduced ? 10 : 22,
+          colors: ['#ffd45c', '#ff4fd8', '#3ff2ff', '#ffffff'],
+          speed: [50, 220],
+          size: [1.8, 4.4],
+          life: [0.35, 0.7],
+          drag: 2.4,
+        });
+        fx.text(p.x, Math.max(36, p.y - 30), eventResolutionTag(e, lang()), {
+          color: '#ffe14a',
+          size: 13.5,
+          life: 1.5,
+          vy: -18,
+        });
+        if (!reduced) fx.setFlash('#ffd45c', 0.1, 3);
+        synth.sfxToken();
+        if (e.curse) {
+          fx.text(p.x, Math.max(20, p.y - 52), 'KLĄTWA', { color: '#ff5d6c', size: 12, life: 1.4, vy: -14 });
+          synth.sfxCurse();
+        }
+        vibrate(15, save.settings.vibration);
+        announce(eventResolutionText(e, lang()));
+        break;
+      }
+
+      case 'comboCashout': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#8dffdc', radius: 70, life: 0.5, width: 2.6 });
+        fx.text(p.x, p.y - 22, `KOMBO ×${e.combo} +${formatNumber(e.points)}`, {
+          color: '#8dffdc',
+          size: 13,
+          life: 1.15,
+          vy: -18,
+        });
+        fx.sparkle(p.x, p.y, '#8dffdc', 10);
+        synth.sfxToken();
+        announce(`Wypłata kombinacji: ${formatNumber(e.points)} punktów.`);
+        break;
+      }
+
+      case 'milestone': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 56, life: 0.45, width: 2.4 });
+        fx.text(p.x, p.y - 18, `${e.dots} KROPEK +${formatNumber(e.points)}`, {
+          color: '#ffd45c',
+          size: 12.5,
+          life: 1.1,
+          vy: -16,
+        });
+        synth.sfxCrit();
+        break;
+      }
+
+      case 'powerExtend': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.text(p.x, Math.max(28, p.y - 30), `MOC +${Number(e.seconds || 0).toFixed(1)} s`, {
+          color: '#8dffdc',
+          size: 12,
+          life: 1.0,
+          vy: -16,
+        });
+        if (e.points > 0) {
+          fx.text(p.x, Math.max(14, p.y - 46), `+${formatNumber(e.points)}`, {
+            color: '#ffe14a',
+            size: 11,
+            life: 0.95,
+            vy: -14,
+          });
+        }
+        synth.sfxCrit();
         break;
       }
 
@@ -3763,6 +4193,7 @@ function processEvents(events) {
             currentTokens: e.currentTokens ?? game.tokens,
             contract: e.contract || null,
             pactOffer: game.pactOffer || null,
+            event: game.eventOffer || e.event || null,
           };
           ui.pendingUpgradeAt = performance.now() + (reduced ? 320 : 850);
         } else {
@@ -3774,7 +4205,7 @@ function processEvents(events) {
         commitRecords();
         if (e.cycleBonus > 0) synth.sfxCycle();
 
-        const clearedCycle = rogue && e.level % 5 === 0;
+        const clearedCycle = rogue && e.level % 6 === 0;
         if (clearedCycle) {
           ui.cycleClearedThisRun = true;
           if (game.ascension > (save.bestAscension || 0)) save.bestAscension = game.ascension;
@@ -3824,8 +4255,8 @@ function processEvents(events) {
         ui.recycleMode = false;
         setOverlay(null);
         const isNewRecord = e.score > ui.recordAtRunStart && e.score > 0;
-        const result = finalizeRunOnGameOver(e) || { fresh: [] };
-        fillGameover(e, isNewRecord, result.fresh);
+        const result = finalizeRunOnGameOver(e) || { fresh: [], sparksEarned: 0 };
+        fillGameover(e, isNewRecord, result.fresh, result.sparksEarned || 0);
         setOverlay('gameover');
         announce(`Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`);
         if (result.fresh && result.fresh.length) announceAchievements(result.fresh);
@@ -3885,6 +4316,9 @@ function applyReplayInput(inp) {
           else if (inp.mod === 'recycle') game.recycleOffer(inp.index || 0);
           else if (inp.mod === 'doublePick') game.doublePickDraft(Number(inp.index) === 1);
         }
+        break;
+      case 'event':
+        if (game.state === 'levelclear' && inp.choiceId) game.resolveEvent(inp.choiceId);
         break;
       default:
         break;
@@ -4145,6 +4579,27 @@ function handleKeydown(e) {
     }
     return;
   }
+  if (ov === 'event') {
+    const offer = game.eventOffer;
+    if (/^[1-9]$/.test(key) && offer && Array.isArray(offer.choices)) {
+      const choice = offer.choices[Number(key) - 1];
+      if (choice) {
+        e.preventDefault();
+        resolveEventChoice(choice.id);
+      }
+    } else if (key === 'Escape' && offer && Array.isArray(offer.choices) && offer.choices.some((c) => c.id === 'leave')) {
+      e.preventDefault();
+      resolveEventChoice('leave');
+    }
+    return;
+  }
+  if (ov === 'cosmetics') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      closeCosmetics();
+    }
+    return;
+  }
   if (ov === 'menu') {
     if (key === 'Escape' && editable && e.target && typeof e.target.blur === 'function') e.target.blur();
     return;
@@ -4268,6 +4723,10 @@ function pollGamepad(now) {
       if (!ui.overlay && !ui.helpOpen) togglePause();
       else if (ui.overlay === 'pause') resumeGame();
       else if (ui.overlay === 'shop') closeShop();
+      else if (ui.overlay === 'cosmetics') closeCosmetics();
+      else if (ui.overlay === 'event' && game.eventOffer && Array.isArray(game.eventOffer.choices) && game.eventOffer.choices.some((c) => c.id === 'leave')) {
+        resolveEventChoice('leave');
+      }
     } else if (action.type === 'help') {
       if (!ui.overlay) openHelp();
     }
@@ -4318,6 +4777,8 @@ function bindEvents() {
 
   // --- Menu ----------------------------------------------------------------
   E.btnStart.addEventListener('click', () => startRun({ fromMenu: true }));
+  E.btnContinue.addEventListener('click', () => resumeSavedRun());
+  E.btnCosmetics.addEventListener('click', () => openCosmetics());
   E.btnHow.addEventListener('click', () => openHelp());
   E.btnCloseHelp.addEventListener('click', () => closeHelp());
   E.btnTutorial.addEventListener('click', () => openTutorial('menu'));
@@ -4468,6 +4929,16 @@ function bindEvents() {
     });
   });
 
+  // --- Cosmetics wardrobe / events ------------------------------------------
+  E.btnCloseCosmetics.addEventListener('click', () => closeCosmetics());
+  E.cosmeticsGrid.addEventListener('click', (event) => {
+    const btn = event.target instanceof Element ? event.target.closest('button[data-cosmetic-id]') : null;
+    if (!btn || btn.disabled) return;
+    const id = btn.dataset.cosmeticId;
+    if (btn.dataset.cosmeticAction === 'buy') buyCosmeticFromUI(id);
+    else if (btn.dataset.cosmeticAction === 'equip') equipCosmeticFromUI(id);
+  });
+
   // --- Info panels / tutorial / confirm / replay ---------------------------
   E.btnCloseAchievements.addEventListener('click', () => returnFromInfoPanel());
   E.btnCloseStats.addEventListener('click', () => returnFromInfoPanel());
@@ -4555,13 +5026,19 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (!ui.replay.active && !game.paused && canPauseNow() && !ui.helpOpen) pauseInternal();
-      if (isRunLive() && !ui.replay.active) commitRecords();
+      if (isRunLive() && !ui.replay.active) {
+        commitRecords();
+        saveActiveRun();
+      }
     } else {
       lastFrame = performance.now();
     }
   });
   window.addEventListener('pagehide', () => {
-    if (isRunLive() && !ui.replay.active) commitRecords();
+    if (isRunLive() && !ui.replay.active) {
+      commitRecords();
+      saveActiveRun();
+    }
   });
 
   // --- DPR changes ---------------------------------------------------------
@@ -4653,11 +5130,12 @@ function frame(now) {
     const events = game.drainEvents();
     if (events.length) processEvents(events);
 
-    // Present the augment draft a beat after the level-clear fanfare.
-    if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && ui.overlay !== 'shop' && !ui.helpOpen) {
+    // Present the inter-wave event first, then the augment draft a beat after the fanfare.
+    if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && ui.overlay !== 'shop' && ui.overlay !== 'event' && !ui.helpOpen) {
       if (!ui.pendingUpgradeAt || now >= ui.pendingUpgradeAt) {
         ui.pendingUpgradeAt = 0;
-        showUpgradeOverlay();
+        if (ui.draftInfo.event && game.eventOffer) showEventOverlay();
+        else showUpgradeOverlay();
       }
     }
   }
@@ -4746,5 +5224,17 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     downloadReplayFile,
     fillPauseStats,
     commitRecords,
+    saveActiveRun,
+    resumeSavedRun,
+    renderEventOverlay,
+    showEventOverlay,
+    resolveEventChoice,
+    openCosmetics,
+    closeCosmetics,
+    renderCosmetics,
+    buyCosmeticFromUI,
+    equipCosmeticFromUI,
+    applyCosmetics,
+    computeRunSparks,
   };
 }

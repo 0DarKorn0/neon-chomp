@@ -388,11 +388,11 @@ export function isMiniBossLevel(level) {
 
 const BOSS_VARIANTS = Object.freeze(['overlord', 'harbinger', 'ashlord', 'architect']);
 
-/** Boss variant for a boss wave: the variant rotates with the 5-world cycle. */
+/** Boss variant for a boss wave: all four bosses rotate with every boss wave. */
 export function getBossVariant(level) {
   const lv = Math.max(1, Math.floor(Number(level) || 1));
-  const cycle = Math.floor((lv - 1) / 5) + 1;
-  const id = BOSS_VARIANTS[(cycle - 1) % BOSS_VARIANTS.length];
+  const bossIndex = Math.max(0, Math.floor(lv / 4) - 1);
+  const id = BOSS_VARIANTS[bossIndex % BOSS_VARIANTS.length];
   return GHOST_DEFS[id];
 }
 

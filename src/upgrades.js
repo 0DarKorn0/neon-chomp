@@ -1,5 +1,5 @@
-// NEON CHOMP augment system — 108 draftable augments, 34 named synergies and
-// four endless "Przeciążenie" fallback cards so the draft never dead-ends.
+// NEON CHOMP augment system — 132 draftable augments, 38 named synergies and
+// eight endless "Przeciążenie" fallback cards so the draft never dead-ends.
 import { MAX_LIVES, HARD_MAX_LIVES, SHIELD_HARD_CAP } from './constants.js';
 import { LEGACY_AUGMENTS } from './augments/legacy.js';
 import { DOT_AUGMENTS } from './augments/dots.js';
@@ -8,6 +8,7 @@ import { GHOST_AUGMENTS } from './augments/ghosts.js';
 import { CRYSTAL_AUGMENTS } from './augments/crystals.js';
 import { DEFENSE_AUGMENTS } from './augments/defense.js';
 import { UTILITY_AUGMENTS } from './augments/utility.js';
+import { V12_AUGMENTS } from './augments/v12.js';
 
 export const RARITIES = Object.freeze({
   common: { label: 'ZWYCZAJNY', color: '#7fe9ff', weight: 10, order: 0 },
@@ -127,6 +128,36 @@ export const BASE_STATS = Object.freeze({
   startLivesBonus: 0,
   noStartShield: false,
   bossArmorBonus: 0,
+  // --- v1.2: trigger-based augments (v12.js) --------------------------------
+  abilityFrenzyGain: 0,
+  dashMagnet: 0,
+  shieldBreakAbilityCharge: 0,
+  ghostTokens: 0,
+  comboCashout: 0,
+  frenzyReverseExtend: 0,
+  fruitExpireFrenzy: 0,
+  crystalHaste: 0,
+  crystalAbilityCharge: 0,
+  crystalFrenzyScore: 0,
+  lastStandSpeed: 0,
+  lastStandFrenzy: 0,
+  ghostShieldOnEat: 0,
+  abilityEchoCharge: 0,
+  frenzyStartAbilityCharge: 0,
+  waveStartSpeed: 0,
+  wavePowerChance: 0,
+  powerStackExtend: 0,
+  critAbilityCharge: 0,
+  goldenDotShield: 0,
+  milestoneFrenzy: 0,
+  milestoneScore: 0,
+  bossArmorBreakAbility: 0,
+  bossArmorBreakScore: 0,
+  contractTokenBonus: 0,
+  shopFrenzy: 0,
+  slowAura: 0,
+  breakFrenzyGain: 0,
+  respawnInvulnBonus: 0,
 });
 
 export const UPGRADE_LIST = Object.freeze([
@@ -137,6 +168,7 @@ export const UPGRADE_LIST = Object.freeze([
   ...CRYSTAL_AUGMENTS,
   ...DEFENSE_AUGMENTS,
   ...UTILITY_AUGMENTS,
+  ...V12_AUGMENTS,
 ]);
 
 // Endless fallback cards, added only when the regular pool cannot fill the draft.
@@ -388,6 +420,78 @@ export const EVOLUTION_LIST = Object.freeze([
       stats.frenzyDurationMult += 0.2;
       stats.frenzyRateMult += 0.2;
       stats.frenzyInvuln += 0.8;
+    },
+  },
+  {
+    id: 'evoPerpetualEngine',
+    name: 'Silnik Wieczny',
+    icon: 'i-loop',
+    rarity: 'evolution',
+    color: '#3ff2ff',
+    maxStacks: 1,
+    tags: ['evolution', 'ability', 'frenzy'],
+    evolution: true,
+    requires: { synergy: 'kineticLoop' },
+    desc: 'Użycie zdolności ładuje +15 Pulsu i +15% pozostałych zdolności, a tempo ładowania zdolności rośnie o 10%.',
+    flavor: 'Zdolności karmią Szał, Szał karmi zdolności. Nikt nie wychodzi głodny.',
+    apply(stats) {
+      stats.abilityFrenzyGain += 15;
+      stats.abilityEchoCharge += 15;
+      stats.abilityRateMult += 0.1;
+    },
+  },
+  {
+    id: 'evoUndyingWill',
+    name: 'Nieugięta Wola',
+    icon: 'i-heart',
+    rarity: 'evolution',
+    color: '#ff5d6c',
+    maxStacks: 1,
+    tags: ['evolution', 'risk', 'defense'],
+    evolution: true,
+    requires: { synergy: 'glassResolve' },
+    desc: 'Utrata tarczy lub życia daje +20 Pulsu, po odrodzeniu masz +0,6 s nietykalności, a przy 1 życiu +10% prędkości.',
+    flavor: 'Upadasz tylko po to, żeby wstać z głośniejszym rykiem.',
+    apply(stats) {
+      stats.breakFrenzyGain += 20;
+      stats.respawnInvulnBonus += 0.6;
+      stats.lastStandSpeed += 0.1;
+    },
+  },
+  {
+    id: 'evoEternalCrystal',
+    name: 'Wieczny Kryształ',
+    icon: 'i-gem',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal'],
+    evolution: true,
+    requires: { synergy: 'frozenVault' },
+    desc: 'Kryształy zostają na planszy +1,5 s, +15% szans na podwójny efekt i +10% ładowania zdolności za każdy kryształ.',
+    flavor: 'Nie gaśnie. Nie pęka. Po prostu czeka.',
+    apply(stats) {
+      stats.fruitDurationBonus += 1.5;
+      stats.crystalDoubleChance += 0.15;
+      stats.crystalAbilityCharge += 10;
+    },
+  },
+  {
+    id: 'evoApexPredator',
+    name: 'Szczytowy Drapieżnik',
+    icon: 'i-crown',
+    rarity: 'evolution',
+    color: '#b58cff',
+    maxStacks: 1,
+    tags: ['evolution', 'ghost', 'control'],
+    evolution: true,
+    requires: { synergy: 'hunterInstinct' },
+    desc: 'Duchy dają +20% punktów, aura spowalnia je o dodatkowe 6%, a koniec Mocy wypłaca +100 pkt za każdego ducha w łańcuchu.',
+    flavor: 'Nie ścigasz ich. One wpadają w Twoje pole grawitacyjne.',
+    apply(stats) {
+      stats.ghostValueMult += 0.2;
+      stats.slowAura += 0.06;
+      stats.comboCashout += 100;
     },
   },
 ]);
@@ -684,6 +788,48 @@ export const SYNERGIES = Object.freeze([
     apply(stats) {
       stats.levelBonusMult += 0.25;
       stats.scoreMult += 0.05;
+    },
+  },
+  // --- v1.2 pair synergies (each unlocks one new evolution) ------------------
+  {
+    id: 'kineticLoop',
+    name: 'Pętla Kinetyczna',
+    requires: ['kineticBattery', 'prismBattery'],
+    desc: 'Użycie zdolności ładuje +4 Pulsu, a tempo ładowania zdolności rośnie o 8%.',
+    apply(stats) {
+      stats.abilityFrenzyGain += 4;
+      stats.abilityRateMult += 0.08;
+    },
+  },
+  {
+    id: 'glassResolve',
+    name: 'Szklana Wola',
+    requires: ['lastStand', 'sweetRevenge'],
+    desc: 'Utrata tarczy daje +10 Pulsu, przy 1 życiu +10% prędkości, a po odrodzeniu +0,5 s nietykalności.',
+    apply(stats) {
+      stats.breakFrenzyGain += 10;
+      stats.lastStandSpeed += 0.1;
+      stats.respawnInvulnBonus += 0.5;
+    },
+  },
+  {
+    id: 'frozenVault',
+    name: 'Mroźny Skarbiec',
+    requires: ['crystalPreserve', 'prismBattery'],
+    desc: 'Kryształy ładują zdolności +6% i dają +8 Pulsu po wygaśnięciu na planszy.',
+    apply(stats) {
+      stats.crystalAbilityCharge += 6;
+      stats.fruitExpireFrenzy += 8;
+    },
+  },
+  {
+    id: 'hunterInstinct',
+    name: 'Łowiecki Instynkt',
+    requires: ['heavyPresence', 'comboCashout'],
+    desc: 'Aura spowalnia duchy o dodatkowe 4%, a koniec Mocy z łańcuchem daje +60 pkt za ducha.',
+    apply(stats) {
+      stats.slowAura += 0.04;
+      stats.comboCashout += 60;
     },
   },
   // --- trio capstones -------------------------------------------------------

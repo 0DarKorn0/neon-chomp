@@ -676,11 +676,34 @@ test('hazards: wave 5+ hazards reach the engine, portal teleports, doors gate mo
   }
   assert.ok(tested >= 1, 'at least one door has a walkable approach to verify');
 
-  // Wave 9+ has two overlapping hazard types.
+  // Wave 9+ has two overlapping hazard types (laser gates + conveyor belts).
   gotoLevel(game, 9);
-  assert.deepEqual(game.hazards.types, ['belt', 'ice']);
+  assert.deepEqual(game.hazards.types, ['laser', 'belt']);
   assert.ok(game.hazards.belts.length > 0);
-  assert.ok(game.hazards.ices.length > 0);
+  assert.ok(game.hazards.lasers.length > 0);
+  const laser = game.hazards.lasers[0];
+  const laserCell = laser.cells[0];
+  let approach = null;
+  for (const d of [
+    { x: 1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 0, y: -1 },
+  ]) {
+    const pc = laserCell.c + d.x;
+    const pr = laserCell.r + d.y;
+    const wc = ((pc % game.maze.cols) + game.maze.cols) % game.maze.cols;
+    if (isPacWalkable(game.maze.rows, wc, pr)) {
+      approach = { c: wc, r: pr, dir: { x: -d.x, y: -d.y } };
+      break;
+    }
+  }
+  assert.ok(approach, 'laser gate has a walkable approach cell');
+  // Active laser blocks entry; the same gate opens once the beam pulses off.
+  game.time = -laser.phase;
+  assert.equal(game.canPacEnter(approach.c, approach.r, approach.dir), false);
+  game.time = -laser.phase + 2.4;
+  assert.equal(game.canPacEnter(approach.c, approach.r, approach.dir), true);
 });
 
 test('guard blocks: created by placeGuardBlocks, block Pac-Man, expire and emit events', () => {
@@ -845,7 +868,7 @@ test('archetypes: blinker teleports near Pac-Man, guardian places guard blocks v
   assert.ok(eventsOf(game.drainEvents(), 'guardBlock').length > 0);
 });
 
-test('boss variants: getBossInfo follows the 5-wave cycle and mini-bosses alternate', () => {
+test('boss variants: getBossInfo rotates with every boss wave and mini-bosses alternate', () => {
   const game = new Game({ rng: seededRng(183) });
   startPlaying(game);
   const expected = {
@@ -853,8 +876,8 @@ test('boss variants: getBossInfo follows the 5-wave cycle and mini-bosses altern
     8: 'harbinger',
     12: 'ashlord',
     16: 'architect',
-    20: 'architect',
-    24: 'overlord',
+    20: 'overlord',
+    24: 'harbinger',
   };
   for (const [lv, id] of Object.entries(expected)) {
     game.level = Number(lv);

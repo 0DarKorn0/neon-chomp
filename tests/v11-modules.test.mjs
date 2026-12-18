@@ -504,8 +504,9 @@ test('hazards: rotation starts on wave 5 and overlaps two types from wave 9', ()
   assert.deepEqual(hazardTypesForLevel(6), ['ice']);
   assert.deepEqual(hazardTypesForLevel(7), ['portal']);
   assert.deepEqual(hazardTypesForLevel(8), ['door']);
-  assert.deepEqual(hazardTypesForLevel(9), ['belt', 'ice']);
-  assert.deepEqual(hazardTypesForLevel(12), ['door', 'belt']);
+  assert.deepEqual(hazardTypesForLevel(9), ['laser', 'belt']);
+  assert.deepEqual(hazardTypesForLevel(10), ['belt', 'ice']);
+  assert.deepEqual(hazardTypesForLevel(12), ['portal', 'door']);
   for (const [id, def] of Object.entries(HAZARD_TYPES)) {
     assert.equal(def.id, id);
     assert.ok(def.desc.length >= 8);
@@ -542,6 +543,11 @@ test('hazards: generation is deterministic, respects reserved cells, and builds 
       assert.ok(walk(door.c, door.r));
       assert.ok(door.dir && (door.dir.x !== 0 || door.dir.y !== 0));
     }
+    for (const laser of h1.lasers) {
+      assert.ok(laser.cells.length >= 1);
+      for (const cell of laser.cells) assert.ok(walk(cell.c, cell.r));
+      assert.equal(typeof laser.phase, 'number');
+    }
     const field = buildHazardField(h1);
     for (const belt of h1.belts) {
       for (const cell of belt.cells) assert.equal(field.belt.get(`${cell.c},${cell.r}`), belt.dir);
@@ -556,6 +562,7 @@ test('hazards: generation is deterministic, respects reserved cells, and builds 
   assert.ok(generateHazards(maze, 6).ices.length >= 1);
   assert.ok(generateHazards(maze, 7).portals.length >= 1);
   assert.ok(generateHazards(maze, 8).doors.length >= 1);
+  assert.ok(generateHazards(maze, 9).lasers.length >= 1);
   assert.deepEqual(generateHazards(maze, 2).types, []);
   const empty = buildHazardField(generateHazards(maze, 2));
   assert.equal(empty.belt.size, 0);

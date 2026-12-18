@@ -14,6 +14,7 @@ export const REPLAY_INPUT_TYPES = Object.freeze([
   'declinePact',
   'shop',
   'draftMod',
+  'event',
 ]);
 
 export function createRecording(meta = {}) {
@@ -62,6 +63,9 @@ export function sanitizeInput(raw) {
     if (!['freeReroll', 'recycle', 'doublePick'].includes(raw.mod)) return null;
     out.mod = raw.mod;
     if (raw.index !== undefined) out.index = Math.max(0, Math.min(9, Math.floor(Number(raw.index) || 0)));
+  } else if (type === 'event') {
+    if (typeof raw.choiceId !== 'string' || raw.choiceId.length === 0 || raw.choiceId.length > 24) return null;
+    out.choiceId = raw.choiceId;
   }
   return out;
 }

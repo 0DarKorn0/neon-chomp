@@ -290,8 +290,26 @@ export const TRACKS = Object.freeze({
       '74 . . 78 . . 81 . 83 . 86 . 81 . 78 .',
     ],
   ),
+  reactor: track(
+    'reactor', 'Stopiony Reaktor', 132, 0.02,
+    [[38, 'min7'], [38, 'min7'], [36, 'maj7'], [34, 'maj7'], [39, 'dom7'], [39, 'dom7'], [41, 'min7'], [33, 'min']],
+    { drums: 'industrial', bass: '0 0 0 12 0 0 12 0 0 0 0 12 0 7 12 0', arp: '0 1 2 1 0 3 2 3 0 1 2 1 4 3 2 1', arpRate: 1, arpVoice: 'acid', bassVoice: 'drive', leadVoice: 'brass', pad: 0.028, padVoice: 'dark', texture: 'drone', energy: 1.05 },
+    { drums: 'industrial', bass: '0 0 12 0 0 12 0 0 0 0 12 0 7 0 12 10', arp: '0 2 3 2 1 4 3 4 0 2 3 2 1 3 2 0', arpRate: 1, arpVoice: 'acid', bassVoice: 'drive', leadVoice: 'brass', pad: 0.034, padVoice: 'dark', texture: 'drone', energy: 1.12 },
+    [
+      '62 . 65 . 69 . . 65 . 62 . 74 . 72 . 69 .',
+      '65 . 69 . 72 . . 69 . 65 . 77 . 74 . 72 .',
+      '64 . 67 . 71 . . 67 . 64 . 76 . 74 . 71 .',
+      '62 . 65 . 71 . 74 . 76 . 74 . 71 . 69 .',
+    ],
+    [
+      '69 . 74 . 77 . . 74 . 69 . 81 . 79 . 77 .',
+      '72 . 77 . 80 . . 77 . 72 . 84 . 81 . 77 .',
+      '71 . 76 . 79 . 83 . 79 . 76 . 74 . 71 .',
+      '69 . 72 . 76 . 81 . 79 . 76 . 72 . 74 .',
+    ],
+  ),
   boss: track(
-    'boss', 'Overlord — Motyw', 138, 0,
+    'boss', 'Overlord - Motyw', 138, 0,
     [[38, 'min'], [38, 'min'], [34, 'maj'], [33, 'maj'], [31, 'min'], [31, 'min'], [39, 'maj'], [33, 'maj']],
     { drums: 'rush', bass: '0 0 0 12 0 0 12 0 0 0 0 12 0 0 7 12', arp: '0 2 1 3 2 4 3 5', arpRate: 2, arpVoice: 'acid', bassVoice: 'drive', leadVoice: 'brass', pad: 0.032, padVoice: 'dark', texture: null, energy: 1.1 },
     { drums: 'rush', bass: '0 0 0 12 0 0 12 0 0 0 0 12 0 0 7 12', arp: '0 3 1 4 2 5 3 4', arpRate: 2, arpVoice: 'acid', bassVoice: 'drive', leadVoice: 'brass', pad: 0.036, padVoice: 'dark', texture: 'drone', energy: 1.15 },
@@ -328,7 +346,7 @@ export const TRACKS = Object.freeze({
   ),
 });
 
-export const TRACK_IDS = Object.freeze(['harbor', 'sunset', 'toxic', 'void', 'cathedral', 'boss', 'menu']);
+export const TRACK_IDS = Object.freeze(['harbor', 'sunset', 'toxic', 'void', 'cathedral', 'reactor', 'boss', 'menu']);
 export const TRACK_FALLBACK = 'harbor';
 
 /** Static validation of every compiled track — returns a list of human-readable problems. */
@@ -1749,6 +1767,28 @@ export class Synth {
     if (!ctx) return;
     this._bellRun([392, 523.25, 659.25, 783.99, 1046.5], 0, 0.07, 0.44, 0.055, 2.0, 1.0);
     this._sfxNoise({ dur: 0.6, gain: 0.03, f0: 400, f1: 5200, q: 0.6, attack: 0.12, filter: 5200 });
+  }
+
+  sfxLaser() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    this._sfxTone({ type: 'sawtooth', freq: 720, freqEnd: 240, dur: 0.28, gain: 0.055, attack: 0.02, filter: 1600, q: 2.2, band: 900, bandQ: 1.8 });
+    this._sfxTone({ type: 'triangle', freq: 180, freqEnd: 90, dur: 0.3, gain: 0.06, attack: 0.03, filter: 900 });
+    this._sfxNoise({ dur: 0.32, gain: 0.03, f0: 2400, f1: 600, q: 1.2, attack: 0.03 });
+  }
+
+  sfxEvent() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    this._bellRun([440, 554.37, 659.25], 0, 0.09, 0.36, 0.05, 2.0, 0.9);
+    this._sfxNoise({ dur: 0.42, gain: 0.024, f0: 5200, f1: 1800, q: 0.7, attack: 0.08 });
+  }
+
+  sfxResume() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    this._sfxTone({ type: 'triangle', freq: 330, freqEnd: 660, dur: 0.2, gain: 0.05, attack: 0.02, filter: 1700 });
+    this._sfxBell(880, 0.08, 0.28, 0.045, 2.0, 0.8);
   }
 }
 

@@ -109,6 +109,28 @@ export const BIOMES = Object.freeze([
     fruit: ['#ffe07a', '#ff6bb5'],
     hazards: true,
   },
+  {
+    id: 'reactor',
+    name: 'MOLTEN REACTOR',
+    tagline: 'Rdzeń reaktora — każdy błysk to ostrzeżenie',
+    accent: '#ff6b3d',
+    accent2: '#ffd45c',
+    accentRgb: '255,107,61',
+    accent2Rgb: '255,212,92',
+    wallFillTop: '#3a1610',
+    wallFillBottom: '#140707',
+    wallCore: '#ffe2b8',
+    pellet: '#ffd0a1',
+    power: '#ff6b3d',
+    bg: ['#2a0c0c', '#1a0a1f', '#07030b'],
+    orb1: 'rgba(255, 107, 61, 0.26)',
+    orb2: 'rgba(255, 212, 92, 0.2)',
+    orb3: 'rgba(255, 79, 109, 0.18)',
+    grid: 'rgba(255, 140, 90, 0.075)',
+    uiGlow: 'rgba(255, 107, 61, 0.38)',
+    fruit: ['#ffb347', '#ff4f6d'],
+    hazards: true,
+  },
 ]);
 
 export function getBiome(level) {

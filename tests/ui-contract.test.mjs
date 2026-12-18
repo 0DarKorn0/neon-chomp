@@ -18,14 +18,30 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 const html = read('index.html');
 const main = read('src/main.js');
 const css = read('src/styles.css');
+const uiDir = path.join(ROOT, 'src/ui');
+const uiModules = readdirSync(uiDir).filter((f) => f.endsWith('.js')).sort();
+const uiSources = uiModules.map((f) => read(`src/ui/${f}`));
 
 const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
 
 test('every element fetched in main.js exists in index.html', () => {
-  const lookups = [...main.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]);
-  assert.ok(lookups.length > 40, 'main.js should look up the HUD nodes');
+  const sources = [main, ...uiSources];
+  const lookups = sources.flatMap((src) => [...src.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]));
+  assert.ok(lookups.length > 190, 'main.js and src/ui/*.js should look up the HUD nodes');
   const missing = lookups.filter((id) => !htmlIds.has(id));
   assert.deepEqual(missing, []);
+});
+
+test('v1.2 src/ui view modules stay pure (DOM-free) and are real ES modules', () => {
+  assert.ok(uiModules.length >= 5, `expected at least 5 pure UI modules, got ${uiModules.length}`);
+  for (const [i, src] of uiSources.entries()) {
+    const name = uiModules[i];
+    assert.ok(/\bexport\s+(?:function|const)\b/.test(src), `${name} has named exports`);
+    assert.ok(!/\bdocument\b/.test(src), `${name} does not touch document`);
+    assert.ok(!/\bwindow\b/.test(src), `${name} does not touch window`);
+    assert.ok(!/\$\s*\(/.test(src), `${name} does not use DOM helpers`);
+    assert.ok(!/\bquerySelector\b/.test(src), `${name} does not query the DOM`);
+  }
 });
 
 test('every SVG icon used by upgrades exists in the inline sprite', () => {
@@ -184,6 +200,8 @@ test('v1.1 overlays start hidden and declare dialog semantics', () => {
     'statsOverlay',
     'tutorialOverlay',
     'helpOverlay',
+    'eventOverlay',
+    'cosmeticsOverlay',
   ];
   for (const id of dialogs) {
     const tag = openTag(id);
@@ -551,4 +569,117 @@ test('v1.1.1: touch layout swap setting, CSS order and desktop layout tiers', ()
   // Compacting draft rules exist for short laptops (1280x720).
   assert.match(css, /@media \(min-width: 1200px\) and \(max-height: 840px\)\s*\{[\s\S]*?\.overlay-upgrade\s+\.upgrade-head/);
 });
+
+// ===========================================================================
+// v1.2 UI contract: save/resume, events, wardrobe, stats
+// ===========================================================================
+
+test('v1.2: continue button, sparks, event and cosmetics overlays are wired', () => {
+  for (const id of ['btnContinue', 'btnCosmetics', 'btnCloseCosmetics', 'uiMenuSparks', 'gameoverSparks', 'achievementsSparks', 'statsModes', 'statsChars', 'cosmeticsTitle', 'cosmeticsSparks', 'cosmeticsGrid', 'eventKicker', 'eventTitle', 'eventDesc', 'eventIconUse', 'eventChoices']) {
+    assert.ok(lookupsIn(main).has(id), `main.js looks up ${id}`);
+    assert.ok(openTag(id), `${id} exists in index.html`);
+  }
+  assert.match(openTag('btnContinue'), /\btype="button"/);
+  assert.match(openTag('btnContinue'), /\bhidden\b/, 'continue button starts hidden until a run is saved');
+  assert.match(openTag('btnContinue'), /\bdisabled\b/);
+  for (const cls of [
+    'btn-continue',
+    'btn-continue-meta',
+    'menu-sparks',
+    'event-card',
+    'event-head',
+    'event-icon',
+    'event-choice',
+    'event-choice-key',
+    'event-choice-body',
+    'event-choice-label',
+    'event-choice-desc',
+    'event-choice-hint',
+    'event-foot',
+    'cosmetics-card',
+    'cosmetics-hint',
+    'cosmetics-grid',
+    'cosmetics-group-title',
+    'cosmetics-items',
+    'cosmetic-card',
+    'cosmetic-preview',
+    'cosmetic-swatch',
+    'cosmetic-body',
+    'cosmetic-badge',
+    'cosmetic-desc',
+    'cosmetic-foot',
+    'cosmetic-action',
+    'cosmetic-equipped-mark',
+    'token-bank-sparks',
+    'achievement-sparks',
+    'gameover-sparks',
+    'stats-usage',
+    'usage-row',
+    'usage-row-head',
+    'usage-row-meta',
+  ]) {
+    assert.ok(css.includes(`.${cls}`), `styles.css defines .${cls}`);
+  }
+  for (const hook of ['overlay-event', 'overlay-panel', 'cosmeticsOverlay', 'eventOverlay']) {
+    assert.ok(html.includes(hook) || css.includes(hook), `${hook} present`);
+  }
+});
+
+test('v1.2: main.js wires resume, events, wardrobe, stats and pure UI helpers', () => {
+  for (const literal of [
+    "from './ui/format.js'",
+    "from './ui/tutorial.js'",
+    "from './ui/event-view.js'",
+    "from './ui/cosmetics-view.js'",
+    "from './ui/stats-view.js'",
+    "from './cosmetics.js'",
+    "from './events.js'",
+    'function saveActiveRun',
+    'function resumeSavedRun',
+    'function renderEventOverlay',
+    'function resolveEventChoice',
+    'function renderCosmetics',
+    'function buyCosmeticFromUI',
+    'function equipCosmeticFromUI',
+    'function applyCosmetics',
+    "recordInput('event'",
+    "case 'event':",
+    "case 'eventResolved':",
+    'loadSnapshot(',
+    'serialize()',
+    'recordRunStats(',
+    'computeRunSparks(',
+    'usageRows(',
+    'usageSummaryText(',
+    'eventChoiceViews(',
+    'eventKickerText(',
+    'eventResolutionText(',
+    'cosmeticActionState(',
+    'cosmeticSparksLine(',
+    'tutorialStepAt(',
+  ]) {
+    assert.ok(main.includes(literal), `main.js includes ${literal}`);
+  }
+  assert.ok(!main.includes('const TUTORIAL_STEPS'), 'tutorial copy lives in src/ui/tutorial.js only');
+  assert.ok(!main.includes("case 'eventResolved':\n      default:"), 'eventResolved is handled in processEvents');
+  assert.ok(html.includes('id="statsModes"') && main.includes('E.statsModes'), 'per-mode stats section wired');
+  assert.ok(html.includes('id="statsChars"') && main.includes('E.statsChars'), 'per-character stats section wired');
+  assert.ok(main.includes("data-i18n=\"cosmetics.close\"") === false && html.includes('data-i18n="cosmetics.close"'), 'close button is localised via data-i18n');
+  assert.ok(STRINGS.pl['cosmetics.close'] && STRINGS.en['cosmetics.close'], 'cosmetics.close localised');
+  assert.ok(STRINGS.pl['menu.cosmetics'] && STRINGS.en['menu.cosmetics'], 'menu.cosmetics localised');
+  assert.ok(STRINGS.pl['menu.sparks'] && STRINGS.en['menu.sparks'], 'menu.sparks localised');
+});
+
+test('v1.2: cosmetic palette/frame/theme CSS keeps the cabinet shell transform-free and readable', () => {
+  assert.match(css, /body\[data-cosmetic-palette\]:not\(\[data-cosmetic-palette='default'\]\)\s+\.menu-content-v11\s+\.logo-bottom/);
+  assert.match(css, /body\[data-cosmetic-frame='frame-gold'\]\s+\.cabinet-bezel\s*\{[^}]*box-shadow/);
+  assert.match(css, /body\[data-cosmetic-theme='theme-sunset'\]\s+\.page-atmosphere/);
+  // Achievements panel hosts a sparks balance chip.
+  assert.match(html, /class="token-bank token-bank-sparks"[^>]*>[\s\S]{0,220}?id="achievementsSparks"/);
+  assert.match(openTag('gameoverSparks'), /gameover-sparks/);
+});
+
+function lookupsIn(src) {
+  return new Set([...src.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]));
+}
 

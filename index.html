@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#05030f" />
     <meta
       name="description"
-      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, augmentami i czterema zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
+      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, 132 augmentami, wydarzeniami między falami, zapisem biegu i sześcioma zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
     />
     <title>NEON CHOMP — neonowy Pac-Man roguelite</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
@@ -374,9 +374,9 @@
                     </h1>
                     <p class="menu-tagline">Zjedz kropki. Przechytrz duchy.<br /><em>Wpadnij w szał.</em></p>
                     <div class="menu-features">
-                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 108 augmentów + 6 ewolucji</span>
-                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 5 światów</span>
-                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> 18 duchów, bossy i mini-bossy</span>
+                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 132 augmentów + 10 ewolucji</span>
+                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, wydarzenia</span>
+                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> 20 osiągnięć, iskry i kosmetyki</span>
                     </div>
 
                     <div class="menu-setup">
@@ -411,6 +411,13 @@
                     <p id="menuMessage" class="menu-message" hidden></p>
 
                     <div class="menu-actions">
+                      <button id="btnContinue" class="btn btn-continue" type="button" hidden disabled>
+                        <svg class="icon"><use href="#i-clock"></use></svg>
+                        <span class="btn-continue-body">
+                          <span class="btn-label">KONTYNUUJ</span>
+                          <span class="btn-continue-meta"></span>
+                        </span>
+                      </button>
                       <button id="btnStart" class="btn btn-primary btn-xl" type="button">
                         <svg class="icon"><use href="#i-play"></use></svg>
                         <span class="btn-label">ROZPOCZNIJ GRĘ</span>
@@ -426,6 +433,10 @@
                         </button>
                       </div>
                       <div class="menu-actions-row menu-actions-quiet">
+                        <button id="btnCosmetics" class="btn btn-ghost btn-sm" type="button">
+                          <svg class="icon icon-xs"><use href="#i-diamond"></use></svg>
+                          <span data-i18n="menu.cosmetics">SZATA NEONÓW</span>
+                        </button>
                         <button id="btnAchievements" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-trophy"></use></svg>
                           <span data-i18n="menu.achievements">OSIĄGNIĘCIA</span>
@@ -448,6 +459,7 @@
                       <svg class="icon icon-xs"><use href="#i-trophy"></use></svg>
                       NAJLEPSZY WYNIK: <strong id="uiMenuBest">0</strong>
                       <span id="uiMenuProgress" class="menu-progress"></span>
+                      <span id="uiMenuSparks" class="menu-sparks"></span>
                     </div>
                   </div>
                 </div>
@@ -578,6 +590,7 @@
                       <strong id="gameoverScore">0</strong>
                       <small id="gameoverRecord">REKORD: 0</small>
                       <small id="gameoverMeta" class="gameover-meta"></small>
+                      <small id="gameoverSparks" class="gameover-sparks"></small>
                     </div>
                     <div id="gameoverGrid" class="result-grid"></div>
                     <div class="gameover-augments" id="gameoverAugments"></div>
@@ -700,7 +713,8 @@
                         <div class="dialog-kicker">TROFEA</div>
                         <h2 class="dialog-title" id="achievementsTitle">OSIĄGNIĘCIA</h2>
                       </div>
-                      <span class="token-bank"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-trophy"></use></svg> <strong id="achievementsProgress">0 / 16</strong></span>
+                      <span class="token-bank"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-trophy"></use></svg> <strong id="achievementsProgress">0 / 20</strong></span>
+                      <span class="token-bank token-bank-sparks"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg> <strong id="achievementsSparks">0 ISKIER</strong></span>
                       <button id="btnCloseAchievements" class="icon-btn" type="button" aria-label="Zamknij osiągnięcia">
                         <svg class="icon"><use href="#i-close"></use></svg>
                       </button>
@@ -734,6 +748,16 @@
                         <div id="statsDaily" class="stats-list"></div>
                       </div>
                     </div>
+                    <div class="stats-columns stats-usage">
+                      <div class="stats-col">
+                        <h3 class="settings-head">TRYBY GRY</h3>
+                        <div id="statsModes" class="stats-list"></div>
+                      </div>
+                      <div class="stats-col">
+                        <h3 class="settings-head">KAPSUŁY STARTOWE</h3>
+                        <div id="statsChars" class="stats-list"></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -765,6 +789,40 @@
                   </div>
                 </div>
 
+                <!-- INTER-WAVE EVENT -->
+                <div id="eventOverlay" class="overlay overlay-dim overlay-event" role="dialog" aria-label="Wydarzenie między falami" hidden>
+                  <div class="dialog-card event-card">
+                    <div class="event-head">
+                      <span class="event-icon" aria-hidden="true"><svg class="icon"><use id="eventIconUse" href="#i-flame"></use></svg></span>
+                      <div>
+                        <div class="dialog-kicker" id="eventKicker">FALA 3 • WYDARZENIE MIĘDZY FALAMI</div>
+                        <h2 class="dialog-title" id="eventTitle">—</h2>
+                      </div>
+                    </div>
+                    <p class="dialog-text event-desc" id="eventDesc">—</p>
+                    <div id="eventChoices" class="event-choices"></div>
+                    <p class="event-foot">WYBIERZ OPCJĘ KLAWISZEM <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> • PO WYDARZENIU CZEKA DRAFT AUGMENTÓW</p>
+                  </div>
+                </div>
+
+                <!-- NEON WARDROBE (COSMETICS) -->
+                <div id="cosmeticsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Szata Neonów" hidden>
+                  <div class="dialog-card panel-card wide-card cosmetics-card">
+                    <div class="panel-head">
+                      <div>
+                        <div class="dialog-kicker">ISKRY • KOLEKCJA • STYL</div>
+                        <h2 class="dialog-title" id="cosmeticsTitle">SZATA NEONÓW</h2>
+                      </div>
+                      <span class="token-bank token-bank-sparks"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg> <strong id="cosmeticsSparks">0 ISKIER</strong></span>
+                    </div>
+                    <p class="cosmetics-hint">Iskry zdobywasz za ukończone biegi (liczą się wynik, fala, bossy i Ascension) oraz za osiągnięcia. Kupuj palety, ramki planszy i motywy gabinetu, a potem zakładaj je jednym kliknięciem.</p>
+                    <div id="cosmeticsGrid" class="cosmetics-grid"></div>
+                    <div class="dialog-actions">
+                      <button id="btnCloseCosmetics" class="btn btn-primary" type="button" data-i18n="cosmetics.close">WRÓĆ DO MENU</button>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- HELP -->
                 <div id="helpOverlay" class="overlay overlay-dim overlay-help" role="dialog" aria-label="Jak grać" hidden>
                   <div class="dialog-card help-card">
@@ -776,7 +834,7 @@
                     <div class="help-grid">
                       <div class="help-block">
                         <h3><span>01</span> Cel i rozwój</h3>
-                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>108 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>6 ewolucji</strong>. Gra nie ma ostatniej fali.</p>
+                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>132 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>10 ewolucji</strong>. Gra nie ma ostatniej fali, a bieg możesz zapisać w pauzie i wznowić z menu.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>02</span> Sterowanie i zdolności</h3>
@@ -784,26 +842,28 @@
                       </div>
                       <div class="help-block help-highlight">
                         <h3><span>03</span> Puls Szału i synergie <svg class="icon icon-xs"><use href="#i-frenzy"></use></svg></h3>
-                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>34 synergie</strong> (pary i trio) dają potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji.</p>
+                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>38 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>04</span> Duchy, elity, bossy i mini-bossy</h3>
-                        <p><b class="g-red">Blinky</b>, <b class="g-pink">Pinky</b>, <b class="g-cyan">Inky</b> i <b class="g-orange">Clyde</b> gonią od początku. Później dołączają <strong>Shade</strong>, <strong>Warden</strong>, <strong>Dasher</strong>, <strong>Wraith</strong>, a od 9. fali <strong>Mimik</strong> (udaje kropkę i atakuje z zasadzki), <strong>Splitter</strong> (pęka na dwa duchy), <strong>Blinker</strong> (teleportuje się) i <strong>Guardian</strong> (stawia ścianę energii). Co 4. fala to boss: <strong>Overlord</strong>, <strong>Harbinger</strong>, <strong>Ashlord</strong> i <strong>Architekt</strong> — po jednym na cykl. Na nieparzystych falach od 9. pojawiają się mini-bossy: <strong>Strażnik Wrót</strong> i <strong>Bliźniaki</strong>. Od 4. fali jeden duch jest elitarny (Furia, Złocony, Okuty).</p>
+                        <p><b class="g-red">Blinky</b>, <b class="g-pink">Pinky</b>, <b class="g-cyan">Inky</b> i <b class="g-orange">Clyde</b> gonią od początku. Później dołączają <strong>Shade</strong>, <strong>Warden</strong>, <strong>Dasher</strong>, <strong>Wraith</strong>, a od 9. fali <strong>Mimik</strong> (udaje kropkę i atakuje z zasadzki), <strong>Splitter</strong> (pęka na dwa duchy), <strong>Blinker</strong> (teleportuje się) i <strong>Guardian</strong> (stawia ścianę energii). Co 4. fala to boss: <strong>Overlord</strong>, <strong>Harbinger</strong>, <strong>Ashlord</strong> i <strong>Architekt</strong> — kolejno, po jednym na każdą falę bossową. Na nieparzystych falach od 9. pojawiają się mini-bossy: <strong>Strażnik Wrót</strong> i <strong>Bliźniaki</strong>. Od 4. fali jeden duch jest elitarny (Furia, Złocony, Okuty).</p>
                       </div>
                       <div class="help-block">
-                        <h3><span>05</span> Pięć światów, kryształy i hazardy</h3>
-                        <p>Światy: <b>Neon Harbor</b>, <b>Sunset Grid</b>, <b>Toxic Garden</b>, <b>Void Royale</b> i <b>Prism Cathedral</b>. Każdy z <strong>8 poziomów kryształów</strong> daje realny efekt: ładunek Pulsu i przyspieszenie, Moc, Gold Fever, tarczę, życie, magnes, bańkę czasu albo Rdzeń. Od 5. fali plansza zyskuje <strong>hazardy</strong>: taśmy, lód, portale i jednokierunkowe drzwi (od 9. fali dwa typy naraz). Labirynt rośnie na 9. i 17. fali: <strong>28×31 → 34×37 → 40×43</strong>.</p>
+                        <h3><span>05</span> Sześć światów, kryształy i hazardy</h3>
+                        <p>Światy: <b>Neon Harbor</b>, <b>Sunset Grid</b>, <b>Toxic Garden</b>, <b>Void Royale</b>, <b>Prism Cathedral</b> i <b>Stopiony Reaktor</b>. Każdy z <strong>8 poziomów kryształów</strong> daje realny efekt: ładunek Pulsu i przyspieszenie, Moc, Gold Fever, tarczę, życie, magnes, bańkę czasu albo Rdzeń. Od 5. fali plansza zyskuje <strong>hazardy</strong>: taśmy, lód, portale, jednokierunkowe drzwi i pulsujące <strong>bramy laserowe</strong> (od 9. fali po dwa typy naraz). Labirynt rośnie na 9. i 17. fali: <strong>28×31 → 34×37 → 40×43</strong>.</p>
                       </div>
                       <div class="help-block">
-                        <h3><span>06</span> Zakłócenia, kontrakty, automat i pakt</h3>
-                        <p>Od 2. fali działa jedno z <strong>16 Zakłóceń</strong> (premia plus cena) — m.in. <strong>Lustrzany Labirynt</strong> (tylko wizualne odbicie planszy, sterowanie zostaje normalne!), <strong>Mgła</strong>, <strong>Śliskie korytarze</strong> i <strong>Godziny Szczytu</strong>. Od 2. fali dostajesz <strong>kontrakt fali</strong> na żetony i punkty. Żetony wydajesz w <strong>Automacie</strong> między falami (przerzut, wyrzucenie karty, życie, stack, kryształ). Po bossie możesz zawrzeć <strong>Pakt</strong>: legendarny augment za trwałą klątwę. Darmowy przerzut, recykling i podwójny wybór (za życie lub 3 żetony) pomagają ułożyć draft.</p>
+                        <h3><span>06</span> Zakłócenia, kontrakty, automat, pakt i wydarzenia</h3>
+                        <p>Od 2. fali działa jedno z <strong>16 Zakłóceń</strong> (premia plus cena) — m.in. <strong>Lustrzany Labirynt</strong> (tylko wizualne odbicie planszy, sterowanie zostaje normalne!), <strong>Mgła</strong>, <strong>Śliskie korytarze</strong> i <strong>Godziny Szczytu</strong>. Od 2. fali dostajesz <strong>kontrakt fali</strong> na żetony i punkty. Żetony wydajesz w <strong>Automacie</strong> między falami (przerzut, wyrzucenie karty, życie, stack, kryształ). Po bossie możesz zawrzeć <strong>Pakt</strong>: legendarny augment za trwałą klątwę. Co trzecią falę (3, 6, 9…) między falami czeka <strong>wydarzenie</strong>: ołtarz, zakład o życie/żetony albo kapliczka — wybierasz jedną z 3 opcji (darmową, za żetony albo za ryzyko), a potem normalnie dobierasz kartę augmentu. Darmowy przerzut, recykling i podwójny wybór (za życie lub 3 żetony) pomagają ułożyć draft.</p>
                       </div>
                     </div>
                     <div class="help-extra">
-                      <span><b>Tryby:</b> Roguelite, Dzienny Bieg (jeden seed UTC na dzień), Klasyczny Arcade (top 10), Boss Rush i Ascension 0–10</span>
+                      <span><b>Tryby:</b> Roguelite, Dzienny Bieg (jeden seed UTC na dzień), Klasyczny Arcade (top 10), Boss Rush i Ascension 0–10 (wyższe poziomy dają więcej Iskier)</span>
                       <span><b>Pancerz</b> wymaga kilku ugryzień — atakuj w Szału lub z augmentami obrażeń</span>
                       <span><b>Tarcze</b> kumulują się do 5 i chronią przed jednym zderzeniem każda</span>
                       <span><b>Karty z synergią</b> mają złotą ramkę i podpowiedź, co dopełnisz</span>
+                      <span><b>Zapis biegu</b> działa automatycznie w pauzie, przy wyjściu do menu i przełączeniu karty — wznów go przyciskiem KONTYNUUJ</span>
+                      <span><b>Iskry</b> zdobywasz za biegi i osiągnięcia (20 trofeów) — wydaj je w Szacie Neonów na palety, ramki i motywy</span>
                       <span><b>Powtórki</b> zapisują seed i wejścia — odtworzysz ostatni bieg z menu</span>
                     </div>
                   </div>
@@ -937,7 +997,7 @@
             </div>
             <div class="synergy-head">
               <span>SYNERGIE</span>
-              <span id="uiSynCount">0 / 34</span>
+              <span id="uiSynCount">0 / 38</span>
             </div>
             <div id="uiSynergies" class="synergy-list">
               <p class="empty-note">Łącz augmenty, aby aktywować synergie.</p>

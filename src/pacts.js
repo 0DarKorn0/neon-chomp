@@ -62,6 +62,36 @@ export const CURSES = Object.freeze([
       stats.bossArmorBonus = (stats.bossArmorBonus || 0) + 1;
     },
   },
+  {
+    id: 'thinTokens',
+    name: 'Puste Kieszenie',
+    icon: 'i-dice',
+    color: '#9ff7ff',
+    desc: 'Żetony z nagród i kontraktów są o połowę mniejsze (zaokrąglane w górę).',
+    apply(stats) {
+      stats.tokensMult -= 0.5;
+    },
+  },
+  {
+    id: 'dullAbilities',
+    name: 'Tępe Krawędzie',
+    icon: 'i-battery',
+    color: '#ffb347',
+    desc: 'Zdolności ładują się o 25% wolniej.',
+    apply(stats) {
+      stats.abilityRateMult -= 0.25;
+    },
+  },
+  {
+    id: 'brittleCrystals',
+    name: 'Kruche Kryształy',
+    icon: 'i-gem',
+    color: '#ff7be8',
+    desc: 'Kryształy zostają na planszy o 1,5 s krócej.',
+    apply(stats) {
+      stats.fruitDurationBonus -= 1.5;
+    },
+  },
 ]);
 
 export const CURSE_BY_ID = Object.freeze(Object.fromEntries(CURSES.map((c) => [c.id, c])));

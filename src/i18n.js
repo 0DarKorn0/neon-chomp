@@ -26,6 +26,8 @@ export const STRINGS = Object.freeze({
     'menu.stats': 'STATYSTYKI',
     'menu.settings': 'USTAWIENIA',
     'menu.replay': 'ODTWÓRZ BIEG',
+    'menu.cosmetics': 'SZATA NEONÓW',
+    'menu.sparks': 'ISKIER',
     'menu.how': 'JAK GRAĆ?',
     'pause.title': 'PAUZA',
     'pause.resume': 'WZNÓW',
@@ -76,6 +78,8 @@ export const STRINGS = Object.freeze({
     'replay.title': 'POWTÓRKA',
     'replay.exit': 'WYJDŹ Z POWTÓRKI',
     'replay.speed': 'PRĘDKOŚĆ',
+    'cosmetics.title': 'SZATA NEONÓW',
+    'cosmetics.close': 'WRÓĆ DO MENU',
   },
   en: {
     'menu.start': 'START GAME',
@@ -99,6 +103,8 @@ export const STRINGS = Object.freeze({
     'menu.stats': 'STATISTICS',
     'menu.settings': 'SETTINGS',
     'menu.replay': 'LAST REPLAY',
+    'menu.cosmetics': 'NEON WARDROBE',
+    'menu.sparks': 'SPARKS',
     'menu.how': 'HOW TO PLAY?',
     'pause.title': 'PAUSED',
     'pause.resume': 'RESUME',
@@ -149,6 +155,8 @@ export const STRINGS = Object.freeze({
     'replay.title': 'REPLAY',
     'replay.exit': 'EXIT REPLAY',
     'replay.speed': 'SPEED',
+    'cosmetics.title': 'NEON WARDROBE',
+    'cosmetics.close': 'BACK TO MENU',
   },
 });
 

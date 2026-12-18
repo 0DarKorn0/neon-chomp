@@ -8,11 +8,13 @@ import path from 'node:path';
 import {
   MANIFEST,
   PWA_ASSETS,
+  PWA_ASSET_VERSIONS,
   PWA_CACHE_NAME,
   canRegisterServiceWorker,
   canUsePwa,
   installPwaHead,
 } from '../src/pwa.js';
+import { computeAssetVersions } from '../tools/pwa-versions.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -102,6 +104,34 @@ test('module service worker shares PWA_CACHE_NAME / PWA_ASSETS and handles offli
   assert.match(read('src/pwa.js'), /register\(url,\s*\{\s*scope:\s*'\.\/',\s*type:\s*'module'\s*\}\)/);
 });
 
+test('per-file cache versioning: every precached asset carries a fresh content-hash tag', () => {
+  const expected = computeAssetVersions();
+  assert.deepEqual(Object.keys(PWA_ASSET_VERSIONS), [...PWA_ASSETS], 'PWA_ASSET_VERSIONS covers PWA_ASSETS in order');
+  for (const asset of PWA_ASSETS) {
+    assert.match(PWA_ASSET_VERSIONS[asset], /^[0-9a-f]{10}$/, `${asset} has a 10-char sha256 tag`);
+    assert.equal(PWA_ASSET_VERSIONS[asset], expected[asset], `${asset} tag is stale — run: npm run pwa-versions`);
+  }
+  // The v1.2 modules are part of the precache.
+  for (const mod of [
+    './src/augments/v12.js',
+    './src/events.js',
+    './src/cosmetics.js',
+    './src/ui/format.js',
+    './src/ui/tutorial.js',
+    './src/ui/event-view.js',
+    './src/ui/cosmetics-view.js',
+    './src/ui/stats-view.js',
+  ]) {
+    assert.ok(PWA_ASSETS.includes(mod), `${mod} is precached`);
+  }
+  // The service worker consumes the version map into its versioned files cache.
+  assert.match(sw, /import\s*\{\s*PWA_ASSET_VERSIONS\s*\}\s*from\s*'\.\/src\/pwa\.js'/);
+  assert.match(sw, /`\$\{PWA_CACHE_NAME\}-files`/);
+  assert.match(sw, /\?v=\$\{tag\}/);
+  assert.match(sw, /files\.delete\(/);
+  assert.match(sw, /caches\.delete\(key\)/);
+});
+
 test('manifest + touch links are injected only over http(s), never in static HTML', () => {
   // The file:// offline bundle must not request manifest.webmanifest (CORS noise).
   assert.ok(!/<link[^>]+rel="manifest"/.test(html), 'index.html does not hard-code a manifest link');
@@ -158,6 +188,38 @@ test('CI workflow: tests + offline build check on Node 20/22 + e2e', () => {
   assert.match(ci, /git diff --exit-code -- neon-chomp-offline\.html/);
   assert.match(ci, /npm run e2e/);
   assert.match(ci, /actions\/upload-artifact@v4/);
+});
+
+test('visual regression tool covers six desktop viewports, is zero-dependency and runs in CI', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(pkg.scripts.visual, 'node tools/visual.mjs');
+  const visualPath = path.join(ROOT, 'tools', 'visual.mjs');
+  assert.ok(existsSync(visualPath), 'tools/visual.mjs exists');
+  const visual = read('tools/visual.mjs');
+  assert.ok(statSync(visualPath).size > 3000, 'visual harness is a real suite');
+  const imports = [...visual.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(imports.length > 0);
+  for (const spec of imports) {
+    assert.ok(spec.startsWith('node:') || spec.startsWith('./') || spec.startsWith('../'), `builtin/local import: ${spec}`);
+  }
+  assert.match(visual, /createStaticServer/);
+  assert.match(visual, /__NEON_CHOMP__/);
+  assert.match(visual, /captureScreenshot/);
+  for (const [w, h] of [
+    [1024, 768],
+    [1280, 720],
+    [1440, 900],
+    [1600, 900],
+    [1920, 1080],
+    [2560, 1440],
+  ]) {
+    assert.ok(visual.includes(`width: ${w}, height: ${h}`) || visual.includes(`${w}x${h}`), `viewport ${w}x${h} in visual sweep`);
+  }
+  assert.match(visual, /console errors/i);
+  assert.match(visual, /cdp\.problems/);
+  const ci = read('.github/workflows/ci.yml');
+  assert.match(ci, /npm run visual/);
+  assert.match(ci, /visual-screenshots/);
 });
 
 test('browser e2e harness is zero-dependency and wired into package.json', () => {

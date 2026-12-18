@@ -28,7 +28,7 @@ const source = readFileSync(path.join(ROOT, 'src/audio.js'), 'utf8');
 
 test('every track passes static validation', () => {
   assert.deepEqual(validateTracks(TRACKS), []);
-  assert.deepEqual(TRACK_IDS, ['harbor', 'sunset', 'toxic', 'void', 'cathedral', 'boss', 'menu']);
+  assert.deepEqual(TRACK_IDS, ['harbor', 'sunset', 'toxic', 'void', 'cathedral', 'reactor', 'boss', 'menu']);
 });
 
 test('there is a distinct song for every biome plus boss and menu', () => {

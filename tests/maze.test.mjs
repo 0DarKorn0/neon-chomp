@@ -102,30 +102,34 @@ test('traceWallLoops returns closed loops that cover every wall edge', () => {
   assert.equal(totalVertices, expectedEdges);
 });
 
-test('biomes rotate every five waves and taglines exist', () => {
-  assert.equal(BIOMES.length, 5);
+test('biomes rotate every six waves and taglines exist', () => {
+  assert.equal(BIOMES.length, 6);
   assert.equal(getBiome(1).id, 'harbor');
   assert.equal(getBiome(2).id, 'sunset');
   assert.equal(getBiome(3).id, 'toxic');
   assert.equal(getBiome(4).id, 'void');
   assert.equal(getBiome(5).id, 'cathedral');
-  assert.equal(getBiome(6).id, 'harbor');
+  assert.equal(getBiome(6).id, 'reactor');
+  assert.equal(getBiome(7).id, 'harbor');
   assert.equal(getBiome(0).id, 'harbor');
-  assert.equal(getBiome(9).id, 'void');
-  assert.equal(getBiome(10).id, 'cathedral');
-  assert.equal(new Set(BIOMES.map((b) => b.id)).size, 5);
+  assert.equal(getBiome(9).id, 'toxic');
+  assert.equal(getBiome(10).id, 'void');
+  assert.equal(getBiome(11).id, 'cathedral');
+  assert.equal(getBiome(12).id, 'reactor');
+  assert.equal(new Set(BIOMES.map((b) => b.id)).size, 6);
   for (const biome of BIOMES) {
     assert.ok(biome.name && biome.tagline && biome.accent && biome.accentRgb && biome.wallCore);
   }
   assert.equal(BIOMES.find((b) => b.id === 'cathedral').hazards, true);
+  assert.equal(BIOMES.find((b) => b.id === 'reactor').hazards, true);
 
   assert.equal(getCycle(1), 1);
   assert.equal(getCycle(4), 1);
-  assert.equal(getCycle(5), 1);
-  assert.equal(getCycle(6), 2);
+  assert.equal(getCycle(6), 1);
+  assert.equal(getCycle(7), 2);
   assert.equal(getCycle(9), 2);
-  assert.equal(getCycle(10), 2);
-  assert.equal(getCycle(11), 3);
+  assert.equal(getCycle(12), 2);
+  assert.equal(getCycle(13), 3);
 });
 
 test('fruit tiers match scoring table and carry distinct gems', () => {

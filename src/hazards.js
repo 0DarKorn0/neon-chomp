@@ -8,16 +8,28 @@ export const HAZARD_TYPES = Object.freeze({
   ice: { id: 'ice', name: 'Lód', icon: 'i-snow', color: '#9ff7ff', desc: 'Na lodzie skręcasz dopiero po minięciu kratki.' },
   portal: { id: 'portal', name: 'Portal', icon: 'i-orbit', color: '#c79bff', desc: 'Para portali teleportuje na drugi koniec.' },
   door: { id: 'door', name: 'Drzwi', icon: 'i-right', color: '#8dffdc', desc: 'Przejście tylko w kierunku strzałki.' },
+  laser: { id: 'laser', name: 'Laser', icon: 'i-bolt', color: '#ff4f6d', desc: 'Pulsujące wiązki blokują wejście na kratkę, gdy świecą.' },
 });
 
 export const HAZARD_START_LEVEL = 5;
 export const BELT_SPEED = 2.4;
+export const LASER_PERIOD = 3.6;
+export const LASER_ON = 2.0;
+
+/** Deterministic laser gate state: on for the first 2.0 s of every 3.6 s cycle. */
+export function isLaserActive(laser, time) {
+  if (!laser) return false;
+  const period = LASER_PERIOD;
+  const raw = (Number(time) || 0) + (Number(laser.phase) || 0);
+  const t = ((raw % period) + period) % period;
+  return t < LASER_ON;
+}
 
 /** Hazard types active on a wave. Waves 1-4 are clean; from wave 9 two types overlap. */
 export function hazardTypesForLevel(level) {
   const lv = Math.max(1, Math.floor(Number(level) || 1));
   if (lv < HAZARD_START_LEVEL) return [];
-  const order = ['belt', 'ice', 'portal', 'door'];
+  const order = ['belt', 'ice', 'portal', 'door', 'laser'];
   const k = (lv - HAZARD_START_LEVEL) % order.length;
   const types = [order[k]];
   if (lv >= 9) {
@@ -90,7 +102,7 @@ function doorsKeepBoardConnected(maze, doors) {
 /** Generate hazards for a wave: deterministic, never on top of start/house/crystal. */
 export function generateHazards(maze, level) {
   const types = hazardTypesForLevel(level);
-  const result = { level, types, belts: [], ices: [], portals: [], doors: [] };
+  const result = { level, types, belts: [], ices: [], portals: [], doors: [], lasers: [] };
   if (!types.length) return result;
 
   const lv = Math.max(1, Math.floor(level));
@@ -220,6 +232,29 @@ export function generateHazards(maze, level) {
           used.add(key(start.c, start.r));
         }
       }
+    } else if (type === 'laser') {
+      for (let n = 0; n < 2; n++) {
+        const start = take();
+        if (!start) break;
+        const cells = [{ c: start.c, r: start.r }];
+        used.add(key(start.c, start.r));
+        for (const d of [
+          { x: 1, y: 0 },
+          { x: 0, y: 1 },
+          { x: -1, y: 0 },
+          { x: 0, y: -1 },
+        ]) {
+          const nc = start.c + d.x;
+          const nr = start.r + d.y;
+          if (isOpen(rows, nc, nr) && free(nc, nr) && rows[nr][((nc % cols) + cols) % cols] === '.') {
+            cells.push({ c: nc, r: nr });
+            used.add(key(nc, nr));
+            break;
+          }
+        }
+        const phase = (lv * 0.37 + n * 1.3) % LASER_PERIOD;
+        result.lasers.push({ id: `laser${n}`, cells, phase });
+      }
     }
   }
   return result;
@@ -234,10 +269,12 @@ export function buildHazardField(hazards) {
     ices: hazards ? hazards.ices : [],
     portals: hazards ? hazards.portals : [],
     doors: hazards ? hazards.doors : [],
+    lasers: hazards && Array.isArray(hazards.lasers) ? hazards.lasers : [],
     belt: new Map(),
     ice: new Set(),
     portal: new Map(),
     door: new Map(),
+    laser: new Map(),
   };
   if (!hazards) return field;
   for (const belt of hazards.belts) {
@@ -251,6 +288,9 @@ export function buildHazardField(hazards) {
     field.portal.set(`${portal.b.c},${portal.b.r}`, portal.a);
   }
   for (const door of hazards.doors) field.door.set(`${door.c},${door.r}`, door.dir);
+  for (const laser of field.lasers) {
+    for (const cell of laser.cells || []) field.laser.set(`${cell.c},${cell.r}`, laser);
+  }
   return field;
 }
 
