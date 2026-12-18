@@ -1,18 +1,20 @@
 # NEON CHOMP — ROADMAP i checklista v1.1
 
 > Ten plik jest żywym planem. Po każdym ukończonym punkcie zmień `[ ]` na `[x]` i dopisz jedno zdanie notatki.
-> Zasady pracy: `AGENTS.md`. Wersja 1.0.0 = tag `v1.0.0` (bez zmian). Wszystko poniżej trafia do `v1.1.0`.
+> Zasady pracy: `AGENTS.md`. Wersja 1.0.0 = tag `v1.0.0` (bez zmian), wersja 1.1.0 = tag `v1.1.0`, wersja 1.1.1 = tag `v1.1.1`. Kolejne zmiany planuj jako `v1.2.0`.
 
 ## Stan bieżący (aktualizuj na końcu sesji)
 
-- Faza: **1.1.0 — UKOŃCZONE** (wszystkie 29 funkcji + wymagania dodatkowe; tag `v1.1.0` i release GitHub).
+- Faza: **1.1.1 — UKOŃCZONE** (wydanie porządkowe: 8 poprawek UI/UX z feedbacku użytkownika, zamiana stron sterowania dotykowego, skalowanie UI na dużych monitorach; tag `v1.1.1` i release GitHub). Następny cel: **1.2.0** (propozycje na końcu pliku).
 - v1.0.0: commit `0973cac`, tag `v1.0.0`, release na GitHubie.
+- v1.1.0: commit `aec2d2d`, tag `v1.1.0`, release na GitHubie (29 funkcji + wymagania dodatkowe).
 - Repo: https://github.com/0DarKorn0/neon-chomp (branch `main`).
-- Commity 1.1 na `main`: `24558b7` (fundamenty: AGENTS/ROADMAP, czytelne karty, wystraszony boss, wersja 1.1.0), `1d7ef22` (audio overhaul), `9237755` (silnik, moduły czyste, testy 151), finałowy commit UI/PWA/CI/e2e/docs (ten release).
-- Testy: **169/169** (`node --test`, 11 plików `tests/*.test.mjs` + `helpers.mjs`) + **e2e 12/12** (`npm run e2e`, Chromium, zero zależności).
-- Bundel offline: `neon-chomp-offline.html` — 30 modułów, ok. 1,3 MB, zgodny ze źródłami (`npm run offline`; test `offline.test.mjs`).
-- QA w przeglądarce (poza repo, `%TEMP%\opencode\neon-cdp\`): desktop 1440×900, mobile 390×844, landscape 844×390; `file://` offline bez błędów konsoli i bez requestów sieciowych; 40/40 + 8/8 + e2e 12/12.
-- Ostatnia aktualizacja: finalizacja 1.1.0 (docs, offline, testy, e2e, release).
+- Commity 1.1.0 na `main`: `24558b7` (fundamenty: AGENTS/ROADMAP, czytelne karty, wystraszony boss, wersja 1.1.0), `1d7ef22` (audio overhaul), `9237755` (silnik, moduły czyste, testy 151), `aec2d2d` (UI, tryby, PWA, CI, e2e, docs).
+- Commity 1.1.1 na `main`: commit wydania 1.1.1 (8 poprawek UI/UX, `touchSwap`, progi 1600/2200, testy 174, docs).
+- Testy: **174/174** (`node --test`, 11 plików `tests/*.test.mjs` + `helpers.mjs`) + **e2e 12/12** (`npm run e2e`, Chromium, zero zależności).
+- Bundel offline: `neon-chomp-offline.html` — 30 modułów, ok. 1,3 MB, zgodny ze źródłami (`npm run offline`; test `offline.test.mjs`). Działa z `file://` bez requestów sieciowych.
+- QA w przeglądarce (poza repo, `%TEMP%\opencode\neon-cdp\`): 1024×768, 1280×720, 1366×768, 1440×900, 1600×900, 1920×1080, 2200×1200, 2560×1440, mobile 390×844 i landscape 844×390; wszystkie tryby menu, draft L1/L4 z paktem, sklep, pauza, pomoc, ustawienia, osiągnięcia, statystyki, samouczek; zero błędów konsoli.
+- Ostatnia aktualizacja: finalizacja 1.1.1 (docs, offline, testy, e2e, release) + plan 1.2.
 
 ## Dodatkowe wymagania zgłoszone przez użytkownika (poza listą 29)
 
@@ -21,6 +23,20 @@
 - [x] **Audio „porządne”** — użytkownika boli generyczny synth. Przeprojektować muzykę i SFX zgodnie z sekcją 6 `AGENTS.md` (osobne utwory na biom/bossa/menu, miks, warstwy, miękkie SFX-y, testy audio). *(Nowy `src/audio.js`: 7 utworów — harbor/sunset/toxic/void/cathedral/boss/menu, sekcje A/B, swing, humanizacja, sidechain-pump, reverb+delay, limiter; 38 miękkich SFX-ów warstwowych; `tests/audio.test.mjs` 13 testów; QA w Chrome bez błędów. Przełączniki głośności/tylko SFX w punkcie 21.)*
 - [x] **Dokumentacja dla agentów** — `AGENTS.md` (zasady + mapa architektury) + `ROADMAP.md` (ten plik).
 - [x] **Decyzja: bez odwracania sterowania** — „Lustrzany Labirynt” odbija tylko obraz planszy (renderer), a `applyPlayerDirection()` w `main.js` tłumaczy `left`↔`right` na kierunek silnika (powtórki zapisują kierunki silnika); „Odwrócone Sterowanie” zastąpione przez `rushHour` („Godziny Szczytu”). W kodzie nie ma nigdzie `invertControls` (pilnuje `ui-contract.test.mjs`).
+
+## Wydanie 1.1.1 — poprawki UI/UX z feedbacku (ZREALIZOWANE)
+
+Wydanie porządkowe po testach v1.1.0 na prawdziwych ekranach (m.in. 2560×1440). Bez zmian w silniku rozgrywki — tylko UI/UX, testy i dokumentacja.
+
+- [x] **1. Tabliczka „WSTAW MONETĘ” / „INSERT COIN”** — klucz `deck.coin` (PL/EN), `data-i18n` na `.deck-plate-right`; mieści się na 1024–2560 px.
+- [x] **2. Wyrównanie obudowy automatu** — wspólna oś marquee / bezel / deck / inner / canvas na desktopie i w układzie ≤1199 px.
+- [x] **3. Menu bez skoków między trybami** — `.menu-setup { min-height: 276px }` na ≥1200 px i `.menu-mode-note` (chipsy faktów z `menu.brief.classic` / `menu.brief.bossrush`) wyśrodkowane przez `margin: auto 0`; menu wyrównane do góry na każdej szerokości; kompaktowe menu tabletu (761–1199 px, wys. 501–800 px) — 1024×768 mieści się bez przewijania.
+- [x] **4. Przycisk „ODTWÓRZ BIEG” / „LAST REPLAY”** — skrócony `menu.replay`, mieści się w rzędzie akcji pomocniczych (1440–2560 px, PL/EN).
+- [x] **5. Posiadane augmenty w drafcie** — panel `.owned-augments` (`#ownedSynergies`, `#ownedList`) między paktem a kartami, `renderOwnedAugments()`; klasa `has-pact` na `.upgrade-content` i kompaktowe reguły `:where(.has-pact)` dla fal z paktem; nowe klucze `draft.owned`, `draft.ownedEmpty`, `draft.synergies`.
+- [x] **6. Kapsuły startowe z podglądem** — wrapper `.character-slot` + panel `.character-detail` (`renderCharacterDetail()`); zablokowane kapsuły są `disabled` + `pointer-events: none`, hover/tap pokazuje opis, efekt i wymagane trofeum; zero natywnych `title`.
+- [x] **7. Zamiana stron sterowania dotykowego** — `settings.touchSwap` (domyślnie `false`), checkbox `#setTouchSwap`, `body.touch-swap .touch-controls { flex-direction: row-reverse }`, zapis w `save.settings.touchSwap`, klucz `settings.touchSwap` PL/EN.
+- [x] **8. Skalowanie UI na dużych monitorach** — large tier `@media (min-width: 1600px) and (min-height: 900px)` (automat 820 px, menu 620 px, draft 1240 px, settings 860 px) oraz ultra tier `@media (min-width: 2200px) and (min-height: 1200px)` (stage 2120 px, automat 1040 px, menu 720 px, settings 1020 px, draft 1440 px, większy HUD, karty i dialogi); 2560×1440 wypełnione bez pustych pasów i bez przewijania.
+- [x] **Testy:** 4 nowe testy w `ui-contract.test.mjs` (chipsy trybów i tabliczka, panel posiadanych augmentów, kapsuły, `touchSwap` + progi 1600/2200), nowy test w `pwa.test.mjs` (spójność `PWA_CACHE_NAME` z `package.json`), asercje `touchSwap` w `v11-modules.test.mjs`; łącznie **174/174**.
 
 ## Checklista 29 funkcji v1.1
 
@@ -75,17 +91,17 @@ Legenda: `(S)` mały, `(M)` średni, `(L)` duży koszt. Każdy punkt = działaj�
 - **Tryby gry:** `game.mode` = `'roguelite' | 'classic' | 'daily' | 'bossrush'`. Konstruktor: `new Game({ rng, seed, mode, ascension, character })`; domyślnie `roguelite`, bez seeda, ascension 0, kapsuła `classic` (bonus Klasyka tylko gdy postać podana jawnie) — zachowuje zgodność z testami v1.0 (`firstEvents === ['runStart','levelStart','ready']`, `offers.length === 3`). `classic`: biom `harbor`, plansza 28×31, 3 życia, 4 klasyczne duchy, brak draftu/seedów/Zakłóceń; `daily`: seed `DYYYYMMDD` (fallback `'D19700101'` bez seeda), ascension 0, jedna próba na dzień; `bossrush`: rotacja `overlord → harbinger → ashlord → architect`, `level = 4 * bossrushStage`, ascension 0.
 - **Seedy i RNG:** `normalizeSeed`, `randomSeedCode(6)`, `dailySeed()`, `weeklySeed()`, `makeRng(seed)` w `src/modes.js`; ten sam seed = ten sam bieg (deterministyczny silnik, daily, powtórki).
 - **Mutatory:** 16 (`frenzyStorm, glassDots, crystalBloom, hunt, swarm, doubleTrouble, goldenHour, darkTunnel, mirror, fog, slippery, rushHour, thinAir, brittleLuck, bloodMoon, gildedHunt`); **brak** `invertControls`. `mirrorBoard` (mutator `mirror`) odwraca tylko obraz w rendererze; `applyPlayerDirection()` w `main.js` tłumaczy `left`↔`right` przed `game.setDirection()`, a replay zapisuje kierunki silnika. `rushHour` = „Godziny Szczytu” (zamiennik odrzuconego odwracania sterowania).
-- **Zapis (localStorage `neon-chomp-save-v1`):** `normalizeSave` w `src/meta.js` dokłada domyślne wartości i normalizuje typy. Pola: `bestScore, bestWave, runs, muted, settings, achievements, bestAscension, daily, history, classicTop, tutorialDone, character, unlockedCharacters, lastReplay, stats`. `DEFAULT_SETTINGS`: `musicOn, musicVol, sfxVol, reduceFx, lang, vibration, highContrast, bigHud, keys`. Eksport: `{ app: 'neon-chomp', version, save }`; import zwraca `{ ok: true, save }` albo `{ ok: false, error }`.
+- **Zapis (localStorage `neon-chomp-save-v1`):** `normalizeSave` w `src/meta.js` dokłada domyślne wartości i normalizuje typy. Pola: `bestScore, bestWave, runs, muted, settings, achievements, bestAscension, daily, history, classicTop, tutorialDone, character, unlockedCharacters, lastReplay, stats`. `DEFAULT_SETTINGS`: `musicOn, musicVol, sfxVol, reduceFx, lang, vibration, touchSwap, highContrast, bigHud, keys` (`touchSwap` od 1.1.1, domyślnie `false`). Eksport: `{ app: 'neon-chomp', version, save }`; import zwraca `{ ok: true, save }` albo `{ ok: false, error }`.
 - **Klucze:** `DEFAULT_KEYS` = `{ up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', frenzy: 'Space', dash: 'KeyQ', bomb: 'KeyE', freeze: 'KeyR' }` (8 akcji w `KEY_ACTIONS`, wszystkie domyślne unikalne, brak kolizji z P/Esc/H/M/F/1–4).
 - **Eventy silnika:** 69 typów w `src/engine.js` (m.in. `runStart, levelStart, ready, levelClear` z `pact` na falach bossowych, `pactTaken, pactDeclined, curseGain, upgradeChosen, reroll, recycle, doublePick, tokenGain, shopPurchase, contractComplete, contractFailed, abilityUsed, abilityCharged, evolutionGained, bossDefeated, bossPhase, ghostSplit, dailyComplete, runEnd, gameOver, replayEnd` itd.) — każdy nowy event obsłuż w `processEvents()` w `main.js`.
 - **Pakt:** `isPactWave(level)` = `level % 4 === 0`; po `levelClear` z `pact` silnik ustawia `game.pactOffer`; `takePact()` dodaje legendarny augment, wpycha ID klątwy do `game.curses`, czyści `pactOffer` i **nie** przesuwa fali (gracz wybiera potem normalną kartę draftu); `declinePact()` czyści ofertę i emituje `pactDeclined`.
 - **Sklep i żetony:** `game.tokens`, `game.runStats.tokens/tokensSpent`; `addTokens(n, reason)`, `getShopCost(id)`, `buyShopItem(id)` (5 pozycji w `SHOP_ITEMS`), brak zapisu żetonów w save meta.
-- **PWA:** brak statycznych linków manifest/apple-touch w `index.html`; `pwa.js` eksportuje `canUsePwa(loc)`, `installPwaHead({ doc, loc })` (wstrzykuje oba linki tylko na `http:`/`https:`), `registerServiceWorker()` (rejestracja z `{ scope: './', type: 'module' }`); `sw.js` to **module worker** importujący `{ PWA_CACHE_NAME, PWA_ASSETS }` z `./src/pwa.js`; `PWA_CACHE_NAME = 'neon-chomp-v1.1.0'`; `PWA_ASSETS` ma 58 pozycji (30 modułów, fonty, ikony, manifest, favicon, `./`, `./index.html`).
+- **PWA:** brak statycznych linków manifest/apple-touch w `index.html`; `pwa.js` eksportuje `canUsePwa(loc)`, `installPwaHead({ doc, loc })` (wstrzykuje oba linki tylko na `http:`/`https:`), `registerServiceWorker()` (rejestracja z `{ scope: './', type: 'module' }`); `sw.js` to **module worker** importujący `{ PWA_CACHE_NAME, PWA_ASSETS }` z `./src/pwa.js`; `PWA_CACHE_NAME = 'neon-chomp-v1.1.1'` (spójność z `package.json` pilnuje `pwa.test.mjs`); `PWA_ASSETS` ma 58 pozycji (30 modułów, fonty, ikony, manifest, favicon, `./`, `./index.html`).
 - **Moduły (30 w bundlu offline):** `src/`: `constants, maze, maze-geometry, biomes, mutators, upgrades, engine, renderer, fx, audio, main` + `augments/{crystals,defense,dots,frenzy,ghosts,legacy,utility}` + nowe czyste moduły: `meta, modes, replay, sharecard, gamepad, abilities, shop, contracts, pacts, hazards, i18n, pwa`; `styles.css` dochodzi osobno. `tests/offline.test.mjs` pilnuje liczby 30, a `src/pwa.js` — listy `PWA_ASSETS`.
-- **i18n:** `STRINGS.pl` i `STRINGS.en` mają identyczne zbiory kluczy; `UI_TEXT_SELECTORS` obejmuje 7 przycisków `.btn-label` + ID `upgradeTitle, shopTitle, shopClose, settingsTitle, achievementsTitle, statsTitle`; w `index.html` 43 wystąpienia `data-i18n`/`data-i18n-ph` (40 unikalnych kluczy); nowe teksty w `main.js` przez `tr(key, fallback)`/`lang()`.
+- **i18n:** `STRINGS.pl` i `STRINGS.en` mają identyczne zbiory kluczy (71 kluczy każdy); `UI_TEXT_SELECTORS` obejmuje 7 przycisków `.btn-label` + ID `upgradeTitle, shopTitle, shopClose, settingsTitle, achievementsTitle, statsTitle`; w `index.html` 46 wystąpień `data-i18n`/`data-i18n-ph` (43 unikalne klucze); nowe teksty w `main.js` przez `tr(key, fallback)`/`lang()`.
 - **Karta wyniku:** `SHARECARD_WIDTH = 1200`, `SHARECARD_HEIGHT = 1600`; `buildShareCardData({ game, save, mode, seed, date, character })` (owned bez nazw — `main.js` dokłada `name` z `UPGRADES`); `drawShareCard(ctx, data)` bezpieczne dla minimalnego mocka `ctx` (brak `measureText` → konserwatywne skracanie, zawijanie listy augmentów do 2 linii).
 - **E2E:** `tools/e2e.mjs` — 12 kroków, `CHROME_PATH` z priorytetem, headless (opcjonalnie `E2E_HEADFUL=1`), zamyka Chrome (`taskkill /T /F` na Windows) i `server.closeAllConnections()`; zrzuty w `e2e-shots/` (gitignored); w CI na Node 20 i 22.
-- **Okno/testy:** 169 testów w 11 plikach (`engine` 37, `upgrades` 16, `overhaul` 20, `maze` 7, `audio` 13, `v11-engine` 23, `v11-modules` 20, `ui-contract` 20, `pwa` 7, `server` 4, `offline` 2) + `helpers.mjs`; e2e 12/12.
+- **Okno/testy:** 174 testy w 11 plikach (`engine` 37, `upgrades` 16, `overhaul` 20, `maze` 7, `audio` 13, `v11-engine` 23, `v11-modules` 20, `ui-contract` 24, `pwa` 8, `server` 4, `offline` 2) + `helpers.mjs`; e2e 12/12.
 
 ## Kolejność prac (rekomendowana — zrealizowana w 1.1.0)
 
@@ -98,9 +114,18 @@ Legenda: `(S)` mały, `(M)` średni, `(L)` duży koszt. Każdy punkt = działaj�
 ## Ryzyka / uwagi
 
 - Rozmiar `main.js` (~4,7 tys. linii) i `engine.js` jest spory — nową logikę trzymaj w osobnych modułach i tylko wpinaj w istniejące punkty.
-- `tests/ui-contract.test.mjs` (20 testów) sprawdza m.in. zgodność ID w `index.html` ↔ `main.js`, role i `hidden` nakładek, ikony SVG, klucze i18n PL/EN, brak inwersji sterowania, klasy CSS, czytelność kart augmentów, zero `shadowBlur` poza sprite'em, brak transform/filter na obudowie automatu, klawisze domyślne, fonty i licencje, zbilansowane nawiasy CSS. Każda nowa sekcja HTML wymaga wpisu w `E` w `main.js` lub odpowiedniego dostosowania testu.
+- `tests/ui-contract.test.mjs` (24 testy) sprawdza m.in. zgodność ID w `index.html` ↔ `main.js`, role i `hidden` nakładek, ikony SVG, klucze i18n PL/EN, brak inwersji sterowania, klasy CSS, czytelność kart augmentów, zero `shadowBlur` poza sprite'em, brak transform/filter na obudowie automatu, klawisze domyślne, fonty i licencje, zbilansowane nawiasy CSS, a od 1.1.1 także chipsy trybów, panel posiadanych augmentów, kapsuły z podglądem, `touchSwap` i progi 1600/2200 px. Każda nowa sekcja HTML wymaga wpisu w `E` w `main.js` lub odpowiedniego dostosowania testu.
 - `tests/offline.test.mjs` ma zaszyte `modules === 30` — zaktualizuj przy dodawaniu modułów (i dopisz nowy moduł do `PWA_ASSETS` w `src/pwa.js`).
 - `neon-chomp-offline.html` rośnie z każdym nowym kodem (obecnie ~1,3 MB); nie wstawiaj go ręcznie — generuj `npm run offline`. Test `offline.test.mjs` wymaga zgodności pliku ze źródłami.
 - Nie dodawaj zależności; GitHub Actions ma tylko `actions/checkout` i `actions/setup-node`.
 - Token GitHub jest w Windows Credential Manager; do pushy użyj skryptu z `%TEMP%` (nie zapisuj tokenu w repo).
-- Przy kolejnym wydaniu (1.2.0): podbij `version` w `package.json` i `package.json`-zależne miejsca, `PWA_CACHE_NAME` w `src/pwa.js` (i cache w testach/e2e), `manifest.webmanifest` (generowany), zaktualizuj README/AGENTS/ROADMAP i przebuduj offline.
+- Przy kolejnym wydaniu (1.2.0): podbij `version` w `package.json` i `PWA_CACHE_NAME` w `src/pwa.js` (oba pilnuje teraz `pwa.test.mjs`), cache w `tools/e2e.mjs`, zaktualizuj README/AGENTS/ROADMAP i przebuduj offline.
+
+## Plan 1.2 (propozycje do ustalenia z użytkownikiem)
+
+1. **Nowe wyzwania i tryby:** cotygodniowy turniej (seed `W…` + lokalna tabela wyników), „Precyzja” (1 życie, stałe tempo, osobny ranking), „Zen” (bez śmierci, licznik kropek/czasu), wyzwania dzienne z modyfikatorem (np. tylko Dash, bez Szału).
+2. **Więcej treści roguelite:** 20–30 nowych augmentów i 4 ewolucje, kilka nowych synergetrio, rebalans słabszych kart; 6. świat z własnym zestawem hazardów; nowe klątwy paktu i wydarzenia między falami (ołtarz przekleństw, zakład o życie, kapliczka).
+3. **Meta i kosmetyka:** sklep kosmetyczny za osiągnięcia (palety Pac-Mana, ramki kart, motywy automatu), dziennik wyzwań, statystyki per tryb i per kapsuła.
+4. **Sterowanie i dostępność:** pełny remap pada, strefy dotykowe (swipe na całej szerokości), skalowanie UI (90/100/115%), tryb daltonisty, opcja wyłączenia scanline'ów/ziarna, osobny suwak efektów.
+5. **Techniczne porządki:** rozbicie `main.js` na mniejsze moduły UI (z zachowaniem zgodności `E`/ID), testy wizualne CDP w CI (progi układu dla 1024–2560), dokumentacja kontraktu silnika i eventów, wersjonowanie cache per plik w service workerze.
+6. **Wydajność:** dalsza optymalizacja renderera na 2560×1440 (adaptive DPR już jest), szybszy pierwszy frame (leniwe budowanie cache warstw poza menu).

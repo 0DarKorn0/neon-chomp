@@ -369,6 +369,26 @@ test('v1.1 HUD, menu, panel and accessibility class hooks exist in styles.css', 
     'is-locked',
     'is-selected',
     'is-disabled',
+    'character-slot',
+    'character-detail',
+    'character-detail-ico',
+    'character-detail-head',
+    'character-detail-flavor',
+    'character-detail-lock',
+    'menu-mode-note',
+    'menu-mode-facts',
+    'owned-augments',
+    'owned-head',
+    'owned-title',
+    'owned-synergies',
+    'owned-list',
+    'owned-empty',
+    'augment-chip',
+    'augment-chip-ico',
+    'augment-chip-name',
+    'augment-chip-count',
+    'has-pact',
+    'touch-swap',
     'high-contrast',
     'big-hud',
     'reduce-fx',
@@ -445,5 +465,90 @@ test('new shortcuts do not collide with movement / frenzy / system keys', () => 
     assert.ok(!['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyP', 'Escape', 'KeyH', 'KeyM', 'KeyF'].includes(defaults[a]), `${a} default does not collide`);
   }
   assert.equal(new Set(Object.values(defaults)).size, Object.keys(defaults).length, 'default key bindings are unique');
+});
+
+// ===========================================================================
+// v1.1.1 UI feedback fixes
+// ===========================================================================
+
+test('v1.1.1: mode briefs, coin plate and localised draft/owned labels are wired', () => {
+  const note = openTag('menuModeNote');
+  assert.match(note, /class="menu-mode-note"/);
+  assert.match(note, /\bhidden\b/);
+  for (const key of [
+    'menu.brief.classic',
+    'menu.brief.bossrush',
+    'deck.coin',
+    'draft.owned',
+    'draft.ownedEmpty',
+    'draft.synergies',
+    'settings.touchSwap',
+  ]) {
+    assert.ok(STRINGS.pl[key] && STRINGS.en[key], `${key} present in PL and EN`);
+  }
+  for (const key of ['menu.brief.classic', 'menu.brief.bossrush']) {
+    assert.ok(STRINGS.pl[key].includes('•'), `${key} PL splits into bullet fact chips`);
+    assert.ok(STRINGS.en[key].includes('•'), `${key} EN splits into bullet fact chips`);
+  }
+  assert.ok(main.includes("'menu.brief.classic'") && main.includes("'menu.brief.bossrush'"), 'refreshMenu reads the mode briefs');
+  assert.ok(main.includes('menu-mode-facts') && main.includes('E.menuModeNote.hidden'), 'mode note renders fact chips and toggles visibility');
+  assert.match(css, /\.menu-mode-note\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+  assert.match(html, /class="deck-plate deck-plate-right" data-i18n="deck\.coin"/, 'coin plate is localised');
+});
+
+test('v1.1.1: draft shows owned augments between the pact offer and the cards', () => {
+  const pactIdx = html.indexOf('id="pactPanel"');
+  const ownedIdx = html.indexOf('class="owned-augments"');
+  const cardsIdx = html.indexOf('id="upgradeCards"');
+  assert.ok(pactIdx > 0 && ownedIdx > pactIdx && cardsIdx > ownedIdx, 'owned augments sit between pact and cards');
+  assert.match(html, /id="ownedSynergies" class="owned-synergies"/);
+  assert.match(html, /id="ownedList" class="owned-list"/);
+  assert.ok(main.includes('function renderOwnedAugments') && main.includes('augment-chip-count'), 'draft renders owned augment chips');
+  assert.ok(main.includes("classList.toggle('has-pact'"), 'pact drafts flag the draft content for compact styling');
+  assert.match(css, /\.upgrade-content:where\(\.has-pact\)\s+\.upgrade-head/);
+});
+
+test('v1.1.1: locked capsules preview in the detail panel instead of native tooltips', () => {
+  const start = main.indexOf('E.characterList.innerHTML = CHARACTER_IDS.map');
+  const end = main.indexOf('const showCardDetail', start);
+  const template = main.slice(start, end);
+  assert.ok(template.length > 100, 'character template found');
+  assert.ok(!/\btitle=/.test(template), 'capsule buttons carry no native title tooltip');
+  assert.match(template, /class="character-slot\$\{isUnlocked \? '' : ' is-locked'\}"/);
+  assert.match(template, /class="char-lock"/);
+  assert.match(main, /slot\.addEventListener\('pointerenter'/, 'hover previews the capsule');
+  assert.match(main, /slot\.addEventListener\('click', \(\) => showCardDetail\(cid\)\)/, 'tap previews locked capsules');
+  assert.match(main, /function renderCharacterDetail/);
+  assert.match(html, /<div id="characterDetail" class="character-detail" aria-live="polite"><\/div>/);
+  // Locked buttons are truly disabled and ignore pointer events so the slot handles the click.
+  assert.match(css, /\.character-card:disabled\s*\{[^}]*pointer-events:\s*none/, 'disabled capsule buttons ignore pointer events');
+  assert.match(css, /\.character-slot\.is-locked\s*\{[^}]*cursor:\s*not-allowed/, 'locked slot flags its state');
+  assert.match(css, /\.character-text em\s*\{\s*display:\s*none/);
+});
+
+test('v1.1.1: touch layout swap setting, CSS order and desktop layout tiers', () => {
+  assert.match(html, /<input id="setTouchSwap" type="checkbox" \/>/);
+  assert.ok(main.includes("classList.toggle('touch-swap'"), 'applySettings toggles body.touch-swap');
+  assert.match(css, /body\.touch-swap\s+\.touch-controls\s*\{\s*flex-direction:\s*row-reverse/);
+  // 1440 desktop reserves a stable setup height so Start stays put across modes.
+  assert.match(css, /\.menu-setup\s*\{[^}]*min-height:\s*276px/);
+  assert.match(css, /\.menu-mode-note\s*\{[^}]*margin:\s*auto\s+0/);
+  // Wide desktop tier (1600px+) and ultra tier (2200px+).
+  const largeAt = css.indexOf('@media (min-width: 1600px) and (min-height: 900px)');
+  assert.ok(largeAt > 0, '1600px desktop tier exists');
+  const large = css.slice(largeAt, css.indexOf('@media (min-width: 2200px) and (min-height: 1200px)'));
+  assert.match(large, /\.cabinet\s*\{[^}]*width:\s*min\(100%,\s*820px/);
+  assert.match(large, /\.menu-content\.menu-content-v11\s*\{\s*max-width:\s*620px/);
+  assert.match(large, /\.settings-card\s*\{\s*width:\s*min\(100%,\s*860px\)/);
+  assert.match(large, /\.upgrade-content\s*\{\s*max-width:\s*1240px/);
+  const ultraAt = css.indexOf('@media (min-width: 2200px) and (min-height: 1200px)');
+  assert.ok(ultraAt > largeAt, '2200px ultra tier follows the 1600px tier');
+  const ultra = css.slice(ultraAt);
+  assert.match(ultra, /\.stage\s*\{[^}]*max-width:\s*2120px/);
+  assert.match(ultra, /\.cabinet\s*\{[^}]*width:\s*min\(100%,\s*1040px/);
+  assert.match(ultra, /\.menu-content\.menu-content-v11\s*\{\s*max-width:\s*720px/);
+  assert.match(ultra, /\.settings-card\s*\{\s*width:\s*min\(100%,\s*1020px\)/);
+  // Compacting draft rules exist for short laptops (1280x720).
+  assert.match(css, /@media \(min-width: 1200px\) and \(max-height: 840px\)\s*\{[\s\S]*?\.overlay-upgrade\s+\.upgrade-head/);
 });
 

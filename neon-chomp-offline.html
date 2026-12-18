@@ -1691,6 +1691,8 @@ kbd {
 }
 
 .overlay-menu {
+  align-items: flex-start;
+  padding: 16px 20px;
   background:
     radial-gradient(circle at 50% 36%, rgba(22, 14, 62, 0.62), rgba(4, 3, 15, 0.9) 78%);
 }
@@ -1798,7 +1800,7 @@ kbd {
 .menu-content {
   width: 100%;
   max-width: 420px;
-  margin: auto;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2786,6 +2788,11 @@ kbd {
   padding: 9px 12px;
   font-size: 10px;
   border-radius: 12px;
+}
+
+/* Optional left-handed / mirrored touch layout: D-pad moves to the right side. */
+body.touch-swap .touch-controls {
+  flex-direction: row-reverse;
 }
 
 /* ---------------------- Overhaul components & synergies ----------------- */
@@ -4161,14 +4168,14 @@ kbd {
   justify-content: center;
   gap: 10px;
   height: 52px;
-  margin: 0 -6px -6px;
+  margin: 0 0 -6px;
   padding: 0 14px;
   border-radius: 16px 16px 6px 6px;
   border: 2px solid var(--ink);
   background:
     repeating-conic-gradient(from 0deg at 50% 115%, rgba(255, 61, 90, 0.2) 0 7deg, transparent 7deg 14deg),
     linear-gradient(180deg, #ffe680 0%, #ffd23f 52%, #ffae30 100%);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.32), inset 0 -12px 18px rgba(140, 50, 0, 0.25), 0 5px 0 rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.32), inset 0 -12px 18px rgba(140, 50, 0, 0.25), 6px 0 0 var(--magenta), 0 5px 0 rgba(0, 0, 0, 0.4);
   overflow: hidden;
 }
 
@@ -4276,8 +4283,8 @@ kbd {
   justify-content: space-between;
   gap: 12px;
   height: 42px;
-  margin: -2px -6px 0;
-  padding: 0 20px;
+  margin: -2px 0 0;
+  padding: 0 18px;
   border-radius: 4px 4px 18px 18px;
   border: 2px solid #000;
   border-top: 0;
@@ -5556,7 +5563,7 @@ kbd {
   }
 
   .menu-content {
-    margin: auto;
+    margin: 0 auto;
     max-width: 440px;
     padding: 6px 0;
   }
@@ -6210,9 +6217,10 @@ kbd {
 
   .cabinet-marquee {
     height: 42px;
-    margin: 0 -4px -4px;
+    margin: 0 0 -4px;
     padding: 0 10px;
     border-radius: 14px 14px 5px 5px;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3), inset 0 -10px 14px rgba(140, 50, 0, 0.22), 5px 0 0 var(--magenta), 0 4px 0 rgba(0, 0, 0, 0.4);
   }
 
   .marquee-title {
@@ -6561,6 +6569,53 @@ kbd {
   text-align: left;
 }
 
+.menu-mode-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: auto 0;
+  padding: 9px 10px;
+  border-radius: 7px;
+  border: 1.5px dashed rgba(244, 236, 216, 0.3);
+  background: rgba(244, 236, 216, 0.05);
+  color: #f2ebd9;
+  text-align: center;
+}
+
+.menu-mode-note[hidden] {
+  display: none !important;
+}
+
+.menu-mode-note > .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--yellow);
+}
+
+.menu-mode-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 6px;
+}
+
+.menu-mode-facts b {
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(244, 236, 216, 0.34);
+  background: rgba(8, 10, 22, 0.6);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  color: #f2ebd9;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .menu-field {
   display: flex;
   flex-direction: column;
@@ -6794,6 +6849,122 @@ kbd {
   color: #3a1020;
 }
 
+.character-slot {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  border-radius: 8px;
+}
+
+.character-slot.is-locked {
+  cursor: not-allowed;
+}
+
+.character-slot .character-card {
+  width: 100%;
+  height: 100%;
+}
+
+.character-card:disabled {
+  pointer-events: none;
+}
+
+.character-detail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 2px solid rgba(244, 236, 216, 0.22);
+  border-left: 5px solid var(--char-color, var(--cyan));
+  background: rgba(244, 236, 216, 0.06);
+  color: #f2ebd9;
+  text-align: left;
+}
+
+.character-detail.is-locked {
+  border-left-color: #ff5f7a;
+}
+
+.character-detail-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1.5px solid var(--char-color, var(--cyan));
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--char-color, var(--cyan));
+}
+
+.character-detail.is-locked .character-detail-ico {
+  border-color: #ff9db0;
+  color: #ff9db0;
+}
+
+.character-detail-ico .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.character-detail-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.character-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+  min-width: 0;
+}
+
+.character-detail-head strong {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--char-color, var(--cyan));
+}
+
+.character-detail.is-locked .character-detail-head strong {
+  color: #ffc2cc;
+}
+
+.character-detail-head em {
+  font-style: normal;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f0ead9;
+}
+
+.character-detail-flavor {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.25;
+  color: #b9b3c9;
+}
+
+.character-detail-lock {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: #ffb8c4;
+}
+
 .menu-message {
   width: 100%;
   margin: 0 0 9px;
@@ -6825,6 +6996,10 @@ kbd {
 
 .menu-actions-quiet {
   gap: 6px;
+}
+
+.menu-actions-quiet .btn {
+  min-width: 0;
 }
 
 .menu-content-v11 .menu-actions-row .btn {
@@ -7466,6 +7641,125 @@ kbd {
   color: var(--yellow);
   font-family: var(--font-mono);
   font-size: 8.5px;
+}
+
+.owned-augments {
+  width: min(100%, 1100px);
+  margin: 0 auto 12px;
+  padding: 7px 10px 8px;
+  border-radius: 9px;
+  border: 1.5px dashed rgba(244, 236, 216, 0.3);
+  background: rgba(10, 13, 28, 0.78);
+  text-align: left;
+}
+
+.owned-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin-bottom: 6px;
+}
+
+.owned-title {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--yellow);
+  white-space: nowrap;
+}
+
+.owned-synergies {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8ff5ff;
+  text-align: right;
+}
+
+.owned-synergies:empty {
+  display: none;
+}
+
+.owned-list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 236, 216, 0.38) transparent;
+}
+
+.owned-list::-webkit-scrollbar {
+  height: 5px;
+}
+
+.owned-list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(244, 236, 216, 0.38);
+}
+
+.owned-empty {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #b9b3a4;
+}
+
+.augment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 24px;
+  padding: 0 5px 0 4px;
+  border-radius: 5px;
+  border: 1.5px solid var(--ink);
+  border-left: 4px solid var(--aug-color, var(--cyan));
+  background: #fff9ec;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+.augment-chip-ico {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--ink);
+}
+
+.augment-chip-ico .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.augment-chip-name {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.augment-chip-count {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 /* ------------------------ Shop and side panels --------------------------- */
@@ -8357,10 +8651,6 @@ body.reduce-fx *::after {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .character-text em {
-    display: block;
-  }
-
   .character-card {
     flex-direction: row;
     align-items: center;
@@ -8460,7 +8750,7 @@ body.reduce-fx *::after {
 
 @media (max-height: 640px) and (max-width: 1199px) and (orientation: landscape) {
   .overlay-menu .menu-content-v11 {
-    margin: auto;
+    margin: 0 auto;
   }
 
   .menu-content-v11 .menu-tagline {
@@ -8658,19 +8948,20 @@ body.reduce-fx *::after {
   }
 
   .menu-content-v11 .menu-tagline {
-    margin: 4px 0 6px;
+    margin: 3px 0 5px;
     font-size: 14.5px;
     line-height: 1.22;
   }
 
   .menu-content-v11 .menu-features {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
 
   .menu-setup {
-    gap: 6px;
-    margin-bottom: 8px;
-    padding: 9px 10px 8px;
+    gap: 5px;
+    min-height: 276px;
+    margin-bottom: 7px;
+    padding: 7px 10px 7px;
   }
 
   .menu-field {
@@ -8718,8 +9009,8 @@ body.reduce-fx *::after {
     flex-direction: row;
     align-items: center;
     gap: 5px;
-    min-height: 42px;
-    padding: 5px 6px;
+    min-height: 40px;
+    padding: 4px 6px;
   }
 
   .character-ico {
@@ -8745,35 +9036,74 @@ body.reduce-fx *::after {
     text-overflow: ellipsis;
   }
 
-  .menu-content-v11 .menu-actions {
+  .character-detail {
     gap: 6px;
+    min-height: 40px;
+    padding: 5px 7px;
+  }
+
+  .character-detail-ico {
+    width: 20px;
+    height: 20px;
+  }
+
+  .character-detail-ico .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .character-detail-text {
+    gap: 1px;
+  }
+
+  .character-detail-head strong {
+    font-size: 12px;
+  }
+
+  .character-detail-head em {
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+
+  .character-detail-flavor {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  .character-detail-lock {
+    font-size: 8px;
+  }
+
+  .menu-content-v11 .menu-actions {
+    gap: 5px;
   }
 
   .menu-content-v11 .menu-actions-row {
-    gap: 6px;
+    gap: 5px;
   }
 
   .menu-content-v11 .btn-xl {
-    padding: 11px 20px;
+    padding: 9px 20px;
     font-size: 15px;
   }
 
   .menu-content-v11 .menu-actions-row .btn {
-    padding: 8px 12px;
+    padding: 7px 12px;
     font-size: 12.5px;
   }
 
   .menu-content-v11 .menu-actions-quiet {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
   }
 
   .menu-content-v11 .menu-actions-quiet .btn {
     flex: none;
-    min-height: 32px;
+    min-width: 0;
+    min-height: 30px;
     gap: 4px;
-    padding: 6px 4px;
+    padding: 5px 4px;
     font-size: 9px;
     line-height: 1.15;
   }
@@ -8785,7 +9115,56 @@ body.reduce-fx *::after {
   }
 
   .menu-content-v11 .menu-best {
-    margin-top: 7px;
+    margin-top: 5px;
+  }
+
+  /* Pact waves carry the pact panel above the owned-augments bar: compact the
+     draft a little so the whole choice still fits a 900px-tall desktop.
+     :where() keeps these at base specificity so the short-height and
+     large-desktop tiers can still override them. */
+  .upgrade-content:where(.has-pact) .upgrade-head {
+    margin-bottom: 10px;
+  }
+
+  .upgrade-content:where(.has-pact) .upgrade-title {
+    font-size: clamp(22px, 2.6vw, 30px);
+  }
+
+  .upgrade-content:where(.has-pact) .upgrade-sub {
+    margin: 5px auto 4px;
+    font-size: 14.5px;
+  }
+
+  .upgrade-content:where(.has-pact) .upgrade-bonus {
+    height: 23px;
+    margin-top: 4px;
+  }
+
+  .upgrade-content:where(.has-pact) .owned-augments {
+    margin-bottom: 8px;
+  }
+
+  .upgrade-content:where(.has-pact) .upgrade-card {
+    padding-top: 18px;
+    padding-bottom: 11px;
+  }
+
+  .upgrade-content:where(.has-pact) .upgrade-desc {
+    padding: 7px 10px 8px;
+    margin-bottom: 8px;
+  }
+
+  .upgrade-content:where(.has-pact) .upgrade-flavor {
+    margin-bottom: 8px;
+  }
+
+  .upgrade-content:where(.has-pact) .draft-tools {
+    margin-top: 10px;
+    padding: 7px 11px;
+  }
+
+  .upgrade-content:where(.has-pact) .upgrade-foot-bar {
+    margin-top: 10px;
   }
 }
 
@@ -8799,6 +9178,1835 @@ body.reduce-fx *::after {
 
   .wave-hero {
     margin-bottom: 6px;
+  }
+
+  /* Menu stays inside the ~490px-tall canvas of a 1280x720 laptop */
+  .menu-content-v11 .menu-logo {
+    margin: 2px 0 1px;
+  }
+
+  .menu-content-v11 .logo-top {
+    font-size: 16px;
+  }
+
+  .menu-content-v11 .logo-bottom {
+    font-size: clamp(32px, 5vh, 42px);
+  }
+
+  .menu-setup {
+    gap: 3px;
+    min-height: 244px;
+    margin-bottom: 6px;
+    padding: 5px 9px;
+  }
+
+  .menu-field {
+    gap: 3px;
+  }
+
+  .mode-tab {
+    min-height: 28px;
+    font-size: 11px;
+  }
+
+  .seed-input,
+  .menu-select {
+    min-height: 28px;
+    padding: 4px 8px;
+  }
+
+  .seed-row .btn-chip {
+    min-height: 28px;
+    padding: 4px 7px;
+  }
+
+  .character-card {
+    min-height: 34px;
+    padding: 3px 6px;
+  }
+
+  .character-ico {
+    width: 20px;
+    height: 20px;
+  }
+
+  .character-detail {
+    min-height: 34px;
+    padding: 4px 7px;
+  }
+
+  .character-detail-flavor {
+    display: none;
+  }
+
+  .menu-content-v11 .menu-actions {
+    gap: 4px;
+  }
+
+  .menu-content-v11 .menu-actions-row {
+    gap: 4px;
+  }
+
+  .menu-content-v11 .btn-xl {
+    padding: 8px 18px;
+    font-size: 14.5px;
+  }
+
+  .menu-content-v11 .menu-actions-row .btn {
+    padding: 6px 11px;
+  }
+
+  .menu-content-v11 .menu-actions-quiet {
+    gap: 4px;
+  }
+
+  .menu-content-v11 .menu-actions-quiet .btn {
+    min-height: 28px;
+    padding: 4px;
+  }
+
+  .menu-content-v11 .menu-best {
+    margin-top: 3px;
+  }
+
+  /* Draft overlay fits short laptops (e.g. 1280x720) together with the owned-augments bar */
+  .overlay-upgrade {
+    padding: 10px 18px;
+  }
+
+  .overlay-upgrade .upgrade-head {
+    margin-bottom: 6px;
+  }
+
+  .overlay-upgrade .upgrade-title {
+    font-size: clamp(20px, 3.3vh, 26px);
+  }
+
+  .overlay-upgrade .upgrade-sub {
+    margin: 3px auto;
+    font-size: 13px;
+  }
+
+  .overlay-upgrade .upgrade-bonus {
+    height: 20px;
+    margin-top: 3px;
+  }
+
+  .overlay-upgrade .pact-panel {
+    margin-bottom: 6px;
+    padding: 5px 9px 6px;
+  }
+
+  .overlay-upgrade .pact-ribbon {
+    margin-bottom: 3px;
+  }
+
+  .overlay-upgrade .pact-grid {
+    gap: 6px;
+  }
+
+  .overlay-upgrade .pact-side {
+    padding: 5px 8px;
+  }
+
+  .overlay-upgrade .pact-tag {
+    margin-bottom: 1px;
+  }
+
+  .overlay-upgrade .pact-side strong {
+    font-size: 14px;
+  }
+
+  .overlay-upgrade .pact-side p {
+    margin-top: 2px;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+
+  .overlay-upgrade .pact-actions {
+    margin-top: 5px;
+  }
+
+  .overlay-upgrade .pact-actions .btn {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .overlay-upgrade .owned-augments {
+    margin-bottom: 6px;
+    padding: 4px 9px;
+  }
+
+  .overlay-upgrade .owned-head {
+    margin-bottom: 3px;
+  }
+
+  .overlay-upgrade .owned-list {
+    min-height: 21px;
+  }
+
+  .overlay-upgrade .augment-chip {
+    height: 21px;
+  }
+
+  .overlay-upgrade .upgrade-card {
+    padding: 13px 14px 8px;
+  }
+
+  .overlay-upgrade .upgrade-desc {
+    margin-bottom: 5px;
+    padding: 6px 9px;
+  }
+
+  .overlay-upgrade .upgrade-flavor {
+    margin-bottom: 5px;
+  }
+
+  .overlay-upgrade .draft-tools {
+    margin-top: 7px;
+    padding: 5px 10px;
+  }
+
+  .overlay-upgrade .upgrade-foot-bar {
+    margin-top: 6px;
+  }
+}
+
+/* --------------------- Compact tablet landscape menu -------------------- */
+/* 1024x768 and similar short tablets in landscape: trim vertical spacing so
+   every menu mode (brief chips, capsules, actions, best score) fits on one
+   screen without scrolling inside the overlay. */
+@media (min-width: 761px) and (max-width: 1199px) and (min-height: 501px) and (max-height: 800px) {
+  .menu-content.menu-content-v11 {
+    padding: 0;
+  }
+
+  .menu-content-v11 .menu-logo {
+    margin: 2px 0 1px;
+  }
+
+  .menu-content-v11 .logo-bottom {
+    font-size: 48px;
+  }
+
+  .menu-content-v11 .menu-tagline {
+    margin: 2px 0 5px;
+    font-size: 15px;
+  }
+
+  .menu-content-v11 .menu-features {
+    margin-bottom: 6px;
+  }
+
+  .menu-setup {
+    gap: 6px;
+    margin-bottom: 7px;
+    padding: 8px 10px;
+  }
+
+  .character-card {
+    min-height: 54px;
+    padding: 5px 7px 5px;
+  }
+
+  .menu-content-v11 .menu-actions {
+    gap: 6px;
+  }
+
+  .menu-content-v11 .menu-actions-quiet .btn {
+    padding: 6px 8px;
+  }
+
+  .menu-content-v11 .menu-best {
+    margin-top: 6px;
+  }
+}
+
+/* --------------------------- Large desktop tier -------------------------- */
+/* 1600px+ wide screens with at least 900px of height get a larger cabinet,
+   wider HUD columns and bigger type instead of empty gutters around a 596px
+   shell. Vertical rhythm uses vh clamps so 1600x900 still fits without scroll
+   while 1920x1080 and 2560x1440 scale up noticeably. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .topbar {
+    padding-top: 12px;
+    padding-bottom: 13px;
+  }
+
+  .brand {
+    gap: 14px;
+  }
+
+  .brand-mark {
+    width: 48px;
+    height: 48px;
+  }
+
+  .brand-mark svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-name {
+    font-size: 23px;
+  }
+
+  .brand-tag {
+    font-size: 8.5px;
+  }
+
+  .top-stats {
+    padding: 6px 8px;
+  }
+
+  .stat {
+    min-width: 122px;
+    padding: 3px 18px;
+  }
+
+  .stat-best {
+    min-width: 134px;
+  }
+
+  .stat-lives {
+    min-width: 112px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+  }
+
+  .stat-value {
+    font-size: 23px;
+  }
+
+  .lives {
+    height: 28px;
+    gap: 7px;
+  }
+
+  .life-dot {
+    width: 20px;
+    height: 20px;
+  }
+
+  .top-actions {
+    gap: 9px;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .icon-btn .icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .stage {
+    max-width: 1760px;
+    padding: 12px clamp(24px, 3vw, 48px) 16px;
+    grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(250px, 300px);
+    gap: clamp(18px, 1.8vw, 30px);
+  }
+
+  .cabinet {
+    width: min(100%, 820px, calc((100dvh - 232px) * 0.908));
+  }
+
+  .panel {
+    gap: 13px;
+  }
+
+  /* HUD cards */
+  .hud-card {
+    padding: 15px 16px 16px;
+  }
+
+  .card-title {
+    font-size: 13.5px;
+  }
+
+  .card-hint {
+    font-size: 14px;
+  }
+
+  .augment-list {
+    max-height: clamp(140px, 19vh, 230px);
+  }
+
+  .synergy-list {
+    max-height: clamp(60px, 8vh, 96px);
+  }
+
+  .augment-txt strong {
+    font-size: 15px;
+  }
+
+  .augment-txt span {
+    font-size: 12.5px;
+  }
+
+  .synergy-chip {
+    font-size: 12.5px;
+  }
+
+  .frenzy-dial {
+    width: clamp(116px, 12.4vh, 150px);
+    height: clamp(116px, 12.4vh, 150px);
+  }
+
+  .frenzy-card .card-hint,
+  .combo-card .card-hint {
+    font-size: 13.5px;
+  }
+
+  .ability-chip {
+    gap: 8px;
+    padding: 5px 8px;
+  }
+
+  .ability-ico {
+    width: 28px;
+    height: 28px;
+  }
+
+  .ability-name {
+    font-size: 14.5px;
+  }
+
+  .ability-meta {
+    font-size: 9px;
+  }
+
+  .ability-meta kbd {
+    min-width: 20px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 8px;
+  }
+
+  .combo-value {
+    font-size: 31px;
+  }
+
+  .wave-number {
+    font-size: 50px;
+  }
+
+  .biome-name {
+    font-size: 13px;
+  }
+
+  .contract-meta strong {
+    font-size: 16px;
+  }
+
+  .contract-meta span {
+    font-size: 13.5px;
+  }
+
+  .contract-ico {
+    width: 38px;
+    height: 38px;
+  }
+
+  .curse-chip {
+    font-size: 13px;
+  }
+
+  .curse-chip b {
+    font-size: 14px;
+  }
+
+  .curse-chip em {
+    font-size: 12.5px;
+  }
+
+  /* Menu inside the larger cabinet */
+  .menu-content.menu-content-v11 {
+    max-width: 620px;
+  }
+
+  .menu-content-v11 .menu-logo {
+    margin: clamp(5px, 0.8vh, 10px) 0 clamp(2px, 0.4vh, 5px);
+  }
+
+  .menu-content-v11 .logo-top {
+    font-size: clamp(18px, 2.1vh, 25px);
+  }
+
+  .menu-content-v11 .logo-bottom {
+    font-size: clamp(44px, 5.9vh, 68px);
+  }
+
+  .menu-content-v11 .menu-tagline {
+    margin: clamp(4px, 0.65vh, 8px) 0 clamp(4px, 0.75vh, 9px);
+    font-size: clamp(14px, 1.65vh, 18.5px);
+  }
+
+  .menu-content-v11 .menu-features {
+    margin-bottom: clamp(6px, 0.95vh, 11px);
+  }
+
+  .menu-content-v11 .menu-features span {
+    height: clamp(22px, 2.6vh, 28px);
+    font-size: clamp(11.5px, 1.3vh, 13.5px);
+  }
+
+  .menu-setup {
+    gap: clamp(4px, 0.7vh, 8px);
+    min-height: clamp(288px, 31vh, 338px);
+    margin-bottom: clamp(8px, 1.1vh, 12px);
+    padding: clamp(7px, 1vh, 12px) clamp(10px, 1vw, 14px);
+  }
+
+  .menu-field {
+    gap: clamp(4px, 0.5vh, 6px);
+  }
+
+  .menu-field-desc {
+    font-size: clamp(12.5px, 1.3vh, 14px);
+  }
+
+  .segmented {
+    gap: clamp(5px, 0.6vh, 7px);
+  }
+
+  .mode-tab {
+    min-height: clamp(30px, 3.5vh, 40px);
+    font-size: clamp(11.5px, 1.3vh, 13.5px);
+  }
+
+  .seed-input,
+  .menu-select {
+    min-height: clamp(30px, 3.5vh, 40px);
+    font-size: clamp(13px, 1.45vh, 15px);
+  }
+
+  .seed-row .btn-chip {
+    min-height: clamp(30px, 3.5vh, 40px);
+    font-size: clamp(8.5px, 1vh, 10px);
+    padding-inline: clamp(7px, 0.8vw, 11px);
+  }
+
+  .character-list {
+    gap: clamp(5px, 0.6vh, 7px);
+  }
+
+  .character-card {
+    gap: 6px;
+    min-height: clamp(38px, 4.4vh, 52px);
+    padding: clamp(4px, 0.6vh, 7px) clamp(6px, 0.7vw, 9px);
+  }
+
+  .character-ico {
+    width: clamp(22px, 2.5vh, 30px);
+    height: clamp(22px, 2.5vh, 30px);
+  }
+
+  .character-text strong {
+    font-size: clamp(12.5px, 1.45vh, 15px);
+  }
+
+  .char-lock {
+    font-size: clamp(6.8px, 0.82vh, 8.5px);
+  }
+
+  .character-detail {
+    gap: 7px;
+    min-height: clamp(38px, 5vh, 56px);
+    padding: clamp(5px, 0.75vh, 9px) clamp(7px, 0.8vw, 10px);
+  }
+
+  .character-detail-ico {
+    width: clamp(22px, 2.6vh, 30px);
+    height: clamp(22px, 2.6vh, 30px);
+  }
+
+  .character-detail-ico .icon {
+    width: clamp(14px, 1.7vh, 19px);
+    height: clamp(14px, 1.7vh, 19px);
+  }
+
+  .character-detail-head strong {
+    font-size: clamp(12px, 1.45vh, 15.5px);
+  }
+
+  .character-detail-head em {
+    font-size: clamp(11.5px, 1.35vh, 14px);
+  }
+
+  .character-detail-flavor {
+    font-size: clamp(10.5px, 1.25vh, 13px);
+  }
+
+  .character-detail-lock {
+    font-size: clamp(8px, 0.95vh, 10px);
+  }
+
+  .menu-mode-note {
+    padding: clamp(8px, 1vh, 12px) 10px;
+  }
+
+  .menu-mode-facts b {
+    font-size: clamp(8.5px, 1vh, 10.5px);
+  }
+
+  .menu-content-v11 .menu-actions {
+    gap: clamp(5px, 0.65vh, 8px);
+  }
+
+  .menu-content-v11 .menu-actions-row {
+    gap: clamp(5px, 0.65vh, 8px);
+  }
+
+  .menu-content-v11 .btn-xl {
+    padding: clamp(8px, 1.15vh, 14px) clamp(20px, 1.8vw, 28px);
+    font-size: clamp(15px, 1.65vh, 18px);
+  }
+
+  .menu-content-v11 .menu-actions-row .btn {
+    padding: clamp(6px, 0.9vh, 11px) clamp(12px, 1vw, 16px);
+    font-size: clamp(12.5px, 1.35vh, 15px);
+  }
+
+  .menu-content-v11 .menu-actions-quiet {
+    gap: clamp(4px, 0.5vh, 6px);
+  }
+
+  .menu-content-v11 .menu-actions-quiet .btn {
+    min-height: clamp(28px, 3.4vh, 40px);
+    gap: 5px;
+    padding: clamp(4px, 0.65vh, 8px) 5px;
+    font-size: clamp(9px, 1.05vh, 11.5px);
+  }
+
+  .menu-content-v11 .menu-actions-quiet .btn .icon {
+    width: clamp(12px, 1.35vh, 15px);
+    height: clamp(12px, 1.35vh, 15px);
+  }
+
+  .menu-content-v11 .menu-best {
+    margin-top: clamp(5px, 0.8vh, 10px);
+    font-size: clamp(8px, 0.95vh, 10px);
+  }
+
+  .menu-content-v11 .menu-best strong {
+    font-size: clamp(10px, 1.15vh, 12px);
+  }
+
+  /* Draft overlay */
+  .overlay-upgrade {
+    padding: clamp(14px, 1.8vh, 26px) clamp(18px, 1.8vw, 32px);
+  }
+
+  .upgrade-content {
+    max-width: 1240px;
+  }
+
+  .upgrade-head {
+    margin-bottom: clamp(10px, 1.5vh, 20px);
+  }
+
+  .upgrade-title {
+    font-size: clamp(34px, 4.1vh, 46px);
+  }
+
+  .upgrade-sub {
+    max-width: 660px;
+    margin: clamp(5px, 0.8vh, 10px) auto clamp(4px, 0.6vh, 8px);
+    font-size: clamp(15px, 1.6vh, 18px);
+  }
+
+  .upgrade-bonus {
+    height: clamp(25px, 2.7vh, 31px);
+    margin-top: clamp(4px, 0.6vh, 8px);
+    padding: 0 12px;
+    font-size: clamp(8px, 0.92vh, 10px);
+  }
+
+  .owned-augments {
+    width: 100%;
+    margin-bottom: clamp(9px, 1.25vh, 15px);
+    padding: clamp(7px, 0.9vh, 11px) clamp(10px, 0.9vw, 14px);
+  }
+
+  .owned-head {
+    margin-bottom: clamp(4px, 0.6vh, 7px);
+  }
+
+  .owned-title {
+    font-size: clamp(8.5px, 0.95vh, 10.5px);
+  }
+
+  .owned-synergies {
+    font-size: clamp(8px, 0.9vh, 10px);
+  }
+
+  .owned-list {
+    min-height: clamp(25px, 2.8vh, 32px);
+    gap: clamp(5px, 0.6vh, 7px);
+  }
+
+  .owned-empty {
+    font-size: clamp(12.5px, 1.35vh, 14.5px);
+  }
+
+  .augment-chip {
+    height: clamp(24px, 2.7vh, 31px);
+    padding: 0 6px 0 5px;
+  }
+
+  .augment-chip-ico .icon {
+    width: clamp(13px, 1.5vh, 16px);
+    height: clamp(13px, 1.5vh, 16px);
+  }
+
+  .augment-chip-name {
+    font-size: clamp(12px, 1.3vh, 14.5px);
+  }
+
+  .augment-chip-count {
+    font-size: clamp(8.5px, 0.95vh, 10px);
+  }
+
+  .pact-panel {
+    width: min(100%, 860px);
+    margin-bottom: clamp(10px, 1.4vh, 16px);
+    padding: clamp(9px, 1.1vh, 14px) clamp(11px, 1vw, 15px);
+  }
+
+  .pact-side p {
+    font-size: clamp(14.5px, 1.5vh, 16.5px);
+  }
+
+  .pact-side strong {
+    font-size: clamp(15px, 1.6vh, 18px);
+  }
+
+  .upgrade-cards {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: clamp(16px, 1.9vh, 24px);
+  }
+
+  .upgrade-card {
+    padding: clamp(18px, 2.1vh, 26px) clamp(16px, 1.4vw, 22px) clamp(11px, 1.3vh, 16px);
+  }
+
+  .upgrade-name {
+    font-size: clamp(20px, 2.15vh, 25px);
+  }
+
+  .upgrade-desc {
+    padding: clamp(8px, 1.05vh, 12px) clamp(10px, 1vh, 14px);
+    font-size: clamp(17px, 1.8vh, 20px);
+    margin-bottom: clamp(8px, 1vh, 12px);
+  }
+
+  .upgrade-flavor {
+    font-size: clamp(14px, 1.45vh, 16.5px);
+    margin-bottom: clamp(9px, 1.1vh, 13px);
+  }
+
+  .card-synergy,
+  .card-synergy b {
+    font-size: clamp(12.5px, 1.3vh, 14.5px);
+  }
+
+  .card-synergy em {
+    font-size: clamp(12px, 1.25vh, 14px);
+  }
+
+  .upgrade-foot {
+    font-size: clamp(8.5px, 0.9vh, 10px);
+  }
+
+  .upgrade-icon {
+    width: clamp(48px, 5vh, 58px);
+    height: clamp(48px, 5vh, 58px);
+  }
+
+  .upgrade-icon .icon {
+    width: clamp(26px, 2.8vh, 32px);
+    height: clamp(26px, 2.8vh, 32px);
+  }
+
+  .draft-tools {
+    width: min(100%, 880px);
+    margin-top: clamp(11px, 1.6vh, 20px);
+    padding: clamp(8px, 1vh, 13px) clamp(10px, 0.9vw, 14px);
+  }
+
+  .draft-token-pill {
+    font-size: clamp(9px, 1vh, 11px);
+    padding: 5px 11px;
+  }
+
+  .draft-token-pill b {
+    font-size: clamp(12px, 1.3vh, 14px);
+  }
+
+  .draft-tool-row .btn-chip {
+    font-size: clamp(12px, 1.3vh, 14.5px);
+    padding: clamp(7px, 0.9vh, 10px) 10px;
+  }
+
+  .draft-tool-row .btn-chip b {
+    font-size: clamp(8.5px, 0.95vh, 10px);
+  }
+
+  .upgrade-foot-bar {
+    margin-top: clamp(10px, 1.6vh, 20px);
+    font-size: clamp(8.5px, 0.95vh, 10px);
+  }
+
+  .upgrade-foot-bar kbd {
+    height: clamp(19px, 2.1vh, 24px);
+    min-width: clamp(19px, 2.1vh, 24px);
+    font-size: clamp(8px, 0.9vh, 9.5px);
+  }
+
+  /* Paper dialogs and side panels */
+  .dialog-card {
+    width: min(100%, 500px);
+    padding: 24px 24px 22px;
+  }
+
+  .pause-card {
+    width: min(100%, 520px);
+  }
+
+  .gameover-card {
+    width: min(100%, 540px);
+  }
+
+  .dialog-kicker {
+    font-size: 9px;
+  }
+
+  .dialog-text {
+    max-width: 390px;
+    font-size: 17px;
+  }
+
+  .dialog-title {
+    font-size: clamp(30px, 3.5vh, 38px);
+  }
+
+  .panel-card {
+    width: min(100%, 760px);
+    padding: 22px 24px;
+  }
+
+  .panel-head {
+    margin-bottom: 15px;
+    padding-bottom: 11px;
+  }
+
+  .shop-card {
+    width: min(100%, 720px);
+  }
+
+  .shop-name {
+    font-size: 16px;
+  }
+
+  .shop-desc {
+    font-size: 16px;
+  }
+
+  .shop-ico {
+    width: 46px;
+    height: 46px;
+  }
+
+  .shop-item {
+    padding: 11px 13px;
+  }
+
+  .settings-card {
+    width: min(100%, 860px);
+  }
+
+  .setting-row {
+    font-size: 15.5px;
+  }
+
+  .settings-hint {
+    font-size: 14px;
+  }
+
+  .settings-head {
+    font-size: 10px;
+  }
+
+  .key-remap-label {
+    font-size: 14.5px;
+  }
+
+  .setting-row .menu-select {
+    min-height: 34px;
+    font-size: 14.5px;
+  }
+
+  .achievement-body strong {
+    font-size: 14.5px;
+  }
+
+  .achievement-body > span:not(.achievement-reward) {
+    font-size: 14.5px;
+  }
+
+  .achievement-card {
+    padding: 11px 12px;
+  }
+
+  .achievement-ico {
+    width: 44px;
+    height: 44px;
+  }
+
+  .stats-row-main strong {
+    font-size: 15.5px;
+  }
+
+  .stats-row-main span {
+    font-size: 13.5px;
+  }
+
+  .confirm-card {
+    width: min(100%, 580px);
+  }
+
+  .help-card {
+    width: min(1180px, 100%);
+    padding: 28px 30px 24px;
+  }
+
+  .help-block p {
+    font-size: 15.5px;
+  }
+
+  .tutorial-card .dialog-text {
+    max-width: 520px;
+    min-height: 96px;
+    font-size: 17px;
+  }
+}
+
+/* 1600x900-height screens: the cabinet's inner canvas is only ~640px tall, so
+   drop the decorative ribbon to keep generous breathing room around the menu. */
+@media (min-width: 1600px) and (min-height: 900px) and (max-height: 940px) {
+  .menu-content-v11 .menu-kicker {
+    display: none;
+  }
+}
+
+/* ---------------------------- Ultra desktop tier -------------------------- */
+/* QHD and ultrawide monitors (2560x1440, 3440x1440 at 1x scaling): the 1600px
+   tier caps the cabinet at 820px and the stage at 1760px, which still leaves
+   wide empty gutters on 1440p screens. Step the shell, HUD, menu, draft and
+   dialogs up once more. */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .topbar {
+    padding-top: 13px;
+    padding-bottom: 14px;
+  }
+
+  .brand {
+    gap: 16px;
+  }
+
+  .brand-mark {
+    width: 54px;
+    height: 54px;
+  }
+
+  .brand-mark svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .brand-name {
+    font-size: 26px;
+  }
+
+  .brand-tag {
+    font-size: 9.5px;
+  }
+
+  .top-stats {
+    padding: 7px 9px;
+  }
+
+  .stat {
+    min-width: 136px;
+    padding: 4px 22px;
+  }
+
+  .stat-best {
+    min-width: 150px;
+  }
+
+  .stat-lives {
+    min-width: 126px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+  }
+
+  .lives {
+    height: 32px;
+    gap: 8px;
+  }
+
+  .life-dot {
+    width: 23px;
+    height: 23px;
+  }
+
+  .top-actions {
+    gap: 10px;
+  }
+
+  .icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .icon-btn .icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .stage {
+    max-width: 2120px;
+    padding: 14px clamp(24px, 2.4vw, 44px) 18px;
+    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(300px, 340px);
+    gap: clamp(24px, 1.8vw, 36px);
+  }
+
+  .cabinet {
+    width: min(100%, 1040px, calc((100dvh - 250px) * 0.908));
+  }
+
+  /* HUD cards */
+  .panel {
+    gap: 16px;
+  }
+
+  .hud-card {
+    padding: 17px 18px 19px;
+  }
+
+  .card-head {
+    margin-bottom: 11px;
+    padding-bottom: 9px;
+  }
+
+  .card-title {
+    font-size: 15px;
+  }
+
+  .card-hint {
+    font-size: 16.5px;
+  }
+
+  .frenzy-card .card-hint,
+  .combo-card .card-hint {
+    font-size: 15.5px;
+    line-height: 1.3;
+  }
+
+  .empty-note,
+  .synergy-list .empty-note,
+  .augment-list .empty-note {
+    font-size: 16px;
+  }
+
+  .synergy-head {
+    font-size: 9.5px;
+  }
+
+  .contract-progress {
+    font-size: 11px;
+  }
+
+  .mutator-tag {
+    font-size: 8px;
+  }
+
+  .mutator-row strong {
+    font-size: 16px;
+  }
+
+  .fruit-meta span {
+    font-size: 9.5px;
+  }
+
+  .key-hint {
+    font-size: 14px;
+  }
+
+  .pill,
+  .mini-tag {
+    font-size: 10px;
+  }
+
+  .frenzy-dial {
+    width: clamp(132px, 12vh, 172px);
+    height: clamp(132px, 12vh, 172px);
+  }
+
+  .dial-pct {
+    font-size: 27px;
+  }
+
+  .dial-sub {
+    font-size: 8.5px;
+  }
+
+  .ability-chip {
+    gap: 10px;
+    padding: 7px 10px;
+  }
+
+  .ability-ico {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ability-ico .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ability-name {
+    font-size: 16.5px;
+  }
+
+  .ability-meta {
+    font-size: 10px;
+  }
+
+  .ability-meta kbd {
+    min-width: 23px;
+    height: 21px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .ability-bar {
+    height: 7px;
+  }
+
+  .combo-value {
+    font-size: 37px;
+  }
+
+  .wave-number {
+    font-size: 58px;
+  }
+
+  .biome-name {
+    font-size: 15px;
+  }
+
+  .biome-tag {
+    font-size: 14px;
+  }
+
+  .meter-head {
+    font-size: 9px;
+  }
+
+  .wave-subline {
+    font-size: 9px;
+  }
+
+  .seed-chip {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+
+  .augment-list {
+    max-height: clamp(180px, 19vh, 280px);
+  }
+
+  .synergy-list {
+    max-height: clamp(72px, 8vh, 112px);
+  }
+
+  .augment-item {
+    gap: 10px;
+    padding: 8px 9px;
+  }
+
+  .augment-ico {
+    width: 34px;
+    height: 34px;
+  }
+
+  .augment-ico .icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .augment-txt strong {
+    font-size: 17px;
+  }
+
+  .augment-txt span {
+    font-size: 14px;
+  }
+
+  .augment-count {
+    min-width: 29px;
+    height: 25px;
+    font-size: 10px;
+  }
+
+  .synergy-chip {
+    min-height: 26px;
+    padding: 3px 8px;
+    font-size: 14px;
+  }
+
+  .fruit-gem {
+    width: 46px;
+    height: 46px;
+  }
+
+  .fruit-meta strong {
+    font-size: 19px;
+  }
+
+  .fruit-effect {
+    font-size: 15.5px;
+  }
+
+  .contract-ico {
+    width: 42px;
+    height: 42px;
+  }
+
+  .contract-ico .icon {
+    width: 23px;
+    height: 23px;
+  }
+
+  .contract-meta strong {
+    font-size: 18px;
+  }
+
+  .contract-meta span {
+    font-size: 15px;
+  }
+
+  .curse-chip {
+    padding: 6px 9px;
+    font-size: 14.5px;
+  }
+
+  .curse-chip b {
+    font-size: 15.5px;
+  }
+
+  .curse-chip em {
+    font-size: 13.5px;
+  }
+
+  .effect-chip {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+
+  /* Menu inside the larger cabinet */
+  .menu-content.menu-content-v11 {
+    max-width: 720px;
+  }
+
+  .menu-content-v11 .menu-logo {
+    margin: clamp(6px, 0.8vh, 11px) 0 clamp(3px, 0.4vh, 6px);
+  }
+
+  .menu-content-v11 .menu-kicker {
+    padding: 6px 13px;
+    font-size: 9.5px;
+  }
+
+  .menu-content-v11 .logo-top {
+    font-size: clamp(22px, 2.1vh, 28px);
+  }
+
+  .menu-content-v11 .logo-bottom {
+    font-size: clamp(54px, 5.9vh, 80px);
+  }
+
+  .menu-content-v11 .menu-tagline {
+    margin: clamp(5px, 0.65vh, 9px) 0 clamp(5px, 0.75vh, 10px);
+    font-size: clamp(16px, 1.65vh, 21px);
+  }
+
+  .menu-content-v11 .menu-features {
+    gap: 8px;
+    margin-bottom: clamp(7px, 0.95vh, 12px);
+  }
+
+  .menu-content-v11 .menu-features span {
+    height: clamp(25px, 2.6vh, 31px);
+    padding: 0 10px;
+    font-size: clamp(13px, 1.3vh, 15px);
+  }
+
+  .menu-setup {
+    gap: clamp(5px, 0.7vh, 9px);
+    min-height: clamp(330px, 31vh, 386px);
+    margin-bottom: clamp(9px, 1.1vh, 14px);
+    padding: clamp(9px, 1vh, 14px) clamp(12px, 0.9vw, 17px);
+  }
+
+  .menu-field {
+    gap: clamp(4px, 0.5vh, 7px);
+  }
+
+  .menu-field-desc {
+    font-size: clamp(14px, 1.3vh, 16px);
+  }
+
+  .segmented {
+    gap: clamp(6px, 0.6vh, 8px);
+  }
+
+  .mode-tab {
+    min-height: clamp(35px, 3.5vh, 44px);
+    font-size: clamp(13px, 1.3vh, 15px);
+  }
+
+  .seed-input,
+  .menu-select {
+    min-height: clamp(35px, 3.5vh, 44px);
+    font-size: clamp(14.5px, 1.45vh, 17px);
+  }
+
+  .seed-row .btn-chip {
+    min-height: clamp(35px, 3.5vh, 44px);
+    font-size: clamp(9.5px, 1vh, 11.5px);
+    padding-inline: clamp(8px, 0.8vw, 13px);
+  }
+
+  .character-list {
+    gap: clamp(6px, 0.6vh, 8px);
+  }
+
+  .character-card {
+    gap: 7px;
+    min-height: clamp(44px, 4.4vh, 58px);
+    padding: clamp(5px, 0.6vh, 8px) clamp(7px, 0.7vw, 10px);
+  }
+
+  .character-ico {
+    width: clamp(28px, 2.5vh, 35px);
+    height: clamp(28px, 2.5vh, 35px);
+  }
+
+  .character-ico .icon {
+    width: clamp(18px, 1.6vh, 22px);
+    height: clamp(18px, 1.6vh, 22px);
+  }
+
+  .character-text strong {
+    font-size: clamp(14px, 1.45vh, 17px);
+  }
+
+  .char-lock {
+    font-size: clamp(7.5px, 0.82vh, 9.5px);
+  }
+
+  .character-detail {
+    gap: 8px;
+    min-height: clamp(44px, 5vh, 62px);
+    padding: clamp(6px, 0.75vh, 11px) clamp(8px, 0.8vw, 12px);
+  }
+
+  .character-detail-ico {
+    width: clamp(26px, 2.6vh, 34px);
+    height: clamp(26px, 2.6vh, 34px);
+  }
+
+  .character-detail-ico .icon {
+    width: clamp(16px, 1.7vh, 21px);
+    height: clamp(16px, 1.7vh, 21px);
+  }
+
+  .character-detail-head strong {
+    font-size: clamp(13.5px, 1.45vh, 17px);
+  }
+
+  .character-detail-head em {
+    font-size: clamp(13px, 1.35vh, 15.5px);
+  }
+
+  .character-detail-flavor {
+    font-size: clamp(12px, 1.25vh, 14.5px);
+  }
+
+  .character-detail-lock {
+    font-size: clamp(9px, 0.95vh, 11px);
+  }
+
+  .menu-mode-note {
+    padding: clamp(9px, 1vh, 13px) 12px;
+  }
+
+  .menu-mode-facts b {
+    font-size: clamp(9.5px, 1vh, 11.5px);
+  }
+
+  .menu-content-v11 .menu-actions {
+    gap: clamp(6px, 0.65vh, 9px);
+  }
+
+  .menu-content-v11 .menu-actions-row {
+    gap: clamp(6px, 0.65vh, 9px);
+  }
+
+  .menu-content-v11 .btn-xl {
+    padding: clamp(11px, 1.15vh, 16px) clamp(24px, 1.8vw, 34px);
+    font-size: clamp(16px, 1.65vh, 20px);
+  }
+
+  .menu-content-v11 .menu-actions-row .btn {
+    padding: clamp(8px, 0.9vh, 12px) clamp(14px, 1vw, 18px);
+    font-size: clamp(13.5px, 1.35vh, 16.5px);
+  }
+
+  .menu-content-v11 .menu-actions-quiet {
+    gap: clamp(5px, 0.5vh, 7px);
+  }
+
+  .menu-content-v11 .menu-actions-quiet .btn {
+    min-height: clamp(33px, 3.4vh, 44px);
+    gap: 6px;
+    padding: clamp(5px, 0.65vh, 9px) 6px;
+    font-size: clamp(10.5px, 1.05vh, 13px);
+  }
+
+  .menu-content-v11 .menu-actions-quiet .btn .icon {
+    width: clamp(14px, 1.35vh, 17px);
+    height: clamp(14px, 1.35vh, 17px);
+  }
+
+  .menu-content-v11 .menu-best {
+    margin-top: clamp(6px, 0.8vh, 11px);
+    font-size: clamp(9.5px, 0.95vh, 11.5px);
+  }
+
+  .menu-content-v11 .menu-best strong {
+    font-size: clamp(11px, 1.15vh, 13.5px);
+  }
+
+  /* Draft overlay */
+  .overlay-upgrade {
+    padding: clamp(18px, 1.8vh, 30px) clamp(24px, 1.8vw, 40px);
+  }
+
+  .upgrade-content {
+    max-width: 1440px;
+  }
+
+  .upgrade-head {
+    margin-bottom: clamp(12px, 1.5vh, 24px);
+  }
+
+  .upgrade-title {
+    font-size: clamp(38px, 4.1vh, 58px);
+  }
+
+  .upgrade-sub {
+    max-width: 780px;
+    margin: clamp(6px, 0.8vh, 12px) auto clamp(5px, 0.6vh, 10px);
+    font-size: clamp(16.5px, 1.6vh, 21px);
+  }
+
+  .upgrade-bonus {
+    height: clamp(26px, 2.7vh, 34px);
+    margin-top: clamp(5px, 0.6vh, 10px);
+    padding: 0 14px;
+    font-size: clamp(8.5px, 0.92vh, 11px);
+  }
+
+  .owned-augments {
+    width: 100%;
+    margin-bottom: clamp(11px, 1.25vh, 18px);
+    padding: clamp(9px, 0.9vh, 13px) clamp(12px, 0.9vw, 17px);
+  }
+
+  .owned-head {
+    margin-bottom: clamp(5px, 0.6vh, 9px);
+  }
+
+  .owned-title {
+    font-size: clamp(9.5px, 0.95vh, 12px);
+  }
+
+  .owned-synergies {
+    font-size: clamp(9px, 0.9vh, 11.5px);
+  }
+
+  .owned-list {
+    min-height: clamp(28px, 2.8vh, 38px);
+    gap: clamp(6px, 0.6vh, 8px);
+  }
+
+  .owned-empty {
+    font-size: clamp(14px, 1.35vh, 17px);
+  }
+
+  .augment-chip {
+    height: clamp(27px, 2.7vh, 37px);
+    padding: 0 8px 0 6px;
+  }
+
+  .augment-chip-ico {
+    width: clamp(17px, 1.7vh, 22px);
+    height: clamp(17px, 1.7vh, 22px);
+  }
+
+  .augment-chip-ico .icon {
+    width: clamp(14px, 1.5vh, 19px);
+    height: clamp(14px, 1.5vh, 19px);
+  }
+
+  .augment-chip-name {
+    font-size: clamp(14px, 1.3vh, 17px);
+  }
+
+  .augment-chip-count {
+    font-size: clamp(9px, 0.95vh, 11px);
+  }
+
+  .pact-panel {
+    width: min(100%, 1020px);
+    margin-bottom: clamp(12px, 1.4vh, 20px);
+    padding: clamp(11px, 1.1vh, 17px) clamp(13px, 1vw, 18px);
+  }
+
+  .pact-ribbon {
+    font-size: clamp(9px, 0.95vh, 11px);
+  }
+
+  .pact-tag {
+    font-size: clamp(8px, 0.85vh, 10px);
+  }
+
+  .pact-side {
+    padding: clamp(9px, 1vh, 14px) clamp(11px, 1vw, 15px);
+  }
+
+  .pact-side p {
+    font-size: clamp(16px, 1.5vh, 20px);
+  }
+
+  .pact-side strong {
+    font-size: clamp(17px, 1.6vh, 22px);
+  }
+
+  .pact-actions {
+    gap: 10px;
+    margin-top: clamp(8px, 1.1vh, 15px);
+  }
+
+  .upgrade-cards {
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: clamp(20px, 1.9vh, 28px);
+  }
+
+  .upgrade-card {
+    padding: clamp(22px, 2.1vh, 30px) clamp(18px, 1.4vw, 26px) clamp(13px, 1.3vh, 19px);
+  }
+
+  .upgrade-icon {
+    width: clamp(54px, 5vh, 68px);
+    height: clamp(54px, 5vh, 68px);
+  }
+
+  .upgrade-icon .icon {
+    width: clamp(29px, 2.8vh, 37px);
+    height: clamp(29px, 2.8vh, 37px);
+  }
+
+  .upgrade-rarity {
+    height: clamp(25px, 2.5vh, 31px);
+    padding: 0 10px;
+    font-size: clamp(8.5px, 0.9vh, 10.5px);
+  }
+
+  .upgrade-name {
+    font-size: clamp(23px, 2.15vh, 30px);
+  }
+
+  .upgrade-desc {
+    padding: clamp(10px, 1.05vh, 15px) clamp(12px, 1vh, 17px);
+    font-size: clamp(19px, 1.8vh, 23px);
+    margin-bottom: clamp(9px, 1vh, 13px);
+  }
+
+  .upgrade-flavor {
+    font-size: clamp(15px, 1.45vh, 19px);
+    margin-bottom: clamp(10px, 1.1vh, 15px);
+  }
+
+  .card-synergy {
+    font-size: clamp(13.5px, 1.3vh, 16px);
+  }
+
+  .card-synergy b {
+    font-size: clamp(14px, 1.3vh, 16.5px);
+  }
+
+  .card-synergy em {
+    font-size: clamp(13px, 1.25vh, 15.5px);
+  }
+
+  .upgrade-foot {
+    font-size: clamp(9px, 0.9vh, 11px);
+  }
+
+  .upgrade-foot kbd {
+    min-width: 28px;
+    height: 26px;
+    font-size: 10px;
+  }
+
+  .draft-tools {
+    width: min(100%, 1020px);
+    margin-top: clamp(13px, 1.6vh, 23px);
+    padding: clamp(10px, 1vh, 15px) clamp(12px, 0.9vw, 17px);
+  }
+
+  .draft-token-pill {
+    padding: 6px 13px;
+    font-size: clamp(10px, 1vh, 12.5px);
+  }
+
+  .draft-token-pill b {
+    font-size: clamp(13px, 1.3vh, 16px);
+  }
+
+  .draft-tool-row .btn-chip {
+    padding: clamp(8px, 0.9vh, 12px) 12px;
+    font-size: clamp(13.5px, 1.3vh, 16.5px);
+  }
+
+  .draft-tool-row .btn-chip b {
+    font-size: clamp(9.5px, 0.95vh, 11.5px);
+  }
+
+  .upgrade-foot-bar {
+    margin-top: clamp(11px, 1.6vh, 23px);
+    font-size: clamp(9.5px, 0.95vh, 11.5px);
+  }
+
+  .upgrade-foot-bar kbd {
+    height: clamp(21px, 2.1vh, 28px);
+    min-width: clamp(21px, 2.1vh, 28px);
+    font-size: clamp(9px, 0.9vh, 11px);
+  }
+
+  /* Paper dialogs and side panels */
+  .dialog-card {
+    width: min(100%, 560px);
+    padding: 27px 27px 25px;
+  }
+
+  .pause-card {
+    width: min(100%, 580px);
+  }
+
+  .gameover-card {
+    width: min(100%, 600px);
+  }
+
+  .dialog-kicker {
+    font-size: 10px;
+  }
+
+  .dialog-text {
+    max-width: 460px;
+    font-size: 19px;
+  }
+
+  .dialog-title {
+    font-size: clamp(34px, 3.5vh, 44px);
+  }
+
+  .panel-card {
+    width: min(100%, 900px);
+    padding: 26px 28px;
+  }
+
+  .panel-head {
+    margin-bottom: 17px;
+    padding-bottom: 13px;
+  }
+
+  .shop-card {
+    width: min(100%, 820px);
+  }
+
+  .shop-name {
+    font-size: 18px;
+  }
+
+  .shop-desc {
+    font-size: 18px;
+  }
+
+  .shop-ico {
+    width: 52px;
+    height: 52px;
+  }
+
+  .shop-ico .icon {
+    width: 27px;
+    height: 27px;
+  }
+
+  .shop-cost {
+    font-size: 15px;
+  }
+
+  .shop-cost em {
+    font-size: 10.5px;
+  }
+
+  .shop-cost b {
+    font-size: 18px;
+  }
+
+  .shop-item {
+    padding: 13px 15px;
+  }
+
+  .settings-card {
+    width: min(100%, 1020px);
+  }
+
+  .setting-row {
+    font-size: 17px;
+  }
+
+  .settings-hint {
+    font-size: 16px;
+  }
+
+  .settings-head {
+    font-size: 11px;
+  }
+
+  .key-remap-label {
+    font-size: 16px;
+  }
+
+  .key-remap-btn {
+    min-width: 86px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .setting-row .menu-select {
+    min-height: 38px;
+    font-size: 16px;
+  }
+
+  .achievement-body strong {
+    font-size: 16px;
+  }
+
+  .achievement-body > span:not(.achievement-reward) {
+    font-size: 16px;
+  }
+
+  .achievement-reward {
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+
+  .achievement-card {
+    gap: 11px;
+    padding: 13px 14px;
+  }
+
+  .achievement-ico {
+    width: 48px;
+    height: 48px;
+  }
+
+  .achievement-ico .icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .stats-row {
+    padding: 9px 11px;
+  }
+
+  .stats-row-main strong {
+    font-size: 17px;
+  }
+
+  .stats-row-main span {
+    font-size: 15px;
+  }
+
+  .stats-fav {
+    padding: 8px 11px;
+    font-size: 16px;
+  }
+
+  .confirm-card {
+    width: min(100%, 660px);
+  }
+
+  .confirm-card .dialog-text {
+    max-width: 520px;
+  }
+
+  .help-card {
+    width: min(1320px, 100%);
+    padding: 32px 34px 28px;
+  }
+
+  .help-grid {
+    gap: 13px;
+    margin-top: 17px;
+  }
+
+  .help-block h3 {
+    font-size: 14px;
+  }
+
+  .help-block p {
+    font-size: 17.5px;
+  }
+
+  .tutorial-step {
+    font-size: 10.5px;
+  }
+
+  .tutorial-card .dialog-text {
+    max-width: 580px;
+    min-height: 112px;
+    font-size: 19px;
   }
 }
 
@@ -9197,7 +11405,9 @@ body.reduce-fx *::after {
                       <div class="menu-field">
                         <span class="menu-label" data-i18n="menu.character">KAPSUŁA STARTOWA</span>
                         <div id="characterList" class="character-list" role="radiogroup" aria-label="Kapsuła startowa"></div>
+                        <div id="characterDetail" class="character-detail" aria-live="polite"></div>
                       </div>
+                      <div id="menuModeNote" class="menu-mode-note" hidden></div>
                     </div>
 
                     <p id="menuMessage" class="menu-message" hidden></p>
@@ -9232,7 +11442,7 @@ body.reduce-fx *::after {
                         </button>
                         <button id="btnReplay" class="btn btn-ghost btn-sm" type="button" disabled>
                           <svg class="icon icon-xs"><use href="#i-play"></use></svg>
-                          <span data-i18n="menu.replay">ODTWÓRZ OSTATNI BIEG</span>
+                          <span data-i18n="menu.replay">ODTWÓRZ BIEG</span>
                         </button>
                       </div>
                     </div>
@@ -9304,6 +11514,14 @@ body.reduce-fx *::after {
                         <button id="btnPactAccept" class="btn btn-primary btn-sm" type="button"><span data-i18n="upgrade.pactAccept">PRZYJMIJ PAKT</span></button>
                         <button id="btnPactDecline" class="btn btn-ghost btn-sm" type="button"><span data-i18n="upgrade.pactDecline">ODRZUĆ</span></button>
                       </div>
+                    </div>
+
+                    <div class="owned-augments" aria-live="polite">
+                      <div class="owned-head">
+                        <span class="owned-title" data-i18n="draft.owned">POSIADANE AUGMENTY</span>
+                        <span id="ownedSynergies" class="owned-synergies"></span>
+                      </div>
+                      <div id="ownedList" class="owned-list"></div>
                     </div>
 
                     <div id="upgradeCards" class="upgrade-cards"></div>
@@ -9432,6 +11650,10 @@ body.reduce-fx *::after {
                         <label class="setting-check">
                           <input id="setVibration" type="checkbox" />
                           <span data-i18n="settings.vibration">Wibracje na telefonie</span>
+                        </label>
+                        <label class="setting-check">
+                          <input id="setTouchSwap" type="checkbox" />
+                          <span data-i18n="settings.touchSwap">Zamień strony sterowania dotykowego (D-pad po prawej)</span>
                         </label>
                         <label class="setting-row">
                           <span data-i18n="settings.language">Język</span>
@@ -9603,7 +11825,7 @@ body.reduce-fx *::after {
               <span class="deck-plate">1 GRACZ</span>
               <span class="deck-stick"><i></i></span>
               <span class="deck-buttons"><i></i><i></i><i></i></span>
-              <span class="deck-plate deck-plate-right">WSTAWIŃ COIN</span>
+              <span class="deck-plate deck-plate-right" data-i18n="deck.coin">WSTAW MONETĘ</span>
             </div>
           </div>
 
@@ -13849,6 +16071,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   reduceFx: false,
   lang: 'pl',
   vibration: true,
+  touchSwap: false,
   highContrast: false,
   bigHud: false,
   keys: DEFAULT_KEYS,
@@ -13918,6 +16141,7 @@ function sanitizeSettings(raw) {
   base.reduceFx = !!raw.reduceFx;
   base.lang = raw.lang === 'en' ? 'en' : 'pl';
   base.vibration = raw.vibration === undefined ? base.vibration : !!raw.vibration;
+  base.touchSwap = raw.touchSwap === undefined ? base.touchSwap : !!raw.touchSwap;
   base.highContrast = !!raw.highContrast;
   base.bigHud = !!raw.bigHud;
   base.keys = sanitizeKeyMap(raw.keys);
@@ -23004,12 +25228,14 @@ const STRINGS = Object.freeze({
     'menu.ascension': 'ASCENSION',
     'menu.character': 'KAPSUŁA STARTOWA',
     'menu.requires': 'WYMAGA',
+    'menu.brief.classic': '3 życia • 4 duchy • plansza 28×31 • ranking TOP 10',
+    'menu.brief.bossrush': 'Tylko bossy i mini-bossy • czas • wynik',
     'menu.dailyUsed': 'Dzisiejszy bieg dzienny został już rozegrany.',
     'menu.tutorial': 'SAMOUCZEK',
     'menu.achievements': 'OSIĄGNIĘCIA',
     'menu.stats': 'STATYSTYKI',
     'menu.settings': 'USTAWIENIA',
-    'menu.replay': 'ODTWÓRZ OSTATNI BIEG',
+    'menu.replay': 'ODTWÓRZ BIEG',
     'menu.how': 'JAK GRAĆ?',
     'pause.title': 'PAUZA',
     'pause.resume': 'WZNÓW',
@@ -23038,6 +25264,11 @@ const STRINGS = Object.freeze({
     'settings.musicOn': 'Muzyka włączona',
     'settings.reduceFx': 'Ogranicz efekty (reduce motion / flashes)',
     'settings.vibration': 'Wibracje na telefonie',
+    'settings.touchSwap': 'Zamień strony sterowania dotykowego (D-pad po prawej)',
+    'deck.coin': 'WSTAW MONETĘ',
+    'draft.owned': 'POSIADANE AUGMENTY',
+    'draft.ownedEmpty': 'Brak — pierwszy augment wybierzesz po tej fali.',
+    'draft.synergies': 'SYNERGIE',
     'settings.highContrast': 'Wysoki kontrast',
     'settings.bigHud': 'Większa czcionka HUD',
     'settings.language': 'Język',
@@ -23070,12 +25301,14 @@ const STRINGS = Object.freeze({
     'menu.ascension': 'ASCENSION',
     'menu.character': 'STARTER CAPSULE',
     'menu.requires': 'NEEDS',
+    'menu.brief.classic': '3 lives • 4 ghosts • 28×31 board • top-10 ranking',
+    'menu.brief.bossrush': 'Bosses & mini-bosses only • time • score',
     'menu.dailyUsed': 'Today\'s daily run has already been played.',
     'menu.tutorial': 'TUTORIAL',
     'menu.achievements': 'ACHIEVEMENTS',
     'menu.stats': 'STATISTICS',
     'menu.settings': 'SETTINGS',
-    'menu.replay': 'PLAY LAST REPLAY',
+    'menu.replay': 'LAST REPLAY',
     'menu.how': 'HOW TO PLAY?',
     'pause.title': 'PAUSED',
     'pause.resume': 'RESUME',
@@ -23104,6 +25337,11 @@ const STRINGS = Object.freeze({
     'settings.musicOn': 'Music enabled',
     'settings.reduceFx': 'Reduce effects (motion / flashes)',
     'settings.vibration': 'Vibration on phone',
+    'settings.touchSwap': 'Swap touch control sides (D-pad on the right)',
+    'deck.coin': 'INSERT COIN',
+    'draft.owned': 'OWNED AUGMENTS',
+    'draft.ownedEmpty': 'None yet — pick your first augment after this wave.',
+    'draft.synergies': 'SYNERGIES',
     'settings.highContrast': 'High contrast',
     'settings.bigHud': 'Bigger HUD font',
     'settings.language': 'Language',
@@ -23522,7 +25760,7 @@ __mods["src/pwa.js"] = function (__m, __e, __require) {
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-const PWA_CACHE_NAME = 'neon-chomp-v1.1.0';
+const PWA_CACHE_NAME = 'neon-chomp-v1.1.1';
 
 const PWA_ASSETS = Object.freeze([
   './',
@@ -23805,6 +26043,8 @@ const E = {
   ascSelect: $('ascSelect'),
   ascDesc: $('ascDesc'),
   characterList: $('characterList'),
+  characterDetail: $('characterDetail'),
+  menuModeNote: $('menuModeNote'),
   menuMessage: $('menuMessage'),
 
   btnStart: $('btnStart'),
@@ -23835,6 +26075,8 @@ const E = {
   upgradeSub: $('upgradeSub'),
   upgradeBonus: $('upgradeBonus'),
   upgradeCards: $('upgradeCards'),
+  ownedList: $('ownedList'),
+  ownedSynergies: $('ownedSynergies'),
   pactPanel: $('pactPanel'),
   pactAugmentName: $('pactAugmentName'),
   pactAugmentDesc: $('pactAugmentDesc'),
@@ -23876,6 +26118,7 @@ const E = {
   setHighContrast: $('setHighContrast'),
   setBigHud: $('setBigHud'),
   setVibration: $('setVibration'),
+  setTouchSwap: $('setTouchSwap'),
   setLang: $('setLang'),
   keyRemap: $('keyRemap'),
   keyRemapHint: $('keyRemapHint'),
@@ -24302,6 +26545,7 @@ function applySettings() {
   const body = document.body;
   body.classList.toggle('high-contrast', !!s.highContrast);
   body.classList.toggle('big-hud', !!s.bigHud);
+  body.classList.toggle('touch-swap', !!s.touchSwap);
   body.classList.toggle('reduce-fx', !!ui.reduceFx);
   if (E.setMusicVol) E.setMusicVol.value = String(s.musicVol);
   if (E.setMusicVolVal) E.setMusicVolVal.textContent = `${Math.round(s.musicVol * 100)}%`;
@@ -24312,6 +26556,7 @@ function applySettings() {
   if (E.setHighContrast) E.setHighContrast.checked = !!s.highContrast;
   if (E.setBigHud) E.setBigHud.checked = !!s.bigHud;
   if (E.setVibration) E.setVibration.checked = !!s.vibration;
+  if (E.setTouchSwap) E.setTouchSwap.checked = !!s.touchSwap;
   if (E.setLang) E.setLang.value = normalizeLang(s.lang);
   applySoundUI();
   applyLanguage(s.lang);
@@ -24464,6 +26709,32 @@ function setMenuMessage(text) {
   E.menuMessage.hidden = !ui.menuMessageText;
 }
 
+function renderCharacterDetail(id) {
+  if (!E.characterDetail) return;
+  const cid = CHARACTERS[id] ? id : 'classic';
+  const c = CHARACTERS[cid];
+  const unlocked = new Set(save.unlockedCharacters || ['classic']);
+  const isUnlocked = unlocked.has(cid);
+  const unlockAch = c.unlock ? ACHIEVEMENTS.find((a) => a.id === c.unlock) : null;
+  const lockLine = isUnlocked
+    ? ''
+    : `<span class="character-detail-lock">${escapeHtml(`${tr('menu.requires', 'WYMAGA')}: ${unlockAch ? unlockAch.name : '—'}`)}</span>`;
+  const flavorLine = isUnlocked && c.flavor
+    ? `<span class="character-detail-flavor">${escapeHtml(c.flavor)}</span>`
+    : '';
+  E.characterDetail.style.setProperty('--char-color', c.color);
+  E.characterDetail.classList.toggle('is-locked', !isUnlocked);
+  E.characterDetail.innerHTML = `
+    <span class="character-detail-ico" aria-hidden="true"><svg class="icon"><use href="#${c.icon}"></use></svg></span>
+    <span class="character-detail-text">
+      <span class="character-detail-head">
+        <strong>${escapeHtml(c.title)}</strong>
+        <em>${escapeHtml(c.desc)}</em>
+      </span>
+      ${lockLine}${flavorLine}
+    </span>`;
+}
+
 function refreshMenu() {
   if (!E.menuModes) return;
   const mode = normalizeMode(ui.mode);
@@ -24510,28 +26781,68 @@ function refreshMenu() {
         ? `${tr('menu.requires', 'WYMAGA')}: ${unlockAch ? unlockAch.name : '—'}`
         : '';
       const lockNote = lockText
-        ? `<span class="char-lock" title="${escapeAttr(lockText)}">${escapeHtml(lockText)}</span>`
+        ? `<span class="char-lock">${escapeHtml(lockText)}</span>`
         : '';
+      const aria = `${c.name} — ${c.title}: ${c.desc}${lockText ? ` (${lockText})` : ''}`;
       return `
-        <button type="button" class="character-card${selected ? ' is-selected' : ''}${isUnlocked ? '' : ' is-locked'}"
-          role="radio" aria-checked="${selected ? 'true' : 'false'}" data-character="${escapeAttr(id)}"
-          style="--char-color:${c.color}" ${isUnlocked ? '' : 'disabled'}
-          title="${escapeAttr(`${c.title}: ${c.desc}`)}">
-          <span class="character-ico"><svg class="icon" aria-hidden="true"><use href="#${c.icon}"></use></svg></span>
-          <span class="character-text"><strong>${escapeHtml(c.name)}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
-        </button>`;
+        <span class="character-slot${isUnlocked ? '' : ' is-locked'}" data-character="${escapeAttr(id)}">
+          <button type="button" class="character-card${selected ? ' is-selected' : ''}${isUnlocked ? '' : ' is-locked'}"
+            role="radio" aria-checked="${selected ? 'true' : 'false'}" data-character="${escapeAttr(id)}"
+            style="--char-color:${c.color}" ${isUnlocked ? '' : 'disabled'}
+            aria-label="${escapeAttr(aria)}">
+            <span class="character-ico"><svg class="icon" aria-hidden="true"><use href="#${c.icon}"></use></svg></span>
+            <span class="character-text"><strong>${escapeHtml(c.name)}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
+          </button>
+        </span>`;
     }).join('');
-    E.characterList.querySelectorAll('.character-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        if (card.disabled) return;
-        ui.character = card.dataset.character || 'classic';
-        save.character = ui.character;
-        persistSave();
-        refreshMenu();
-        synth.ensure();
-        synth.sfxUI();
+    const showCardDetail = (id) => renderCharacterDetail(id);
+    E.characterList.querySelectorAll('.character-slot').forEach((slot) => {
+      const card = slot.querySelector('.character-card');
+      const cid = slot.dataset.character || 'classic';
+      if (card && !card.disabled) {
+        card.addEventListener('click', () => {
+          ui.character = cid;
+          save.character = ui.character;
+          persistSave();
+          refreshMenu();
+          synth.ensure();
+          synth.sfxUI();
+        });
+        card.addEventListener('focus', () => showCardDetail(cid));
+        card.addEventListener('blur', () => showCardDetail(ui.character));
+      }
+      // Hovering / tapping a capsule previews it (locked ones included) in the detail panel.
+      slot.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType !== 'touch') showCardDetail(cid);
       });
+      slot.addEventListener('pointerleave', (ev) => {
+        if (ev.pointerType !== 'touch') showCardDetail(ui.character);
+      });
+      if (card && card.disabled) {
+        slot.addEventListener('click', () => showCardDetail(cid));
+      }
     });
+    renderCharacterDetail(ui.character);
+  }
+  if (E.menuModeNote) {
+    const briefKey = mode === 'classic' ? 'menu.brief.classic' : mode === 'bossrush' ? 'menu.brief.bossrush' : '';
+    const briefIcon = mode === 'classic' ? 'i-ghost' : 'i-crown';
+    if (briefKey) {
+      const fallback = mode === 'classic'
+        ? '3 życia • 4 duchy • plansza 28×31 • ranking TOP 10'
+        : 'Tylko bossy i mini-bossy • czas • wynik';
+      const facts = tr(briefKey, fallback)
+        .split('•')
+        .map((part) => part.trim())
+        .filter(Boolean);
+      E.menuModeNote.hidden = false;
+      E.menuModeNote.innerHTML = `<svg class="icon icon-xs" aria-hidden="true"><use href="#${briefIcon}"></use></svg><span class="menu-mode-facts">${facts
+        .map((fact) => `<b>${escapeHtml(fact)}</b>`)
+        .join('')}</span>`;
+    } else {
+      E.menuModeNote.hidden = true;
+      E.menuModeNote.innerHTML = '';
+    }
   }
   if (E.menuMessage) {
     E.menuMessage.hidden = !ui.menuMessageText;
@@ -24970,13 +27281,16 @@ function renderUpgradeCard(id, index) {
 
 function renderPactPanel(info) {
   if (!E.pactPanel) return;
+  const root = E.pactPanel.parentElement;
   const offer = info && info.pactOffer && !game.discardPending && !ui.recycleMode ? info.pactOffer : null;
   E.pactPanel.hidden = !offer;
+  if (root) root.classList.toggle('has-pact', !!offer);
   if (!offer) return;
   const upgrade = UPGRADES[offer.augmentId];
   const curse = offer.curse || getCurse(offer.curseId);
   if (!upgrade || !curse) {
     E.pactPanel.hidden = true;
+    if (root) root.classList.remove('has-pact');
     return;
   }
   const owned = game.upgradeCounts[offer.augmentId] || 0;
@@ -24986,6 +27300,33 @@ function renderPactPanel(info) {
   setText(E.pactCurseDesc, curse.desc);
   E.btnPactAccept.disabled = false;
   E.btnPactDecline.disabled = false;
+}
+
+function renderOwnedAugments() {
+  if (!E.ownedList) return;
+  const owned = Object.entries(game.upgradeCounts || {}).filter(([id, count]) => count > 0 && UPGRADES[id]);
+  if (!owned.length) {
+    E.ownedList.innerHTML = `<span class="owned-empty">${escapeHtml(tr('draft.ownedEmpty', 'Brak — pierwszy augment wybierzesz po tej fali.'))}</span>`;
+    if (E.ownedSynergies) E.ownedSynergies.textContent = '';
+    return;
+  }
+  E.ownedList.innerHTML = owned
+    .map(([id, count]) => {
+      const upgrade = UPGRADES[id];
+      const tip = `${upgrade.desc}${upgrade.flavor ? ` — ${upgrade.flavor}` : ''}`;
+      return `<span class="augment-chip" style="--aug-color:${upgrade.color || '#3ff2ff'}" title="${escapeAttr(tip)}">
+        <span class="augment-chip-ico" aria-hidden="true"><svg class="icon"><use href="#${upgrade.icon}"></use></svg></span>
+        <span class="augment-chip-name">${escapeHtml(upgrade.name)}</span>
+        <b class="augment-chip-count">×${count}</b>
+      </span>`;
+    })
+    .join('');
+  const activeSyn = activeSynergies(game.upgradeCounts || {});
+  if (E.ownedSynergies) {
+    E.ownedSynergies.textContent = activeSyn.length
+      ? `${tr('draft.synergies', 'SYNERGIE')}: ${activeSyn.map((s) => s.name).join(' • ')}`
+      : '';
+  }
 }
 
 function buildUpgradeCards(info) {
@@ -25022,6 +27363,7 @@ function buildUpgradeCards(info) {
   );
 
   renderPactPanel(info);
+  renderOwnedAugments();
 
   E.upgradeCards.innerHTML = offers.map((id, i) => renderUpgradeCard(id, i)).join('');
   E.upgradeCards.classList.toggle('is-discard-mode', discardMode);
@@ -27997,6 +30339,9 @@ function bindEvents() {
   E.setVibration.addEventListener('change', () => {
     applySettingChange({ vibration: !!E.setVibration.checked }, { sfx: true });
     if (save.settings.vibration) vibrate(25, true);
+  });
+  E.setTouchSwap.addEventListener('change', () => {
+    applySettingChange({ touchSwap: !!E.setTouchSwap.checked }, { sfx: true });
   });
   E.setLang.addEventListener('change', () => {
     save.settings.lang = normalizeLang(E.setLang.value);

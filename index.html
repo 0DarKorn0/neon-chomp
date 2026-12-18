@@ -403,7 +403,9 @@
                       <div class="menu-field">
                         <span class="menu-label" data-i18n="menu.character">KAPSUŁA STARTOWA</span>
                         <div id="characterList" class="character-list" role="radiogroup" aria-label="Kapsuła startowa"></div>
+                        <div id="characterDetail" class="character-detail" aria-live="polite"></div>
                       </div>
+                      <div id="menuModeNote" class="menu-mode-note" hidden></div>
                     </div>
 
                     <p id="menuMessage" class="menu-message" hidden></p>
@@ -438,7 +440,7 @@
                         </button>
                         <button id="btnReplay" class="btn btn-ghost btn-sm" type="button" disabled>
                           <svg class="icon icon-xs"><use href="#i-play"></use></svg>
-                          <span data-i18n="menu.replay">ODTWÓRZ OSTATNI BIEG</span>
+                          <span data-i18n="menu.replay">ODTWÓRZ BIEG</span>
                         </button>
                       </div>
                     </div>
@@ -510,6 +512,14 @@
                         <button id="btnPactAccept" class="btn btn-primary btn-sm" type="button"><span data-i18n="upgrade.pactAccept">PRZYJMIJ PAKT</span></button>
                         <button id="btnPactDecline" class="btn btn-ghost btn-sm" type="button"><span data-i18n="upgrade.pactDecline">ODRZUĆ</span></button>
                       </div>
+                    </div>
+
+                    <div class="owned-augments" aria-live="polite">
+                      <div class="owned-head">
+                        <span class="owned-title" data-i18n="draft.owned">POSIADANE AUGMENTY</span>
+                        <span id="ownedSynergies" class="owned-synergies"></span>
+                      </div>
+                      <div id="ownedList" class="owned-list"></div>
                     </div>
 
                     <div id="upgradeCards" class="upgrade-cards"></div>
@@ -638,6 +648,10 @@
                         <label class="setting-check">
                           <input id="setVibration" type="checkbox" />
                           <span data-i18n="settings.vibration">Wibracje na telefonie</span>
+                        </label>
+                        <label class="setting-check">
+                          <input id="setTouchSwap" type="checkbox" />
+                          <span data-i18n="settings.touchSwap">Zamień strony sterowania dotykowego (D-pad po prawej)</span>
                         </label>
                         <label class="setting-row">
                           <span data-i18n="settings.language">Język</span>
@@ -809,7 +823,7 @@
               <span class="deck-plate">1 GRACZ</span>
               <span class="deck-stick"><i></i></span>
               <span class="deck-buttons"><i></i><i></i><i></i></span>
-              <span class="deck-plate deck-plate-right">WSTAWIŃ COIN</span>
+              <span class="deck-plate deck-plate-right" data-i18n="deck.coin">WSTAW MONETĘ</span>
             </div>
           </div>
 

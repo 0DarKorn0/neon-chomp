@@ -1,6 +1,6 @@
 # NEON CHOMP
 
-Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.1.0**: **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **122 karty** (108 augmentów + 6 ewolucji + 8 Przeciążenia), **34 synergie**, **5 światów**, **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **automat między falami**, **pakt klątwa za legendę**, **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **ascension 0–10**, **16 osiągnięć**, **4 kapsuły startowe**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
+Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.1.1**: **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **122 karty** (108 augmentów + 6 ewolucji + 8 Przeciążenia), **34 synergie**, **5 światów**, **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **automat między falami**, **pakt klątwa za legendę**, **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **ascension 0–10**, **16 osiągnięć**, **4 kapsuły startowe**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
 
 Całość działa w czystym JavaScripcie (ES modules + Canvas 2D + Web Audio), **bez żadnych zależności runtime** i bez build-stepu. Oprawa to autorski styl **riso-arcade'owego plakatu na CRT-owym automacie**: atramentowe tło z półtonami i ziarnem, kremowe karty z twardym cieniem, jaskrawe plamy czerwieni, cyjanu, żółci i magenty oraz fonty Bungee / Saira Condensed / Space Mono.
 
@@ -33,6 +33,21 @@ Alternatywnie na Windows: kliknij dwukrotnie `start.cmd`. Inny port: `npm start 
 
 > Nie otwieraj `index.html` dwuklikiem (`file://`) — przeglądarki blokują wtedy zewnętrzne moduły ES i fonty. Do otwierania z dysku służy `neon-chomp-offline.html`; `index.html` wymaga `http://` lub `https://`. PWA (manifest, ikony dotykowe, service worker) ładuje się wyłącznie na `http:`/`https:` — plik offline pozostaje w 100% samowystarczalny i nie wykonuje żadnych żądań sieciowych.
 
+## Co nowego w wersji 1.1.1
+
+Wydanie porządkowe po feedbacku z ekranów v1.1.0 —— 8 poprawek UI/UX + nowa opcja mobilna:
+
+1. **Tabliczka „WSTAW MONETĘ” / „INSERT COIN”** na panelu sterowania automatu jest tłumaczona (PL/EN) i mieści się w ramce na każdej szerokości.
+2. **Wyrównanie obudowy automatu** — marquee, bezel, panel sterowania, wewnętrzna ramka i canvas mają wspólną oś również na węższych i większych ekranach.
+3. **Menu nie skacze przy zmianie trybu** — na desktopie (≥1200 px) pole konfiguracji ma stałą wysokość (276 px), a przyciski Start i akcje zostają w miejscu dla wszystkich 4 trybów; w trybie klasycznym i Boss Rush w tym miejscu pojawiają się chipsy z faktami (`menu.brief.*`). Menu jest wyrównane do góry na każdej szerokości, a na 1024×768 mieści się bez przewijania.
+4. **Przycisk „ODTWÓRZ BIEG” / „LAST REPLAY”** mieści się w rzędzie przycisków pomocniczych (1440–2560 px, PL/EN).
+5. **Posiadane augmenty w drafcie** — nowy panel „POSIADANE AUGMENTY” (chipsy z ikoną, nazwą i stackiem) oraz linia aktywnych synergii między paktem a kartami do wyboru; draft z paktem na fali 4/8/… nadal mieści się na 1440×900 i 1280×720.
+6. **Kapsuły startowe z podglądem szczegółów** — zablokowane kapsuły nie pokazują już natywnych tooltipów; najechanie lub dotknięcie pokazuje ich opis, efekt i wymagane trofeum w panelu szczegółów pod listą.
+7. **Zamiana stron sterowania dotykowego** — nowa opcja w Ustawieniach („Zamień strony sterowania dotykowego (D-pad po prawej)”) zamienia miejscami D-pad i przyciski akcji na telefonie/tablecie (PL/EN, zapis w `save.settings.touchSwap`, domyślnie wyłączona).
+8. **Skalowanie UI na dużych monitorach** — nowe progi gęstości: ≥1600×900 (czytelniejszy HUD, większy automat, szersze menu i nakładki), ≥2200×1200 (2560×1440: automat 1040 px, stage do 2120 px, większe fonty i dialogi), kompaktowy układ dla niskich laptopów (1280×720, 1366×768) oraz dla tabletu 1024×768. Nakładki (ustawienia, osiągnięcia, statystyki, samouczek, pomoc, sklep, pauza, draft) mieszczą się bez przycinania na 1280–2560 px.
+
+Stan wydania: **174 testy** (`npm test`) i **12/12 e2e** (`npm run e2e`), offline `neon-chomp-offline.html` z 30 modułami, cache PWA `neon-chomp-v1.1.1`.
+
 ## Co nowego w wersji 1.1.0
 
 Wszystkie 29 funkcji z planu v1.1 (+ wymagania dodatkowe: czytelne karty augmentów, wystraszony boss nadal rozpoznawalny, duży remont audio, dokumentacja dla agentów):
@@ -60,7 +75,7 @@ Wszystkie 29 funkcji z planu v1.1 (+ wymagania dodatkowe: czytelne karty augment
 21. **Ustawienia** — suwaki muzyki i SFX, przełącznik muzyki (tylko SFX), ograniczenie efektów, wysoki kontrast, większy HUD, wibracje, język PL/EN, remap 8 akcji (ruch, Szał, Dash, Bomba, Zamrożenie) z blokadą duplikatów, eksport/import/reset zapisu.
 22. **Pad + wibracje** — gałka / D-pad, A = Szał, B = Dash, X = Bomba, Y = Zamrożenie, Start = pauza, Select = pomoc; opcjonalne wibracje `navigator.vibrate` na telefonie.
 23. **Karta wyniku PNG** — plakat 1200×1600 z wynikiem, trybem, seedem, statystykami i listą augmentów (zawijanie długich list), pobierany przyciskiem „KARTA WYNIKU PNG”.
-24. **PWA** — `manifest.webmanifest`, ikony 192/512, service worker (module worker) cache'ujący 58 pozycji powłoki (`neon-chomp-v1.1.0`), rejestrowany tylko na `http:`/`https:` z cichym fallbackiem.
+24. **PWA** — `manifest.webmanifest`, ikony 192/512, service worker (module worker) cache'ujący 58 pozycji powłoki (`neon-chomp-v1.1.1`), rejestrowany tylko na `http:`/`https:` z cichym fallbackiem.
 25. **Dostępność** — wysoki kontrast, większy HUD, ograniczenie ruchu/fleszy (`prefers-reduced-motion` + opcja), focus trap w nakładkach, `aria-label`/live region, role dialogów, pełna obsługa klawiatury.
 26. **Remont audio** — 7 autorskich utworów (harbor / sunset / toxic / void / cathedral / boss / menu) z sekcjami A/B, harmonią, swingiem, humanizacją, sidechainem, pogłosem i limiterem oraz 38 miękkich, warstwowych SFX-ów (nowe: sklep, pakt, klątwa, zdolności, ewolucja, hazardy, boss, osiągnięcia itd.).
 27. **CI (GitHub Actions)** — `.github/workflows/ci.yml`: Node 20/22, `npm test`, kontrola aktualności offline (`git diff --exit-code`), e2e w Chromium ze zrzutami, artefakt `neon-chomp-offline.html`.
@@ -166,7 +181,7 @@ Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany 
 ### Zapis i eksport
 
 - Klucz `localStorage`: `neon-chomp-save-v1`; `loadSave()` normalizuje typy i dokłada brakujące pola (`normalizeSave` w `src/meta.js`).
-- Pola: `bestScore`, `bestWave`, `runs`, `muted`, `settings` (muzyka/SFX, `musicOn`, `reduceFx`, `lang`, `vibration`, `highContrast`, `bigHud`, `keys`), `achievements`, `unlockedCharacters`, `character`, `bestAscension`, `daily`, `history`, `classicTop`, `tutorialDone`, `lastReplay`, `stats`.
+- Pola: `bestScore`, `bestWave`, `runs`, `muted`, `settings` (muzyka/SFX, `musicOn`, `reduceFx`, `lang`, `vibration`, `touchSwap`, `highContrast`, `bigHud`, `keys`), `achievements`, `unlockedCharacters`, `character`, `bestAscension`, `daily`, `history`, `classicTop`, `tutorialDone`, `lastReplay`, `stats`.
 - Ustawienia → Zapisz: **EKSPORTUJ ZAPIS (JSON)** pobiera `neon-chomp-save.json` (`{ app: 'neon-chomp', version, save }`), **IMPORTUJ ZAPIS** waliduje plik i odrzuca śmieci bez zmiany save, **RESETUJ ZAPIS** pyta o potwierdzenie.
 
 ### PWA
@@ -186,11 +201,11 @@ Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany 
 ## Testy
 
 ```bash
-npm test        # 169 testów node:test w 11 plikach
+npm test        # 174 testy node:test w 11 plikach
 npm run e2e     # 12 kroków e2e w Chromium (headless, zero zależności) + zrzuty w e2e-shots/
 ```
 
-Testy jednostkowe i kontraktowe (`node --test`, **169 testów w 11 plikach** + `helpers.mjs`):
+Testy jednostkowe i kontraktowe (`node --test`, **174 testy w 11 plikach** + `helpers.mjs`):
 
 - `engine.test.mjs` (37) — start, pauza, kropki, kryty, kulki energii, Moc, Szał, combo, tarcze, śmierć, kryształy, życia, magnes, powrót duchów do bazy i augmenty,
 - `upgrades.test.mjs` (16) — katalog 108 + 4 Przeciążenia, 34 synergie z realnym efektem, `computeStats`, limit kryta i magnesu, losowanie i ważenie ofert, boost kart dopełniających synergię, puste pule, `Szeroki Wybór`, limit `extraLife`,
@@ -199,8 +214,8 @@ Testy jednostkowe i kontraktowe (`node --test`, **169 testów w 11 plikach** + `
 - `audio.test.mjs` (13) — struktura 7 utworów, sekcje, warstwy, limity gainów, 38 metod `sfx*`, brak `Math.random` w schedulerze, miękkie krzywe,
 - `v11-engine.test.mjs` (23) — tryby (classic/daily/bossrush/roguelite), seedy i ascension, kapsuły, 16 Zakłóceń (w tym brak inwersji sterowania), 4 nowe archetypy, 4 bossy i mini-bossy, hazardy, pakt i klątwy, kontrakty, sklep i żetony, zdolności, ewolucje, narzędzia draftu (reroll/recycle/double pick), eventy, powtórki i determinizm,
 - `v11-modules.test.mjs` (20) — `modes.js`, `meta.js` (save/export/import/osiągnięcia/statystyki), `pacts.js`, `contracts.js`, `shop.js`, `hazards.js`, `replay.js`, `abilities.js`, `gamepad.js`, `sharecard.js`, `i18n.js`, `pwa.js`,
-- `ui-contract.test.mjs` (20) — spójność ID między `index.html` i `main.js`, semantyka nakładek (dialog/alertdialog/status, `hidden`), ikony SVG, klucze i18n PL/EN, brak inwersji sterowania, klasy CSS, czytelność kart augmentów (≥16 px, ciemny atrament), zero `shadowBlur` poza sprite'em, brak transform/filter na obudowie automatu, klawisze domyślne, fonty i licencje, zbilansowane nawiasy CSS,
-- `pwa.test.mjs` (7) — manifest zgodny z `MANIFEST`, ikony PNG 192/512, kompletność i unikalność `PWA_ASSETS` (58), kontrakt `sw.js`, wstrzykiwanie linków tylko na http(s), workflow CI, kontrakt harnessu e2e,
+- `ui-contract.test.mjs` (24) — spójność ID między `index.html` i `main.js`, semantyka nakładek (dialog/alertdialog/status, `hidden`), ikony SVG, klucze i18n PL/EN, brak inwersji sterowania, klasy CSS, czytelność kart augmentów (≥16 px, ciemny atrament), zero `shadowBlur` poza sprite'em, brak transform/filter na obudowie automatu, klawisze domyślne, fonty i licencje, zbilansowane nawiasy CSS, a od 1.1.1: chipsy trybów, panel posiadanych augmentów w drafcie, podgląd zablokowanych kapsuł, `touchSwap` i progi desktopowe 1600/2200 px,
+- `pwa.test.mjs` (8) — manifest zgodny z `MANIFEST`, ikony PNG 192/512, kompletność i unikalność `PWA_ASSETS` (58), spójność `PWA_CACHE_NAME` z wersją `package.json`, kontrakt `sw.js`, wstrzykiwanie linków tylko na http(s), workflow CI, kontrakt harnessu e2e,
 - `server.test.mjs` (4) — typy MIME, ochrona przed path traversal, 404/405, adresy LAN i parsowanie opcji `--lan` / `--port` / `--host`,
 - `offline.test.mjs` (2) — samodzielny plik `neon-chomp-offline.html` (30 modułów): brak zewnętrznych odwołań, fonty i ikona w data URI, poprawna składnia skryptu, zgodność pliku ze źródłami.
 
@@ -209,7 +224,7 @@ Testy jednostkowe i kontraktowe (`node --test`, **169 testów w 11 plikach** + `
 `npm run e2e` (`node tools/e2e.mjs`) nie wymaga żadnych paczek npm ani Playwrighta: sam szuka Chrome/Edge (`CHROME_PATH` ma priorytet), uruchamia go headless z losowym profilem, podnosi `createStaticServer()` na efemerycznym porcie `127.0.0.1` i steruje stroną przez CDP (własny, minimalny klient WebSocket na `node:net`). Kroki:
 
 1. start po `http://` w menu, linki PWA, mieszczenie się menu na 1440×900, zrzut `e2e-01-menu.png`,
-2. rejestracja service workera, cache `neon-chomp-v1.1.0` z ≥50 pozycjami i `index.html`,
+2. rejestracja service workera, cache `neon-chomp-v1.1.1` z ≥50 pozycjami i `index.html`,
 3. tryby w menu, normalizacja seeda, ascension, zablokowane kapsuły,
 4. nakładki: ustawienia (suwaki, checkboxy, remap 8 akcji, język), osiągnięcia (16 kart), statystyki, samouczek, pomoc,
 5. start biegu roguelite z seeda `E2E42`, zrzut `e2e-02-run.png`,

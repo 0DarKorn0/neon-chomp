@@ -237,6 +237,11 @@ test('meta: default save has every v1.1 field and normalises garbage', () => {
   assert.equal(bad.settings.keys.dash, DEFAULT_KEYS.dash);
   assert.equal(sanitizeSettings({ highContrast: 1, bigHud: 'yes', vibration: false }).highContrast, true);
   assert.equal(sanitizeSettings({ vibration: false }).vibration, false);
+  assert.equal(DEFAULT_SETTINGS.touchSwap, false, 'touch layout swap is opt-in');
+  assert.equal(sanitizeSettings({}).touchSwap, false);
+  assert.equal(sanitizeSettings({ touchSwap: 1 }).touchSwap, true);
+  assert.equal(sanitizeSettings({ touchSwap: 'yes' }).touchSwap, true);
+  assert.equal(sanitizeSettings({ touchSwap: 0 }).touchSwap, false);
   assert.equal(sanitizeKeyMap(null).frenzy, 'Space');
 });
 

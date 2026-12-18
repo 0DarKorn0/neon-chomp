@@ -9,7 +9,8 @@ Najpierw przeczytaj `AGENTS.md`, potem `ROADMAP.md` (aktualny plan i status), a 
 - Katalog projektu: `neon-chomp/` (to jest katalog repozytorium git).
 - Repozytorium: `https://github.com/0DarKorn0/neon-chomp` (branch `main`).
 - Wersja `1.0.0` jest zamrożona tagiem `v1.0.0` i wydaniem GitHub Releases. **Nie przepisujemy historii v1.0.0.**
-- Wersja `1.1.0` (wszystkie 29 funkcji + wymagania dodatkowe) jest na `main`, tag `v1.1.0` i release GitHub. Kolejne zmiany planuj jako `1.2.0` (najpierw zaktualizuj `ROADMAP.md`).
+- Wersja `1.1.0` (wszystkie 29 funkcji + wymagania dodatkowe) jest na `main`, tag `v1.1.0` i release GitHub.
+- Wersja `1.1.1` (8 poprawek UI/UX z feedbacku, zamiana stron sterowania dotykowego, skalowanie UI na dużych monitorach) jest na `main`, tag `v1.1.1` i release GitHub. Kolejne zmiany planuj jako `1.2.0` (najpierw zaktualizuj `ROADMAP.md`).
 
 ## 2. Komendy
 
@@ -23,7 +24,7 @@ npm test               # node --test (wszystkie testy muszą przechodzić)
 npm run e2e            # 12 kroków e2e w Chromium (tools/e2e.mjs, zero zależności)
 ```
 
-- Stan v1.1.0: **169 testów** w 11 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 12/12.
+- Stan v1.1.1: **174 testy** w 11 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 12/12.
 - Node 18+ (w praktyce testowane na Node 24), PowerShell na Windows.
 - **Po każdej zmianie w `src/`, `index.html`, `assets/` lub `index.html`-zależnych plikach: `npm run offline`**, inaczej test `offline.test.mjs` słusznie padnie.
 - Testy w `tests/*.test.mjs` pisz w `node:test` + `node:assert/strict`; silnik testuj bez DOM.
@@ -84,7 +85,7 @@ src/fx.js               cząstki, pierścienie, teksty, wstrząsy
 src/audio.js            Synth — 7 utworów (harbor/sunset/toxic/void/cathedral/boss/menu) + 38 SFX (Web Audio)
 src/main.js             HUD, overlaye (draft/sklep/pakt/ustawienia/osiągnięcia/statystyki/samouczek/replay), input, zapis, PWA, pętla, debug window.__NEON_CHOMP__
 src/styles.css          cały styl (riso-arcade poster, responsive, a11y)
-tests/*.test.mjs        testy node:test: 169 testów (silnik, v11, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
+tests/*.test.mjs        testy node:test: 174 testy (silnik, v11, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
 AGENTS.md               ten plik
 ROADMAP.md              plan, checklista v1.1 i decyzje techniczne
 ```
@@ -111,7 +112,7 @@ ROADMAP.md              plan, checklista v1.1 i decyzje techniczne
 - **Boss:** Overlord musi być rozpoznawalny zawsze, także jako wystraszony/jadalny (korona, własna paleta, aureola, rozmiar, oznaczenie). Nie ukrywaj ozdób bossa w stanie `edible`.
 - **Fonty:** Bungee (tytuły), Saira Condensed (UI/etykiety), Space Mono (techniczne detale). Nie dodawaj nowych rodzin bez plików OFL.
 - **Paleta:** atrament `#0b0a1f`/`#14102e`, papier `#f4ecd8`, akcenty: żółć `#ffe14a`, czerwień `#ff4f6d`, cyjan `#3ff2ff`, magenta `#ff4fd8`, zieleń `#8dffdc`.
-- **Responsywność:** testuj 1440×900, 390×844, 844×390. Nakładki muszą mieścić się bez przycinania; `.help-close` przyklejony na mobile.
+- **Responsywność:** testuj 1440×900, 390×844, 844×390 oraz progi 1280×720, 1366×768, 1024×768, 1600×900, 1920×1080 i 2560×1440. Nakładki muszą mieścić się bez przycinania; `.help-close` przyklejony na mobile. Progi CSS: baza (<1200), gęstość desktop (`min-width: 1200px`), kompakcja niskich laptopów (`min-width: 1200px and max-height: 840px`), kompaktowe menu tabletu (`761–1199px` i wysokość `501–800px`), large (`min-width: 1600px and min-height: 900px`), ultra (`min-width: 2200px and min-height: 1200px`). Menu jest wyrównane do góry i ma stałą wysokość pola konfiguracji na desktopie (Start nie skacze między trybami). Nowe ustawienie `touchSwap` (D-pad po prawej) działa przez `body.touch-swap .touch-controls { flex-direction: row-reverse }`.
 
 ## 6. Audio — standard jakości (wymóg użytkownika)
 
@@ -127,10 +128,10 @@ ROADMAP.md              plan, checklista v1.1 i decyzje techniczne
 
 W `%TEMP%\opencode\neon-cdp\` jest pomocnik `cdp.mjs` (launchBrowser, setViewport, clickSelector, pressKey, evaluate, screenshot, getProblems). Serwer testowy zwykle działa na `http://localhost:4173` (jeśli nie — `npm start` w tle). Przed oddaniem większej zmiany:
 
-1. `npm test` — wszystko zielone (169/169).
+1. `npm test` — wszystko zielone (174/174).
 2. `npm run offline` — aktualny plik offline; `git diff --exit-code -- neon-chomp-offline.html` musi być czysty.
 3. `npm run e2e` — 12/12 kroków w Chromium (PWA, offline `file://` bez requestów, mobile 390×844, zrzuty w `e2e-shots/`).
-4. Test w przeglądarce nowych funkcji (Desktop 1440×900 + mobile 390×844 + landscape 844×390) i zrzut ekranu; sprawdź `browser.getProblems()` (zero błędów konsoli).
+4. Test w przeglądarce nowych funkcji (Desktop 1440×900 + 1920×1080 + 2560×1440 + mobile 390×844 + landscape 844×390) i zrzut ekranu; sprawdź `browser.getProblems()` (zero błędów konsoli).
 5. Zaktualizuj `ROADMAP.md` (checkboxy + krótkie notatki) i README.
 
 ## 8. Protokół przekazania (dla następnego agenta)

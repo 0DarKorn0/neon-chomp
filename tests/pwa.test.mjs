@@ -83,6 +83,11 @@ test('PWA precache list covers every module, stylesheet, font, manifest and icon
   assert.equal(listed.size, PWA_ASSETS.length, 'no duplicate precache entries');
 });
 
+test('PWA cache name is versioned together with package.json', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.equal(PWA_CACHE_NAME, `neon-chomp-v${pkg.version}`, 'bump both package.json and PWA_CACHE_NAME');
+});
+
 test('module service worker shares PWA_CACHE_NAME / PWA_ASSETS and handles offline fetches', () => {
   assert.match(sw, /import\s*\{\s*PWA_CACHE_NAME,\s*PWA_ASSETS\s*\}\s*from\s*'\.\/src\/pwa\.js'/);
   assert.match(sw, /addEventListener\('install'/);

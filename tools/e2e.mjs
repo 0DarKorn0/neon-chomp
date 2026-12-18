@@ -597,8 +597,8 @@ async function main() {
       assert.equal(pwa.supported, true, 'service workers supported');
       assert.equal(pwa.ready, true, 'navigator.serviceWorker.ready resolved');
       assert.equal(pwa.active, true);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.1.0'), `cache name present (${pwa.keys.join(', ')})`);
-      const count = pwa.cached['neon-chomp-v1.1.0'] || 0;
+      assert.ok(pwa.keys.includes('neon-chomp-v1.1.1'), `cache name present (${pwa.keys.join(', ')})`);
+      const count = pwa.cached['neon-chomp-v1.1.1'] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
       assert.equal(pwa.hasIndex, true);
     });

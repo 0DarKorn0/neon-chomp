@@ -1,7 +1,7 @@
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-export const PWA_CACHE_NAME = 'neon-chomp-v1.1.0';
+export const PWA_CACHE_NAME = 'neon-chomp-v1.1.1';
 
 export const PWA_ASSETS = Object.freeze([
   './',

@@ -140,6 +140,8 @@ const E = {
   ascSelect: $('ascSelect'),
   ascDesc: $('ascDesc'),
   characterList: $('characterList'),
+  characterDetail: $('characterDetail'),
+  menuModeNote: $('menuModeNote'),
   menuMessage: $('menuMessage'),
 
   btnStart: $('btnStart'),
@@ -170,6 +172,8 @@ const E = {
   upgradeSub: $('upgradeSub'),
   upgradeBonus: $('upgradeBonus'),
   upgradeCards: $('upgradeCards'),
+  ownedList: $('ownedList'),
+  ownedSynergies: $('ownedSynergies'),
   pactPanel: $('pactPanel'),
   pactAugmentName: $('pactAugmentName'),
   pactAugmentDesc: $('pactAugmentDesc'),
@@ -211,6 +215,7 @@ const E = {
   setHighContrast: $('setHighContrast'),
   setBigHud: $('setBigHud'),
   setVibration: $('setVibration'),
+  setTouchSwap: $('setTouchSwap'),
   setLang: $('setLang'),
   keyRemap: $('keyRemap'),
   keyRemapHint: $('keyRemapHint'),
@@ -637,6 +642,7 @@ function applySettings() {
   const body = document.body;
   body.classList.toggle('high-contrast', !!s.highContrast);
   body.classList.toggle('big-hud', !!s.bigHud);
+  body.classList.toggle('touch-swap', !!s.touchSwap);
   body.classList.toggle('reduce-fx', !!ui.reduceFx);
   if (E.setMusicVol) E.setMusicVol.value = String(s.musicVol);
   if (E.setMusicVolVal) E.setMusicVolVal.textContent = `${Math.round(s.musicVol * 100)}%`;
@@ -647,6 +653,7 @@ function applySettings() {
   if (E.setHighContrast) E.setHighContrast.checked = !!s.highContrast;
   if (E.setBigHud) E.setBigHud.checked = !!s.bigHud;
   if (E.setVibration) E.setVibration.checked = !!s.vibration;
+  if (E.setTouchSwap) E.setTouchSwap.checked = !!s.touchSwap;
   if (E.setLang) E.setLang.value = normalizeLang(s.lang);
   applySoundUI();
   applyLanguage(s.lang);
@@ -799,6 +806,32 @@ function setMenuMessage(text) {
   E.menuMessage.hidden = !ui.menuMessageText;
 }
 
+function renderCharacterDetail(id) {
+  if (!E.characterDetail) return;
+  const cid = CHARACTERS[id] ? id : 'classic';
+  const c = CHARACTERS[cid];
+  const unlocked = new Set(save.unlockedCharacters || ['classic']);
+  const isUnlocked = unlocked.has(cid);
+  const unlockAch = c.unlock ? ACHIEVEMENTS.find((a) => a.id === c.unlock) : null;
+  const lockLine = isUnlocked
+    ? ''
+    : `<span class="character-detail-lock">${escapeHtml(`${tr('menu.requires', 'WYMAGA')}: ${unlockAch ? unlockAch.name : '—'}`)}</span>`;
+  const flavorLine = isUnlocked && c.flavor
+    ? `<span class="character-detail-flavor">${escapeHtml(c.flavor)}</span>`
+    : '';
+  E.characterDetail.style.setProperty('--char-color', c.color);
+  E.characterDetail.classList.toggle('is-locked', !isUnlocked);
+  E.characterDetail.innerHTML = `
+    <span class="character-detail-ico" aria-hidden="true"><svg class="icon"><use href="#${c.icon}"></use></svg></span>
+    <span class="character-detail-text">
+      <span class="character-detail-head">
+        <strong>${escapeHtml(c.title)}</strong>
+        <em>${escapeHtml(c.desc)}</em>
+      </span>
+      ${lockLine}${flavorLine}
+    </span>`;
+}
+
 function refreshMenu() {
   if (!E.menuModes) return;
   const mode = normalizeMode(ui.mode);
@@ -845,28 +878,68 @@ function refreshMenu() {
         ? `${tr('menu.requires', 'WYMAGA')}: ${unlockAch ? unlockAch.name : '—'}`
         : '';
       const lockNote = lockText
-        ? `<span class="char-lock" title="${escapeAttr(lockText)}">${escapeHtml(lockText)}</span>`
+        ? `<span class="char-lock">${escapeHtml(lockText)}</span>`
         : '';
+      const aria = `${c.name} — ${c.title}: ${c.desc}${lockText ? ` (${lockText})` : ''}`;
       return `
-        <button type="button" class="character-card${selected ? ' is-selected' : ''}${isUnlocked ? '' : ' is-locked'}"
-          role="radio" aria-checked="${selected ? 'true' : 'false'}" data-character="${escapeAttr(id)}"
-          style="--char-color:${c.color}" ${isUnlocked ? '' : 'disabled'}
-          title="${escapeAttr(`${c.title}: ${c.desc}`)}">
-          <span class="character-ico"><svg class="icon" aria-hidden="true"><use href="#${c.icon}"></use></svg></span>
-          <span class="character-text"><strong>${escapeHtml(c.name)}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
-        </button>`;
+        <span class="character-slot${isUnlocked ? '' : ' is-locked'}" data-character="${escapeAttr(id)}">
+          <button type="button" class="character-card${selected ? ' is-selected' : ''}${isUnlocked ? '' : ' is-locked'}"
+            role="radio" aria-checked="${selected ? 'true' : 'false'}" data-character="${escapeAttr(id)}"
+            style="--char-color:${c.color}" ${isUnlocked ? '' : 'disabled'}
+            aria-label="${escapeAttr(aria)}">
+            <span class="character-ico"><svg class="icon" aria-hidden="true"><use href="#${c.icon}"></use></svg></span>
+            <span class="character-text"><strong>${escapeHtml(c.name)}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
+          </button>
+        </span>`;
     }).join('');
-    E.characterList.querySelectorAll('.character-card').forEach((card) => {
-      card.addEventListener('click', () => {
-        if (card.disabled) return;
-        ui.character = card.dataset.character || 'classic';
-        save.character = ui.character;
-        persistSave();
-        refreshMenu();
-        synth.ensure();
-        synth.sfxUI();
+    const showCardDetail = (id) => renderCharacterDetail(id);
+    E.characterList.querySelectorAll('.character-slot').forEach((slot) => {
+      const card = slot.querySelector('.character-card');
+      const cid = slot.dataset.character || 'classic';
+      if (card && !card.disabled) {
+        card.addEventListener('click', () => {
+          ui.character = cid;
+          save.character = ui.character;
+          persistSave();
+          refreshMenu();
+          synth.ensure();
+          synth.sfxUI();
+        });
+        card.addEventListener('focus', () => showCardDetail(cid));
+        card.addEventListener('blur', () => showCardDetail(ui.character));
+      }
+      // Hovering / tapping a capsule previews it (locked ones included) in the detail panel.
+      slot.addEventListener('pointerenter', (ev) => {
+        if (ev.pointerType !== 'touch') showCardDetail(cid);
       });
+      slot.addEventListener('pointerleave', (ev) => {
+        if (ev.pointerType !== 'touch') showCardDetail(ui.character);
+      });
+      if (card && card.disabled) {
+        slot.addEventListener('click', () => showCardDetail(cid));
+      }
     });
+    renderCharacterDetail(ui.character);
+  }
+  if (E.menuModeNote) {
+    const briefKey = mode === 'classic' ? 'menu.brief.classic' : mode === 'bossrush' ? 'menu.brief.bossrush' : '';
+    const briefIcon = mode === 'classic' ? 'i-ghost' : 'i-crown';
+    if (briefKey) {
+      const fallback = mode === 'classic'
+        ? '3 życia • 4 duchy • plansza 28×31 • ranking TOP 10'
+        : 'Tylko bossy i mini-bossy • czas • wynik';
+      const facts = tr(briefKey, fallback)
+        .split('•')
+        .map((part) => part.trim())
+        .filter(Boolean);
+      E.menuModeNote.hidden = false;
+      E.menuModeNote.innerHTML = `<svg class="icon icon-xs" aria-hidden="true"><use href="#${briefIcon}"></use></svg><span class="menu-mode-facts">${facts
+        .map((fact) => `<b>${escapeHtml(fact)}</b>`)
+        .join('')}</span>`;
+    } else {
+      E.menuModeNote.hidden = true;
+      E.menuModeNote.innerHTML = '';
+    }
   }
   if (E.menuMessage) {
     E.menuMessage.hidden = !ui.menuMessageText;
@@ -1305,13 +1378,16 @@ function renderUpgradeCard(id, index) {
 
 function renderPactPanel(info) {
   if (!E.pactPanel) return;
+  const root = E.pactPanel.parentElement;
   const offer = info && info.pactOffer && !game.discardPending && !ui.recycleMode ? info.pactOffer : null;
   E.pactPanel.hidden = !offer;
+  if (root) root.classList.toggle('has-pact', !!offer);
   if (!offer) return;
   const upgrade = UPGRADES[offer.augmentId];
   const curse = offer.curse || getCurse(offer.curseId);
   if (!upgrade || !curse) {
     E.pactPanel.hidden = true;
+    if (root) root.classList.remove('has-pact');
     return;
   }
   const owned = game.upgradeCounts[offer.augmentId] || 0;
@@ -1321,6 +1397,33 @@ function renderPactPanel(info) {
   setText(E.pactCurseDesc, curse.desc);
   E.btnPactAccept.disabled = false;
   E.btnPactDecline.disabled = false;
+}
+
+function renderOwnedAugments() {
+  if (!E.ownedList) return;
+  const owned = Object.entries(game.upgradeCounts || {}).filter(([id, count]) => count > 0 && UPGRADES[id]);
+  if (!owned.length) {
+    E.ownedList.innerHTML = `<span class="owned-empty">${escapeHtml(tr('draft.ownedEmpty', 'Brak — pierwszy augment wybierzesz po tej fali.'))}</span>`;
+    if (E.ownedSynergies) E.ownedSynergies.textContent = '';
+    return;
+  }
+  E.ownedList.innerHTML = owned
+    .map(([id, count]) => {
+      const upgrade = UPGRADES[id];
+      const tip = `${upgrade.desc}${upgrade.flavor ? ` — ${upgrade.flavor}` : ''}`;
+      return `<span class="augment-chip" style="--aug-color:${upgrade.color || '#3ff2ff'}" title="${escapeAttr(tip)}">
+        <span class="augment-chip-ico" aria-hidden="true"><svg class="icon"><use href="#${upgrade.icon}"></use></svg></span>
+        <span class="augment-chip-name">${escapeHtml(upgrade.name)}</span>
+        <b class="augment-chip-count">×${count}</b>
+      </span>`;
+    })
+    .join('');
+  const activeSyn = activeSynergies(game.upgradeCounts || {});
+  if (E.ownedSynergies) {
+    E.ownedSynergies.textContent = activeSyn.length
+      ? `${tr('draft.synergies', 'SYNERGIE')}: ${activeSyn.map((s) => s.name).join(' • ')}`
+      : '';
+  }
 }
 
 function buildUpgradeCards(info) {
@@ -1357,6 +1460,7 @@ function buildUpgradeCards(info) {
   );
 
   renderPactPanel(info);
+  renderOwnedAugments();
 
   E.upgradeCards.innerHTML = offers.map((id, i) => renderUpgradeCard(id, i)).join('');
   E.upgradeCards.classList.toggle('is-discard-mode', discardMode);
@@ -4332,6 +4436,9 @@ function bindEvents() {
   E.setVibration.addEventListener('change', () => {
     applySettingChange({ vibration: !!E.setVibration.checked }, { sfx: true });
     if (save.settings.vibration) vibrate(25, true);
+  });
+  E.setTouchSwap.addEventListener('change', () => {
+    applySettingChange({ touchSwap: !!E.setTouchSwap.checked }, { sfx: true });
   });
   E.setLang.addEventListener('change', () => {
     save.settings.lang = normalizeLang(E.setLang.value);

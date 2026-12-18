@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   reduceFx: false,
   lang: 'pl',
   vibration: true,
+  touchSwap: false,
   highContrast: false,
   bigHud: false,
   keys: DEFAULT_KEYS,
@@ -102,6 +103,7 @@ export function sanitizeSettings(raw) {
   base.reduceFx = !!raw.reduceFx;
   base.lang = raw.lang === 'en' ? 'en' : 'pl';
   base.vibration = raw.vibration === undefined ? base.vibration : !!raw.vibration;
+  base.touchSwap = raw.touchSwap === undefined ? base.touchSwap : !!raw.touchSwap;
   base.highContrast = !!raw.highContrast;
   base.bigHud = !!raw.bigHud;
   base.keys = sanitizeKeyMap(raw.keys);
