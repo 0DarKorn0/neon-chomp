@@ -9,7 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('offline build is one self-contained HTML file with no external references', () => {
   const { html, modules } = buildOfflineHtml(ROOT);
-  assert.equal(modules, 25);
+  assert.equal(modules, 30);
   assert.match(html, /^<!doctype html>/i);
   assert.ok(html.includes('data:font/woff2;base64,'), 'fonts inlined as data URIs');
   assert.ok(html.includes('data:image/svg+xml;base64,'), 'favicon inlined');

@@ -67,10 +67,13 @@ function bundleModules(root) {
 
     // Strip the `export` keyword from declarations and collect their names.
     const exported = [];
-    body = body.replace(/^export\s+(const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm, (_match, kind, name) => {
-      exported.push(name);
-      return `${kind} ${name}`;
-    });
+    body = body.replace(
+      /^export\s+(async\s+function|const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm,
+      (_match, kind, name) => {
+        exported.push(name);
+        return `${kind} ${name}`;
+      },
+    );
     if (/^\s*(import|export)\b/m.test(body)) {
       throw new Error(`${id}: nieobsługiwana składnia import/export`);
     }

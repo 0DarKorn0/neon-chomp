@@ -10,11 +10,64 @@ import {
   activeSynergies,
   synergyHints,
   SYNERGIES,
+  upgradeDescription,
 } from './upgrades.js';
 import { FRUIT_TIERS, getBiome, getCycle } from './biomes.js';
 import { getMutator } from './mutators.js';
 import { getMazeRings } from './maze.js';
-import { FRUIT_DURATION } from './constants.js';
+import { FRUIT_DURATION, isBossLevel, isMiniBossLevel, getBossInfo } from './constants.js';
+import { HAZARD_TYPES } from './hazards.js';
+import {
+  normalizeSave,
+  defaultSave,
+  exportSave,
+  importSave,
+  CHARACTERS,
+  CHARACTER_IDS,
+  getCharacter,
+  refreshUnlockedCharacters,
+  ACHIEVEMENTS,
+  isAchievementUnlocked,
+  achievementProgress,
+  evaluateAchievements,
+  addHistoryEntry,
+  recordClassicScore,
+  computeHistoryStats,
+  KEY_ACTIONS,
+  DEFAULT_KEYS,
+} from './meta.js';
+import {
+  MODE_IDS,
+  MODE_DEFS,
+  ASCENSION_DEFS,
+  ASCENSION_MAX,
+  getAscension,
+  clampAscension,
+  randomSeedCode,
+  dailySeed,
+  weeklySeed,
+  dateKeyUTC,
+  displaySeed,
+  normalizeMode,
+  normalizeSeed,
+} from './modes.js';
+import { SHOP_ITEMS, getShopItem, shopCost } from './shop.js';
+import { contractProgressLabel } from './contracts.js';
+import { ABILITY_IDS, ABILITY_DEFS, abilityDef, chargeLabel } from './abilities.js';
+import { getCurse } from './pacts.js';
+import {
+  createRecording,
+  sanitizeInput,
+  normalizeReplay,
+  serializeReplay,
+  finalizeRecording,
+  replaySummary,
+  REPLAY_MAX_INPUTS,
+} from './replay.js';
+import { UI_TEXT_SELECTORS, translate, normalizeLang, formatNumberLang } from './i18n.js';
+import { snapshotPad, edgePadActions, pickActivePad, vibrate } from './gamepad.js';
+import { buildShareCardData, drawShareCard, SHARECARD_WIDTH, SHARECARD_HEIGHT } from './sharecard.js';
+import { canRegisterServiceWorker, installPwaHead, registerServiceWorker } from './pwa.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,12 +79,20 @@ const E = {
   upgradeOverlay: $('upgradeOverlay'),
   gameoverOverlay: $('gameoverOverlay'),
   helpOverlay: $('helpOverlay'),
+  shopOverlay: $('shopOverlay'),
+  settingsOverlay: $('settingsOverlay'),
+  achievementsOverlay: $('achievementsOverlay'),
+  statsOverlay: $('statsOverlay'),
+  tutorialOverlay: $('tutorialOverlay'),
+  confirmOverlay: $('confirmOverlay'),
+  replayOverlay: $('replayOverlay'),
   srAnnouncer: $('srAnnouncer'),
 
   uiScore: $('uiScore'),
   uiBest: $('uiBest'),
   uiLives: $('uiLives'),
   uiMenuBest: $('uiMenuBest'),
+  uiMenuProgress: $('uiMenuProgress'),
 
   btnSound: $('btnSound'),
   soundIconUse: $('soundIconUse'),
@@ -47,7 +108,13 @@ const E = {
   uiFrenzySub: $('uiFrenzySub'),
   uiFrenzyMult: $('uiFrenzyMult'),
   uiFrenzyHint: $('uiFrenzyHint'),
+  uiFrenzyKey: $('uiFrenzyKey'),
   uiFrenzyCharges: $('uiFrenzyCharges'),
+
+  abilitiesCard: $('abilitiesCard'),
+  uiTokens: $('uiTokens'),
+  abilityRow: $('abilityRow'),
+  touchAbilities: $('touchAbilities'),
 
   uiComboPips: $('uiComboPips'),
   uiCombo: $('uiCombo'),
@@ -65,32 +132,124 @@ const E = {
   touchFrenzyPct: $('touchFrenzyPct'),
   btnTouchPause: $('btnTouchPause'),
 
+  menuModes: $('menuModes'),
+  menuModeDesc: $('menuModeDesc'),
+  seedInput: $('seedInput'),
+  btnSeedRandom: $('btnSeedRandom'),
+  btnWeekly: $('btnWeekly'),
+  ascSelect: $('ascSelect'),
+  ascDesc: $('ascDesc'),
+  characterList: $('characterList'),
+  menuMessage: $('menuMessage'),
+
   btnStart: $('btnStart'),
   btnHow: $('btnHow'),
+  btnTutorial: $('btnTutorial'),
+  btnAchievements: $('btnAchievements'),
+  btnStats: $('btnStats'),
+  btnSettings: $('btnSettings'),
+  btnReplay: $('btnReplay'),
   btnResume: $('btnResume'),
   btnHelpPause: $('btnHelpPause'),
+  btnSettingsPause: $('btnSettingsPause'),
   btnRestartPause: $('btnRestartPause'),
   btnMenuPause: $('btnMenuPause'),
   btnPlayAgain: $('btnPlayAgain'),
   btnMenuGameover: $('btnMenuGameover'),
+  btnShareCard: $('btnShareCard'),
+  btnSaveReplay: $('btnSaveReplay'),
   btnCloseHelp: $('btnCloseHelp'),
 
   pauseWave: $('pauseWave'),
   pauseScore: $('pauseScore'),
   pauseFrenzy: $('pauseFrenzy'),
+  pauseSeed: $('pauseSeed'),
 
   upgradeKicker: $('upgradeKicker'),
   upgradeTitle: $('upgradeTitle'),
   upgradeSub: $('upgradeSub'),
   upgradeBonus: $('upgradeBonus'),
   upgradeCards: $('upgradeCards'),
+  pactPanel: $('pactPanel'),
+  pactAugmentName: $('pactAugmentName'),
+  pactAugmentDesc: $('pactAugmentDesc'),
+  pactCurseName: $('pactCurseName'),
+  pactCurseDesc: $('pactCurseDesc'),
+  btnPactAccept: $('btnPactAccept'),
+  btnPactDecline: $('btnPactDecline'),
+  draftTools: $('draftTools'),
+  draftTokens: $('draftTokens'),
+  btnShop: $('btnShop'),
+  btnFreeReroll: $('btnFreeReroll'),
+  btnRecycle: $('btnRecycle'),
+  btnDoublePickLife: $('btnDoublePickLife'),
+  btnDoublePickTokens: $('btnDoublePickTokens'),
+  upgradeFootBar: $('upgradeFootBar'),
+
+  shopTitle: $('shopTitle'),
+  shopTokens: $('shopTokens'),
+  shopItems: $('shopItems'),
+  shopClose: $('shopClose'),
 
   gameoverKicker: $('gameoverKicker'),
   gameoverBadge: $('gameoverBadge'),
+  gameoverTitle: $('gameoverTitle'),
   gameoverScore: $('gameoverScore'),
   gameoverRecord: $('gameoverRecord'),
+  gameoverMeta: $('gameoverMeta'),
   gameoverGrid: $('gameoverGrid'),
   gameoverAugments: $('gameoverAugments'),
+
+  settingsTitle: $('settingsTitle'),
+  btnCloseSettings: $('btnCloseSettings'),
+  setMusicVol: $('setMusicVol'),
+  setMusicVolVal: $('setMusicVolVal'),
+  setSfxVol: $('setSfxVol'),
+  setSfxVolVal: $('setSfxVolVal'),
+  setMusicOn: $('setMusicOn'),
+  setReduceFx: $('setReduceFx'),
+  setHighContrast: $('setHighContrast'),
+  setBigHud: $('setBigHud'),
+  setVibration: $('setVibration'),
+  setLang: $('setLang'),
+  keyRemap: $('keyRemap'),
+  keyRemapHint: $('keyRemapHint'),
+  btnExportSave: $('btnExportSave'),
+  btnImportSave: $('btnImportSave'),
+  btnResetSave: $('btnResetSave'),
+  importFile: $('importFile'),
+  settingsNote: $('settingsNote'),
+  btnCloseSettingsBottom: $('btnCloseSettingsBottom'),
+
+  achievementsTitle: $('achievementsTitle'),
+  achievementsProgress: $('achievementsProgress'),
+  btnCloseAchievements: $('btnCloseAchievements'),
+  achievementsList: $('achievementsList'),
+
+  statsTitle: $('statsTitle'),
+  btnCloseStats: $('btnCloseStats'),
+  statsSummary: $('statsSummary'),
+  statsHistory: $('statsHistory'),
+  statsClassic: $('statsClassic'),
+  statsDaily: $('statsDaily'),
+
+  tutorialStep: $('tutorialStep'),
+  tutorialTitle: $('tutorialTitle'),
+  tutorialText: $('tutorialText'),
+  tutorialDots: $('tutorialDots'),
+  btnTutorialNext: $('btnTutorialNext'),
+  btnTutorialSkip: $('btnTutorialSkip'),
+
+  confirmTitle: $('confirmTitle'),
+  confirmText: $('confirmText'),
+  btnConfirmYes: $('btnConfirmYes'),
+  btnConfirmCancel: $('btnConfirmCancel'),
+
+  replayTitle: $('replayTitle'),
+  replayInfo: $('replayInfo'),
+  btnReplaySpeed: $('btnReplaySpeed'),
+  replaySpeedLabel: $('replaySpeedLabel'),
+  btnReplayExit: $('btnReplayExit'),
 
   uiCycle: $('uiCycle'),
   uiWave: $('uiWave'),
@@ -99,8 +258,22 @@ const E = {
   uiDots: $('uiDots'),
   uiWaveFill: $('uiWaveFill'),
 
+  contractCard: $('contractCard'),
+  uiContractReward: $('uiContractReward'),
+  uiContractIcon: $('uiContractIcon'),
+  uiContractIconUse: $('uiContractIconUse'),
+  uiContractName: $('uiContractName'),
+  uiContractDesc: $('uiContractDesc'),
+  uiContractProgress: $('uiContractProgress'),
+  uiContractFill: $('uiContractFill'),
+
+  cursesCard: $('cursesCard'),
+  uiCurseCount: $('uiCurseCount'),
+  uiCurses: $('uiCurses'),
+
   uiFruitCard: $('uiFruitCard'),
   uiFruitStatus: $('uiFruitStatus'),
+  uiFruitGem: $('uiFruitGem'),
   uiFruitName: $('uiFruitName'),
   uiFruitValue: $('uiFruitValue'),
   uiFruitFill: $('uiFruitFill'),
@@ -112,11 +285,14 @@ const E = {
   uiSynergies: $('uiSynergies'),
 
   uiMazeInfo: $('uiMazeInfo'),
+  uiSeed: $('uiSeed'),
   uiMutator: $('uiMutator'),
   uiMutatorName: $('uiMutatorName'),
   uiMutatorDesc: $('uiMutatorDesc'),
   uiFruitEffect: $('uiFruitEffect'),
   uiBossHud: $('uiBossHud'),
+  uiBossKicker: $('uiBossKicker'),
+  uiBossName: $('uiBossName'),
   uiBossPips: $('uiBossPips'),
 };
 
@@ -126,22 +302,15 @@ const E = {
 const SAVE_KEY = 'neon-chomp-save-v1';
 
 function loadSave() {
-  const base = { bestScore: 0, bestWave: 1, runs: 0, muted: false };
   try {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if (raw && typeof raw === 'object') {
-      const bestScore = Number(raw.bestScore);
-      const bestWave = Number(raw.bestWave);
-      const runs = Number(raw.runs);
-      base.bestScore = Number.isFinite(bestScore) ? Math.max(0, Math.floor(bestScore)) : 0;
-      base.bestWave = Number.isFinite(bestWave) ? Math.max(1, Math.floor(bestWave)) : 1;
-      base.runs = Number.isFinite(runs) ? Math.max(0, Math.floor(runs)) : 0;
-      base.muted = !!raw.muted;
-    }
+    const clean = normalizeSave(raw);
+    refreshUnlockedCharacters(clean);
+    return clean;
   } catch {
     // Storage can be blocked (private mode, file://) — defaults are fine.
+    return defaultSave();
   }
-  return base;
 }
 
 const save = loadSave();
@@ -154,29 +323,17 @@ function persistSave() {
   }
 }
 
-function commitRecords() {
-  let changed = false;
-  if (game.score > save.bestScore) {
-    save.bestScore = game.score;
-    changed = true;
-  }
-  if (['ready', 'playing', 'dying', 'levelclear'].includes(game.state) && game.level > save.bestWave) {
-    save.bestWave = game.level;
-    changed = true;
-  }
-  if (changed) persistSave();
-}
-
 // ---------------------------------------------------------------------------
 // Core objects + UI state
 // ---------------------------------------------------------------------------
-const game = new Game();
+let game = new Game();
 const renderer = new Renderer(E.canvas);
 const fx = new FX();
 const synth = new Synth();
-synth.setMuted(save.muted);
 
-const reduceMotion = !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReducedMotion = !!(
+  window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+);
 let lastFrame = performance.now();
 
 const ui = {
@@ -204,37 +361,90 @@ const ui = {
   mutatorHidden: null,
   mFrenzyChip: undefined,
   mComboChip: undefined,
+  reduceFx: prefersReducedMotion,
+  // v1.1 state
+  mode: 'roguelite',
+  character: save.character || 'classic',
+  ascension: 0,
+  currentSetup: null,
+  recording: null,
+  replay: { active: false, rec: null, index: 0, speed: 1, time: 0, finished: false },
+  recycleMode: false,
+  panelReturn: 'menu',
+  settingsReturn: 'menu',
+  confirmReturn: 'menu',
+  confirmAction: null,
+  remapAction: null,
+  remapMessage: '',
+  tutorialIndex: 0,
+  tutorialReturn: 'menu',
+  padState: { edges: {} },
+  abilitiesSig: '',
+  contractSig: '',
+  cursesSig: '',
+  tokensCache: -1,
+  seedCache: '',
+  bossKickerCache: '',
+  tokensSpentSynced: 0,
+  lastClassicRank: -1,
+  cycleClearedThisRun: false,
+  replayJustFinished: false,
+  menuMessageText: '',
 };
 
 function toS(x, y) {
   return renderer.w2s(x, y);
 }
 
-const OVERLAY_KEYS = ['menu', 'pause', 'upgrade', 'gameover'];
+const OVERLAY_KEYS = [
+  'menu',
+  'pause',
+  'upgrade',
+  'gameover',
+  'shop',
+  'settings',
+  'achievements',
+  'stats',
+  'tutorial',
+  'confirm',
+];
 const overlayEls = {
   menu: E.menuOverlay,
   pause: E.pauseOverlay,
   upgrade: E.upgradeOverlay,
   gameover: E.gameoverOverlay,
+  shop: E.shopOverlay,
+  settings: E.settingsOverlay,
+  achievements: E.achievementsOverlay,
+  stats: E.statsOverlay,
+  tutorial: E.tutorialOverlay,
+  confirm: E.confirmOverlay,
 };
 const overlayPrimary = {
   menu: E.btnStart,
   pause: E.btnResume,
   upgrade: null,
   gameover: E.btnPlayAgain,
+  shop: E.shopClose,
+  settings: E.btnCloseSettings,
+  achievements: E.btnCloseAchievements,
+  stats: E.btnCloseStats,
+  tutorial: E.btnTutorialNext,
+  confirm: E.btnConfirmCancel,
 };
 
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const lang = () => normalizeLang(save.settings && save.settings.lang);
+const tr = (key, fallback) => translate(lang(), key, fallback);
 
 function formatNumber(value) {
-  const n = Math.round(Number(value) || 0);
   try {
-    return n.toLocaleString('pl-PL');
+    return formatNumberLang(value, lang());
   } catch {
-    return String(n);
+    return String(Math.round(Number(value) || 0));
   }
 }
 
@@ -312,11 +522,218 @@ function blurActive() {
 }
 
 function canPauseNow() {
+  if (ui.replay.active) return false;
   return ['ready', 'playing', 'dying'].includes(game.state);
 }
 
 function isRunLive() {
   return ['ready', 'playing', 'dying', 'levelclear'].includes(game.state);
+}
+
+function isReducedFx() {
+  return !!ui.reduceFx;
+}
+
+function formatKeyCode(code) {
+  const map = {
+    ArrowUp: '↑',
+    ArrowDown: '↓',
+    ArrowLeft: '←',
+    ArrowRight: '→',
+    Space: lang() === 'en' ? 'SPACE' : 'SPACJA',
+    Enter: 'ENTER',
+    Escape: 'ESC',
+    ShiftLeft: 'L-SHIFT',
+    ShiftRight: 'R-SHIFT',
+    ControlLeft: 'L-CTRL',
+    ControlRight: 'R-CTRL',
+    AltLeft: 'L-ALT',
+    AltRight: 'R-ALT',
+    Tab: 'TAB',
+    Backspace: 'BACKSPACE',
+  };
+  if (map[code]) return map[code];
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (/^Numpad/.test(code)) return code.replace('Numpad', 'NUM ');
+  return String(code || '—').toUpperCase();
+}
+
+function modeLabel(id) {
+  return tr(`menu.mode.${id}`, MODE_DEFS[id]?.name || id);
+}
+
+const MODE_DESC_EN = {
+  roguelite: 'Full run: augments, vending machine, pacts, bosses and endless waves.',
+  daily: 'The same seed for everyone for the whole UTC day. One attempt per day.',
+  classic: 'No augments or twists: 3 lives, 4 ghosts, classic board and a top-10 ranking.',
+  bossrush: 'Boss and mini-boss fights only. Time and score are what counts.',
+};
+
+function modeDesc(id) {
+  if (lang() === 'en' && MODE_DESC_EN[id]) return MODE_DESC_EN[id];
+  return MODE_DEFS[id]?.desc || '';
+}
+
+const KEY_LABELS_EN = {
+  up: 'Up',
+  down: 'Down',
+  left: 'Left',
+  right: 'Right',
+  frenzy: 'Neon Frenzy',
+  dash: 'Dash',
+  bomb: 'Bomb',
+  freeze: 'Freeze',
+};
+
+function keyActionLabel(action) {
+  return lang() === 'en' ? KEY_LABELS_EN[action.id] || action.label : action.label;
+}
+
+function downloadBlob(blob, filename) {
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Settings, language, key remap
+// ---------------------------------------------------------------------------
+const KEY_REMAP_TEXT = {
+  pl: {
+    hint: 'Kliknij przycisk akcji, a potem naciśnij nowy klawisz. Esc anuluje. Akcje nie mogą mieć zdublowanych klawiszy.',
+    listening: 'Naciśnij nowy klawisz dla akcji',
+    cancel: 'Esc anuluje.',
+    duplicate: 'Ten klawisz jest już przypisany do akcji',
+    saved: 'Klawisz zapisany.',
+  },
+  en: {
+    hint: 'Click an action button, then press a new key. Esc cancels. Actions cannot share a key.',
+    listening: 'Press a new key for',
+    cancel: 'Esc cancels.',
+    duplicate: 'That key is already assigned to',
+    saved: 'Key saved.',
+  },
+};
+
+function applySettings() {
+  const s = save.settings;
+  if (!s) return;
+  synth.setMuted(!!save.muted);
+  synth.setVolumes({ music: s.musicVol, sfx: s.sfxVol });
+  synth.setMusicEnabled(!!s.musicOn);
+  ui.reduceFx = prefersReducedMotion || !!s.reduceFx;
+  const body = document.body;
+  body.classList.toggle('high-contrast', !!s.highContrast);
+  body.classList.toggle('big-hud', !!s.bigHud);
+  body.classList.toggle('reduce-fx', !!ui.reduceFx);
+  if (E.setMusicVol) E.setMusicVol.value = String(s.musicVol);
+  if (E.setMusicVolVal) E.setMusicVolVal.textContent = `${Math.round(s.musicVol * 100)}%`;
+  if (E.setSfxVol) E.setSfxVol.value = String(s.sfxVol);
+  if (E.setSfxVolVal) E.setSfxVolVal.textContent = `${Math.round(s.sfxVol * 100)}%`;
+  if (E.setMusicOn) E.setMusicOn.checked = !!s.musicOn;
+  if (E.setReduceFx) E.setReduceFx.checked = !!s.reduceFx;
+  if (E.setHighContrast) E.setHighContrast.checked = !!s.highContrast;
+  if (E.setBigHud) E.setBigHud.checked = !!s.bigHud;
+  if (E.setVibration) E.setVibration.checked = !!s.vibration;
+  if (E.setLang) E.setLang.value = normalizeLang(s.lang);
+  applySoundUI();
+  applyLanguage(s.lang);
+}
+
+function applyLanguage(nextLang) {
+  const code = normalizeLang(nextLang);
+  document.documentElement.lang = code;
+  document.querySelectorAll('[data-i18n]').forEach((node) => {
+    const key = node.getAttribute('data-i18n');
+    if (!key) return;
+    const value = translate(code, key, node.textContent);
+    if (node.textContent !== value) node.textContent = value;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach((node) => {
+    const key = node.getAttribute('data-i18n-ph');
+    if (!key) return;
+    const value = translate(code, key, node.getAttribute('placeholder') || '');
+    if (node.getAttribute('placeholder') !== value) node.setAttribute('placeholder', value);
+  });
+  for (const [selector, key] of Object.entries(UI_TEXT_SELECTORS)) {
+    const node = document.querySelector(selector);
+    if (!node) continue;
+    const value = translate(code, key, node.textContent);
+    if (node.textContent !== value) node.textContent = value;
+  }
+  setText(E.btnTutorialNext, translate(code, 'tutorial.next', 'DALEJ'));
+  setText(E.btnTutorialSkip, translate(code, 'tutorial.skip', 'POMIŃ'));
+  setText(E.replayTitle, translate(code, 'replay.title', 'POWTÓRKA'));
+  setText(E.btnConfirmYes, code === 'en' ? 'YES' : 'TAK');
+  setText(E.btnConfirmCancel, code === 'en' ? 'CANCEL' : 'ANULUJ');
+  setText(E.uiFrenzyKey, formatKeyCode(save.settings.keys.frenzy));
+  renderKeyRemap();
+  refreshMenu();
+  if (ui.overlay === 'shop') renderShop();
+  if (ui.overlay === 'upgrade' && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+  if (ui.overlay === 'achievements') renderAchievements();
+  if (ui.overlay === 'stats') renderStats();
+  if (ui.overlay === 'tutorial') renderTutorial();
+  if (ui.overlay === 'settings') {
+    setText(E.settingsTitle, translate(code, 'settings.title', 'USTAWIENIA'));
+  }
+}
+
+const KEY_HINT_DEFAULT = () => {
+  const t = KEY_REMAP_TEXT[lang()] || KEY_REMAP_TEXT.pl;
+  return t.hint;
+};
+
+function renderKeyRemap() {
+  if (!E.keyRemap) return;
+  const keys = (save.settings && save.settings.keys) || DEFAULT_KEYS;
+  const t = KEY_REMAP_TEXT[lang()] || KEY_REMAP_TEXT.pl;
+  E.keyRemap.innerHTML = KEY_ACTIONS.map((action) => {
+    const listening = ui.remapAction === action.id;
+    const code = keys[action.id] || DEFAULT_KEYS[action.id];
+    const label = keyActionLabel(action);
+    return `
+      <div class="key-remap-row">
+        <span class="key-remap-label">${escapeHtml(label)}</span>
+        <button type="button" class="btn btn-chip btn-sm key-remap-btn${listening ? ' is-listening' : ''}" data-remap-action="${escapeAttr(action.id)}" aria-label="${escapeAttr(`${label}: ${formatKeyCode(code)}`)}">
+          ${listening ? '…' : escapeHtml(formatKeyCode(code))}
+        </button>
+      </div>`;
+  }).join('');
+  E.keyRemap.querySelectorAll('.key-remap-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ui.remapAction = btn.dataset.remapAction;
+      ui.remapMessage = '';
+      renderKeyRemap();
+      const active = E.keyRemap.querySelector('.key-remap-btn.is-listening');
+      if (active) focusElement(active);
+      synth.ensure();
+      synth.sfxUI();
+      announce(t.listening);
+    });
+  });
+  if (E.keyRemapHint) {
+    let text = KEY_HINT_DEFAULT();
+    if (ui.remapMessage) {
+      text = ui.remapMessage;
+    } else if (ui.remapAction) {
+      const action = KEY_ACTIONS.find((a) => a.id === ui.remapAction);
+      text = `${t.listening}: ${keyActionLabel(action || { id: '', label: '' })}. ${t.cancel}`;
+    }
+    E.keyRemapHint.textContent = text;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -334,10 +751,11 @@ function applyBiome(biome, force = false) {
 }
 
 function applySoundUI() {
+  const en = lang() === 'en';
   E.soundIconUse.setAttribute('href', save.muted ? '#i-mute' : '#i-sound');
-  E.btnSound.setAttribute('aria-label', save.muted ? 'Włącz dźwięk' : 'Wycisz dźwięk');
+  E.btnSound.setAttribute('aria-label', save.muted ? (en ? 'Turn sound on' : 'Włącz dźwięk') : (en ? 'Mute sound' : 'Wycisz dźwięk'));
   E.btnSound.setAttribute('aria-pressed', String(save.muted));
-  E.btnSound.title = save.muted ? 'Dźwięk wyłączony (M)' : 'Dźwięk włączony (M)';
+  E.btnSound.title = save.muted ? (en ? 'Sound off (M)' : 'Dźwięk wyłączony (M)') : (en ? 'Sound on (M)' : 'Dźwięk włączony (M)');
   E.btnSound.classList.toggle('is-muted', save.muted);
 }
 
@@ -347,7 +765,8 @@ function toggleSound() {
   applySoundUI();
   persistSave();
   if (!save.muted) synth.sfxUI();
-  announce(save.muted ? 'Dźwięk wyciszony.' : 'Dźwięk włączony.');
+  const en = lang() === 'en';
+  announce(save.muted ? (en ? 'Sound muted.' : 'Dźwięk wyciszony.') : (en ? 'Sound on.' : 'Dźwięk włączony.'));
 }
 
 async function toggleFullscreen() {
@@ -371,35 +790,179 @@ function applyFullscreenUI() {
 }
 
 // ---------------------------------------------------------------------------
+// Main menu (modes, seed, ascension, starter capsules)
+// ---------------------------------------------------------------------------
+function setMenuMessage(text) {
+  ui.menuMessageText = text || '';
+  if (!E.menuMessage) return;
+  E.menuMessage.textContent = ui.menuMessageText;
+  E.menuMessage.hidden = !ui.menuMessageText;
+}
+
+function refreshMenu() {
+  if (!E.menuModes) return;
+  const mode = normalizeMode(ui.mode);
+  E.menuModes.querySelectorAll('.mode-tab').forEach((btn) => {
+    const on = btn.dataset.mode === mode;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  setText(E.menuModeDesc, modeDesc(mode));
+  const seedField = E.seedInput ? E.seedInput.closest('.menu-field') : null;
+  const ascField = E.ascSelect ? E.ascSelect.closest('.menu-field') : null;
+  const charField = E.characterList ? E.characterList.closest('.menu-field') : null;
+  const showSeed = mode === 'roguelite' || mode === 'daily' || mode === 'bossrush';
+  const showAsc = mode === 'roguelite';
+  const showChar = mode === 'roguelite' || mode === 'daily';
+  if (seedField) seedField.hidden = !showSeed;
+  if (ascField) ascField.hidden = !showAsc;
+  if (E.ascDesc) E.ascDesc.hidden = !showAsc;
+  if (charField) charField.hidden = !showChar;
+  if (E.btnWeekly) E.btnWeekly.hidden = mode !== 'roguelite';
+  if (E.btnSeedRandom) E.btnSeedRandom.hidden = !(mode === 'roguelite' || mode === 'bossrush');
+  if (E.seedInput) {
+    E.seedInput.disabled = mode === 'daily';
+    if (mode === 'daily') E.seedInput.value = dailySeed();
+  }
+  if (E.ascSelect) {
+    const level = clampAscension(ui.ascension);
+    if (E.ascSelect.value !== String(level)) E.ascSelect.value = String(level);
+    if (showAsc) {
+      const asc = getAscension(level);
+      setText(E.ascDesc, `${asc.level} • ${asc.name} — ${asc.desc}`);
+    }
+  }
+  // Starter capsules.
+  if (E.characterList) {
+    const unlocked = new Set(save.unlockedCharacters || ['classic']);
+    if (!unlocked.has(ui.character)) ui.character = 'classic';
+    E.characterList.innerHTML = CHARACTER_IDS.map((id) => {
+      const c = CHARACTERS[id];
+      const isUnlocked = unlocked.has(id);
+      const selected = ui.character === id;
+      const unlockAch = c.unlock ? ACHIEVEMENTS.find((a) => a.id === c.unlock) : null;
+      const lockText = !isUnlocked
+        ? `${tr('menu.requires', 'WYMAGA')}: ${unlockAch ? unlockAch.name : '—'}`
+        : '';
+      const lockNote = lockText
+        ? `<span class="char-lock" title="${escapeAttr(lockText)}">${escapeHtml(lockText)}</span>`
+        : '';
+      return `
+        <button type="button" class="character-card${selected ? ' is-selected' : ''}${isUnlocked ? '' : ' is-locked'}"
+          role="radio" aria-checked="${selected ? 'true' : 'false'}" data-character="${escapeAttr(id)}"
+          style="--char-color:${c.color}" ${isUnlocked ? '' : 'disabled'}
+          title="${escapeAttr(`${c.title}: ${c.desc}`)}">
+          <span class="character-ico"><svg class="icon" aria-hidden="true"><use href="#${c.icon}"></use></svg></span>
+          <span class="character-text"><strong>${escapeHtml(c.name)}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
+        </button>`;
+    }).join('');
+    E.characterList.querySelectorAll('.character-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (card.disabled) return;
+        ui.character = card.dataset.character || 'classic';
+        save.character = ui.character;
+        persistSave();
+        refreshMenu();
+        synth.ensure();
+        synth.sfxUI();
+      });
+    });
+  }
+  if (E.menuMessage) {
+    E.menuMessage.hidden = !ui.menuMessageText;
+    if (ui.menuMessageText) E.menuMessage.textContent = ui.menuMessageText;
+  }
+  setText(E.uiMenuBest, formatNumber(save.bestScore));
+  if (E.uiMenuProgress) {
+    const prog = achievementProgress(save);
+    setText(E.uiMenuProgress, `${tr('menu.achievements', 'OSIĄGNIĘCIA')}: ${prog.unlocked}/${prog.total}`);
+  }
+  if (E.btnReplay) E.btnReplay.disabled = !save.lastReplay;
+}
+
+function buildMenuUI() {
+  // Mode tabs.
+  E.menuModes.innerHTML = MODE_IDS.map((id) => {
+    const def = MODE_DEFS[id];
+    return `
+      <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="${escapeAttr(id)}">
+        <svg class="icon icon-xs" aria-hidden="true"><use href="#${def.icon}"></use></svg>
+        <span>${escapeHtml(modeLabel(id))}</span>
+      </button>`;
+  }).join('');
+  E.menuModes.querySelectorAll('.mode-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setMode(btn.dataset.mode);
+      synth.ensure();
+      synth.sfxUI();
+    });
+  });
+  // Ascension select.
+  E.ascSelect.innerHTML = ASCENSION_DEFS.map(
+    (a) => `<option value="${a.level}">${a.level} — ${escapeHtml(a.name)}</option>`,
+  ).join('');
+  E.ascSelect.value = String(clampAscension(ui.ascension));
+  // Seed input remembers roguelite text.
+  E.seedInput.addEventListener('input', () => {
+    const cleaned = E.seedInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+    if (E.seedInput.value !== cleaned) E.seedInput.value = cleaned;
+    setMenuMessage('');
+  });
+  if (save.character && save.unlockedCharacters.includes(save.character)) ui.character = save.character;
+  refreshMenu();
+}
+
+function setMode(mode, opts = {}) {
+  const next = normalizeMode(mode);
+  const prev = ui.mode;
+  if (next !== prev) {
+    if (next === 'daily') {
+      E.seedInput.value = dailySeed();
+    } else if (prev === 'daily') {
+      E.seedInput.value = '';
+    }
+  }
+  ui.mode = next;
+  if (!opts.keepMessage) setMenuMessage('');
+  refreshMenu();
+}
+
+// ---------------------------------------------------------------------------
 // Overlays, pause and help
 // ---------------------------------------------------------------------------
+const DIALOG_OVERLAYS = new Set(['menu', 'pause', 'upgrade', 'gameover', 'shop', 'settings', 'achievements', 'stats', 'tutorial', 'confirm']);
+
 function setOverlay(name) {
   const next = name || null;
   ui.overlay = next;
   for (const key of OVERLAY_KEYS) {
     const node = overlayEls[key];
+    if (!node) continue;
     const on = key === next;
     node.hidden = !on;
-    node.setAttribute('aria-modal', on ? 'true' : 'false');
+    if (DIALOG_OVERLAYS.has(key)) node.setAttribute('aria-modal', on ? 'true' : 'false');
   }
   if (!next) {
     blurActive();
     return;
   }
-  if (ui.helpOpen) return;
+  if (ui.helpOpen || ui.replay.active) return;
   let target = overlayPrimary[next];
-  if (next === 'upgrade') target = E.upgradeCards.querySelector('.upgrade-card');
+  if (next === 'upgrade') target = E.upgradeCards.querySelector('.upgrade-card') || E.btnFreeReroll;
+  if (!target) target = overlayEls[next]?.querySelector('button:not(:disabled)');
   if (!target) return;
   window.setTimeout(() => {
-    if (!ui.helpOpen && ui.overlay === next) focusElement(target);
+    if (!ui.helpOpen && !ui.replay.active && ui.overlay === next) focusElement(target);
   }, 45);
 }
 
 function focusOverlayPrimary() {
   const next = ui.overlay;
   if (!next) return;
-  const target = next === 'upgrade' ? E.upgradeCards.querySelector('.upgrade-card') : overlayPrimary[next];
-  focusElement(target);
+  const target = next === 'upgrade'
+    ? E.upgradeCards.querySelector('.upgrade-card') || E.btnFreeReroll
+    : overlayPrimary[next];
+  focusElement(target || overlayEls[next]?.querySelector('button:not(:disabled)'));
 }
 
 function pauseInternal() {
@@ -412,7 +975,7 @@ function pauseInternal() {
 }
 
 function attemptPause() {
-  if (ui.helpOpen) return;
+  if (ui.helpOpen || ui.replay.active) return;
   pauseInternal();
 }
 
@@ -426,9 +989,13 @@ function resumeGame() {
 }
 
 function togglePause() {
+  if (ui.replay.active) return;
+  if (game.paused) {
+    if (ui.overlay === 'pause' || !ui.overlay) resumeGame();
+    return;
+  }
   if (!canPauseNow()) return;
-  if (game.paused) resumeGame();
-  else attemptPause();
+  attemptPause();
 }
 
 function openHelp() {
@@ -437,7 +1004,7 @@ function openHelp() {
   const shouldPause = canPauseNow() && !game.paused;
   let pausedByUs = false;
   if (shouldPause) {
-    ui.helpOpen = true; // keeps pause-overlay focus scheduling from stealing focus
+    ui.helpOpen = true;
     pausedByUs = pauseInternal();
     ui.helpOpen = false;
   }
@@ -457,7 +1024,11 @@ function closeHelp() {
   const previous = ui.helpReturnFocus;
   ui.helpReturnFocus = null;
   if (pausedByUs) {
-    resumeGame();
+    if (game.paused) {
+      // Pause overlay is visible underneath; keep it open, the player clicks Resume.
+      if (ui.overlay === 'pause') focusOverlayPrimary();
+      else resumeGame();
+    }
     return;
   }
   if (previous && document.contains(previous) && !previous.closest('[hidden]')) {
@@ -468,31 +1039,119 @@ function closeHelp() {
 }
 
 // ---------------------------------------------------------------------------
-// Run lifecycle actions
+// Run lifecycle (modes, setup, fresh Game instances)
 // ---------------------------------------------------------------------------
-function startRun() {
+function currentMenuSetup() {
+  const mode = normalizeMode(ui.mode);
+  const ascension = mode === 'roguelite' ? clampAscension(E.ascSelect ? E.ascSelect.value : ui.ascension) : 0;
+  let seed = null;
+  let seedRandom = false;
+  if (mode === 'daily') seed = dailySeed();
+  else if (mode === 'classic') seed = null;
+  else {
+    seed = normalizeSeed(E.seedInput ? E.seedInput.value : '');
+    if (!seed) {
+      seed = randomSeedCode();
+      seedRandom = true;
+    }
+  }
+  const character = (mode === 'roguelite' || mode === 'daily') ? ui.character || 'classic' : null;
+  return { mode, seed, seedRandom, ascension, character };
+}
+
+function createGame(options = {}) {
+  const mode = normalizeMode(options.mode || 'roguelite');
+  let seed = normalizeSeed(options.seed);
+  if (mode === 'classic') seed = null;
+  else if (mode === 'daily') seed = seed || dailySeed();
+  else if (mode === 'bossrush') seed = seed || randomSeedCode();
+  else seed = seed || randomSeedCode();
+  const ascension = mode === 'roguelite' ? clampAscension(options.ascension) : 0;
+  let character = null;
+  if (mode === 'roguelite' || mode === 'daily') {
+    const unlocked = new Set(save.unlockedCharacters || ['classic']);
+    const wanted = options.character;
+    character = wanted && CHARACTERS[wanted] && unlocked.has(wanted) ? wanted : 'classic';
+  }
+  return new Game({ mode, seed, ascension, character });
+}
+
+function makeRecordingFor(game) {
+  return createRecording({
+    seed: game.seed,
+    mode: game.mode,
+    ascension: game.ascension,
+    character: game.character || 'classic',
+  });
+}
+
+function startRun(options = {}) {
+  if (ui.replay.active) exitReplay(true);
   if (ui.helpOpen) closeHelp();
+  // Button handlers pass a DOM Event, so only accept plain setup objects.
+  const explicit = options && !(options instanceof Event) && typeof options === 'object' ? options : {};
+  const fromMenu = !!explicit.fromMenu;
+  let setup;
+  if (fromMenu || !ui.currentSetup) setup = currentMenuSetup();
+  else setup = { ...ui.currentSetup, ...(explicit.setup || {}) };
+  if (explicit.setup) setup = { ...setup, ...explicit.setup };
+
+  const nowKey = dateKeyUTC();
+  if (setup.mode === 'daily' && save.daily && save.daily[nowKey]) {
+    if (fromMenu) {
+      ui.mode = 'daily';
+      refreshMenu();
+      setMenuMessage(tr('menu.dailyUsed', 'Dzisiejszy bieg dzienny został już rozegrany.'));
+      announce(tr('menu.dailyUsed', 'Dzisiejszy bieg dzienny został już rozegrany.'));
+      return false;
+    }
+    goToMenu();
+    setMenuMessage(tr('menu.dailyUsed', 'Dzisiejszy bieg dzienny został już rozegrany.'));
+    return false;
+  }
+
+  // Rebuild random seeds when replaying "Play again" / "Restart" so each run
+  // is fresh, except daily (deterministic) and classic (no seed).
+  if (!fromMenu && ui.currentSetup && !explicit.setup) {
+    if (setup.mode === 'roguelite' || setup.mode === 'bossrush') {
+      if (setup.seedRandom || ui.currentSetup.seedRandom) {
+        setup.seed = setup.mode === 'bossrush' ? randomSeedCode() : randomSeedCode();
+      } else {
+        // Keep the explicit code entered in the menu; seeded runs are repeatable.
+      }
+    }
+  }
+
   synth.ensure();
   if (isRunLive() && game.score > save.bestScore) {
     save.bestScore = game.score;
     if (game.level > save.bestWave) save.bestWave = game.level;
     persistSave();
   }
+  ui.currentSetup = setup;
   ui.recordAtRunStart = save.bestScore;
   ui.picking = false;
   ui.pendingUpgradeAt = 0;
   ui.draftInfo = null;
   ui.fruitOutcome = null;
+  ui.recycleMode = false;
   ui.recordDirty = true;
+  ui.lastClassicRank = -1;
+  ui.cycleClearedThisRun = false;
+  ui.recordAtRunStart = save.bestScore;
   save.runs += 1;
   persistSave();
   fx.clear();
+  game = createGame(setup);
+  ui.recording = makeRecordingFor(game);
   game.startRun();
   processEvents(game.drainEvents());
   blurActive();
+  return true;
 }
 
 function goToMenu() {
+  if (ui.replay.active) exitReplay(true);
   if (ui.helpOpen) {
     ui.helpOpen = false;
     ui.helpPausedByUs = false;
@@ -505,11 +1164,14 @@ function goToMenu() {
   ui.draftInfo = null;
   ui.fruitOutcome = null;
   ui.recordDirty = false;
+  ui.recycleMode = false;
+  ui.recording = null;
   synth.setFrenzy(false);
   synth.setPaused(false);
   synth.setTrack('menu', true);
   E.app.classList.remove('frenzy-active');
   applyBiome(game.getBiome());
+  refreshMenu();
   setOverlay('menu');
   updateHUD(true);
   if (!synth.muted) {
@@ -520,10 +1182,11 @@ function goToMenu() {
 }
 
 function triggerFrenzy() {
-  if (game.state !== 'playing' || game.paused || ui.overlay) return false;
+  if (game.state !== 'playing' || game.paused || ui.overlay || ui.helpOpen || ui.replay.active) return false;
   synth.ensure();
   const fired = game.activateFrenzy();
   if (fired) {
+    recordInput('frenzy');
     processEvents(game.drainEvents());
     updateHUD();
     blurActive();
@@ -531,23 +1194,42 @@ function triggerFrenzy() {
   return fired;
 }
 
-function pickUpgrade(index) {
-  if (ui.picking || game.state !== 'levelclear' || !game.offers[index]) return;
-  ui.picking = true;
-  ui.pendingUpgradeAt = 0;
+function useAbilityFromUI(id) {
+  if (game.state !== 'playing' || game.paused || ui.overlay || ui.helpOpen || ui.replay.active) return false;
+  if (game.mode === 'classic') return false;
   synth.ensure();
-  const chosen = game.chooseUpgrade(index);
-  if (!chosen) {
-    ui.picking = false;
-    return;
+  const used = game.useAbility(id);
+  if (used) {
+    recordInput('ability', { ability: id });
+    processEvents(game.drainEvents());
+    updateHUD();
+    blurActive();
   }
-  processEvents(game.drainEvents());
-  blurActive();
+  return used;
 }
 
 // ---------------------------------------------------------------------------
-// Overlay content builders
+// Upgrade draft, vending machine and blood pacts
 // ---------------------------------------------------------------------------
+function syncDraftFromGame() {
+  if (!ui.draftInfo) return;
+  ui.draftInfo.offers = [...game.offers];
+  ui.draftInfo.currentTokens = game.tokens;
+  ui.draftInfo.pactOffer = game.pactOffer;
+  if (game.state === 'levelclear') ui.draftInfo.score = game.score;
+}
+
+function refreshDraftUI() {
+  if (!ui.draftInfo || !game.isRogueliteLike()) return;
+  syncDraftFromGame();
+  if (game.state !== 'levelclear') {
+    ui.draftInfo = null;
+    ui.recycleMode = false;
+    return;
+  }
+  buildUpgradeCards(ui.draftInfo);
+}
+
 function renderSynergyHint(hint) {
   const partnerNames = hint.partners.map((id) => UPGRADES[id]?.name || id);
   const ownedNames = hint.ownedPartners.map((id) => UPGRADES[id]?.name || id);
@@ -573,29 +1255,38 @@ function renderUpgradeCard(id, index) {
   if (!upgrade) return '';
   const rarity = RARITIES[upgrade.rarity] || RARITIES.common;
   const owned = game.upgradeCounts[id] || 0;
-  const isOverdrive = upgrade.rarity === 'overdrive';
-  const stackText = isOverdrive
-    ? owned > 0
-      ? `PRZECIĄŻENIE • POSIADASZ ×${owned} • ∞`
-      : 'PRZECIĄŻENIE • ∞'
-    : owned > 0
-      ? `POSIADASZ ×${owned} / ${upgrade.maxStacks}`
-      : `NOWY • MAKS. ${upgrade.maxStacks}`;
+  const isOverdrive = upgrade.rarity === 'overdrive' || upgrade.overdrive;
+  const isEvolution = upgrade.rarity === 'evolution';
+  let stackText;
+  if (isEvolution) {
+    stackText = 'EWOLUCJA • NOWA FORMA';
+  } else if (isOverdrive) {
+    stackText = owned > 0 ? `PRZECIĄŻENIE • POSIADASZ ×${owned} • ∞` : 'PRZECIĄŻENIE • ∞';
+  } else if (owned > 0) {
+    stackText = `POSIADASZ ×${owned} / ${upgrade.maxStacks}`;
+  } else {
+    stackText = `NOWY • MAKS. ${upgrade.maxStacks}`;
+  }
   const hints = synergyHints(id, game.upgradeCounts);
   const comboCards = hints.filter((hint) => hint.activeIfPicked).length;
   const synergyHtml = hints.length
     ? `<span class="card-synergies">${hints.slice(0, 3).map(renderSynergyHint).join('')}</span>`
     : '';
-  const aria = `${upgrade.name}, ${rarity.label}: ${upgrade.desc}${hints.length ? ' Synergie: ' + hints.map((h) => `${h.name}${h.activeIfPicked ? ' (aktywuje się)' : ''}`).join(', ') + '.' : ''} Wybierz klawiszem ${index + 1}.`;
+  const desc = upgradeDescription(upgrade, owned);
+  const aria = `${upgrade.name}, ${rarity.label}: ${desc}${hints.length ? ' Synergie: ' + hints.map((h) => `${h.name}${h.activeIfPicked ? ' (aktywuje się)' : ''}`).join(', ') + '.' : ''} Wybierz klawiszem ${index + 1}.`;
   const classes = [
     'upgrade-card',
     `rarity-${upgrade.rarity}`,
+    isEvolution ? 'is-evolution' : '',
+    isOverdrive ? 'is-overdrive' : '',
     hints.length ? 'has-synergy' : '',
     comboCards > 0 ? 'is-combo' : '',
     hints.some((h) => h.progress) ? 'is-progress' : '',
   ]
     .filter(Boolean)
     .join(' ');
+  const flavor = upgrade.flavor || (isOverdrive ? 'Moc nie zna granic.' : isEvolution ? 'Nowa forma została odblokowana.' : '');
+  const badge = isEvolution ? '<span class="card-special">EWOLUCJA</span>' : isOverdrive ? '<span class="card-special">PRZECIĄŻENIE</span>' : '';
   return `
     <button type="button" class="${classes}" data-upgrade-index="${index}" data-upgrade-id="${escapeAttr(id)}"
       style="--card-color:${upgrade.color};--rarity-color:${rarity.color};--card-delay:${index}" aria-label="${escapeAttr(aria)}">
@@ -603,55 +1294,458 @@ function renderUpgradeCard(id, index) {
         <span class="upgrade-icon"><svg class="icon" aria-hidden="true"><use href="#${upgrade.icon}"></use></svg></span>
         <span class="upgrade-rarity">${escapeHtml(rarity.label)}</span>
       </span>
+      ${badge}
       <span class="upgrade-name">${escapeHtml(upgrade.name)}</span>
-      <span class="upgrade-desc">${escapeHtml(upgrade.desc)}</span>
+      <span class="upgrade-desc">${escapeHtml(desc)}</span>
       ${synergyHtml}
-      <span class="upgrade-flavor">„${escapeHtml(upgrade.flavor || (isOverdrive ? 'Moc nie zna granic.' : ''))}”</span>
+      <span class="upgrade-flavor">„${escapeHtml(flavor)}”</span>
       <span class="upgrade-foot"><span class="stack">${escapeHtml(stackText)}</span><kbd>${index + 1}</kbd></span>
     </button>`;
 }
 
+function renderPactPanel(info) {
+  if (!E.pactPanel) return;
+  const offer = info && info.pactOffer && !game.discardPending && !ui.recycleMode ? info.pactOffer : null;
+  E.pactPanel.hidden = !offer;
+  if (!offer) return;
+  const upgrade = UPGRADES[offer.augmentId];
+  const curse = offer.curse || getCurse(offer.curseId);
+  if (!upgrade || !curse) {
+    E.pactPanel.hidden = true;
+    return;
+  }
+  const owned = game.upgradeCounts[offer.augmentId] || 0;
+  setText(E.pactAugmentName, upgrade.name);
+  setText(E.pactAugmentDesc, upgradeDescription(upgrade, owned));
+  setText(E.pactCurseName, curse.name);
+  setText(E.pactCurseDesc, curse.desc);
+  E.btnPactAccept.disabled = false;
+  E.btnPactDecline.disabled = false;
+}
+
 function buildUpgradeCards(info) {
   if (!info) return;
-  const nextLevel = info.level + 1;
+  syncDraftFromGame();
+  const nextLevel = info.nextLevel || info.level + 1;
   const nextBiome = getBiome(nextLevel);
   const nextMutator = getMutator(nextLevel);
   const grows = getMazeRings(nextLevel) > getMazeRings(info.level);
-  const boss = nextLevel % 4 === 0;
+  const bossInfo = getBossInfo(nextLevel);
   const active = activeSynergies(game.upgradeCounts).length;
+  const offers = game.offers || info.offers || [];
+  const discardMode = !!game.discardPending;
+  const recycleMode = !!ui.recycleMode;
+  const doubleMode = (game.doublePickRemaining || 0) > 0;
+
   setText(E.upgradeKicker, `FALA ${info.level} UKOŃCZONA`);
-  setText(E.upgradeTitle, 'WYBIERZ AUGMENT');
+  let title = 'WYBIERZ AUGMENT';
+  if (recycleMode) title = 'WYBIERZ KARTĘ DO RECYKLINGU';
+  else if (discardMode) title = 'WYBIERZ KARTĘ DO WYRZUCENIA';
+  else if (doubleMode) title = 'WYBIERZ DRUGI AUGMENT';
+  setText(E.upgradeTitle, title);
+
   const tags = [`Fala ${nextLevel}: ${nextBiome.name}`];
   if (nextMutator) tags.push(`zakłócenie „${nextMutator.name}”`);
   if (grows) tags.push('labirynt rośnie!');
-  if (boss) tags.push('BOSS Overlord');
-  tags.push(active > 0 ? `aktywne synergie: ${active}` : '108 augmentów, 34 synergie');
+  if (bossInfo) tags.push(`${bossInfo.miniboss ? 'MINI-BOSS' : 'BOSS'} ${bossInfo.name}`);
+  if (active > 0) tags.push(`aktywne synergie: ${active}`);
+  if (info.contract && info.contract.status === 'done') tags.push(`kontrakt wykonany: +${info.contract.rewardTokens || 2} żetony`);
   setText(E.upgradeSub, tags.join(' • '));
   setText(
     E.upgradeBonus,
     `+${formatNumber(info.bonus)} PKT${info.cycleBonus > 0 ? ` • CYKL +${formatNumber(info.cycleBonus)}` : ''} • WYNIK ${formatNumber(info.score)}`,
   );
-  E.upgradeCards.innerHTML = info.offers.map((id, i) => renderUpgradeCard(id, i)).join('');
+
+  renderPactPanel(info);
+
+  E.upgradeCards.innerHTML = offers.map((id, i) => renderUpgradeCard(id, i)).join('');
+  E.upgradeCards.classList.toggle('is-discard-mode', discardMode);
+  E.upgradeCards.classList.toggle('is-recycle-mode', recycleMode);
   E.upgradeCards.querySelectorAll('.upgrade-card').forEach((card) => {
     card.addEventListener('click', () => {
       pickUpgrade(Number(card.dataset.upgradeIndex));
     });
   });
+
+  // Draft tools.
+  if (E.draftTools) E.draftTools.hidden = !game.isRogueliteLike();
+  setText(E.draftTokens, formatNumber(game.tokens));
+  const noOffersChange = discardMode || recycleMode || doubleMode;
+  E.btnShop.disabled = !game.canUseShop() || discardMode || recycleMode || doubleMode;
+  E.btnFreeReroll.disabled = !!game.freeRerollUsed || noOffersChange || offers.length <= 1;
+  E.btnRecycle.disabled = !!game.recycleUsed || noOffersChange || offers.length <= 1;
+  E.btnRecycle.classList.toggle('is-active', recycleMode);
+  E.btnRecycle.setAttribute('aria-pressed', recycleMode ? 'true' : 'false');
+  E.btnDoublePickLife.disabled = doubleMode || discardMode || recycleMode || offers.length <= 1 || game.lives <= 1;
+  E.btnDoublePickTokens.disabled = doubleMode || discardMode || recycleMode || offers.length <= 1 || game.tokens < 3;
+
+  let foot = 'KLIKNIJ KARTĘ LUB UŻYJ <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • KARTY Z SYNERGIĄ SĄ WYRÓŻNIONE';
+  if (discardMode) foot = '<b>WYRZUĆ KARTĘ:</b> KLIKNIJ OFERTĘ, KTÓRĄ CHCESZ USUNĄĆ Z DRAFTU.';
+  else if (recycleMode) foot = '<b>RECYKLING:</b> KLIKNIJ KARTĘ, KTÓRĄ CHCESZ USUNĄĆ (1 RAZ NA FALĘ). <kbd>ESC</kbd> ANULUJE.';
+  else if (doubleMode) foot = '<b>PODWÓJNY WYBÓR:</b> WYBIERZ JESZCZE JEDNĄ KARTĘ Z POZOSTAŁYCH OFERT.';
+  else if (info.pactOffer) foot = 'PAKT JEST OPCJONALNY • MOŻESZ PRZYJĄĆ KLĄTWĘ ALBO WYBRAĆ ZWYKŁY AUGMENT PONIŻEJ';
+  if (E.upgradeFootBar) E.upgradeFootBar.innerHTML = foot;
 }
 
 function showUpgradeOverlay() {
-  if (!ui.draftInfo || game.state !== 'levelclear') return;
+  if (!ui.draftInfo || game.state !== 'levelclear' || !game.isRogueliteLike()) return;
+  ui.recycleMode = false;
   buildUpgradeCards(ui.draftInfo);
   setOverlay('upgrade');
 }
 
-function fillGameover(e, isNewRecord) {
+function pickUpgrade(index) {
+  if (ui.picking || game.state !== 'levelclear' || !game.isRogueliteLike() || !game.offers[index]) return;
+  if (ui.overlay !== 'upgrade') return;
+  synth.ensure();
+  ui.picking = true;
+  ui.pendingUpgradeAt = 0;
+
+  if (ui.recycleMode) {
+    const ok = game.recycleOffer(index);
+    if (ok) recordInput('draftMod', { mod: 'recycle', index });
+    ui.recycleMode = false;
+    ui.picking = false;
+    processEvents(game.drainEvents());
+    refreshDraftUI();
+    if (ui.overlay === 'upgrade' && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+    blurActive();
+    return;
+  }
+
+  const offerId = game.offers[index];
+  const wasDiscard = !!game.discardPending;
+  recordInput('upgrade', { index, id: offerId });
+  const chosen = game.chooseUpgrade(index);
+  if (!chosen && !(wasDiscard && !game.discardPending)) {
+    ui.picking = false;
+    return;
+  }
+  processEvents(game.drainEvents());
+  ui.picking = false;
+  if (game.state === 'levelclear') {
+    syncDraftFromGame();
+    if (ui.overlay === 'upgrade' && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+  }
+  blurActive();
+}
+
+function acceptPact() {
+  if (ui.picking || !game.pactOffer || game.state !== 'levelclear') return;
+  synth.ensure();
+  recordInput('pact');
+  const result = game.takePact();
+  if (!result) return;
+  processEvents(game.drainEvents());
+  syncDraftFromGame();
+  if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+}
+
+function declinePact() {
+  if (!game.pactOffer || game.state !== 'levelclear') return;
+  recordInput('declinePact');
+  game.declinePact();
+  processEvents(game.drainEvents());
+  syncDraftFromGame();
+  if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+}
+
+function draftFreeReroll() {
+  if (game.state !== 'levelclear' || !game.isRogueliteLike()) return;
+  if (game.freeRerollUsed || game.discardPending || ui.recycleMode || game.doublePickRemaining > 0) return;
+  synth.ensure();
+  const res = game.rerollDraft(true);
+  if (!res) return;
+  recordInput('draftMod', { mod: 'freeReroll' });
+  processEvents(game.drainEvents());
+  syncDraftFromGame();
+  if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+}
+
+function toggleRecycleMode() {
+  if (game.state !== 'levelclear' || !game.isRogueliteLike()) return;
+  if (game.recycleUsed || game.discardPending || game.doublePickRemaining > 0 || game.offers.length <= 1) return;
+  ui.recycleMode = !ui.recycleMode;
+  synth.ensure();
+  synth.sfxUI();
+  if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+}
+
+function draftDoublePick(useTokens) {
+  if (game.state !== 'levelclear' || !game.isRogueliteLike()) return;
+  if (game.doublePickRemaining > 0 || game.discardPending || ui.recycleMode || game.offers.length <= 1) return;
+  synth.ensure();
+  const ok = game.doublePickDraft(!!useTokens);
+  if (!ok) return;
+  recordInput('draftMod', { mod: 'doublePick', index: useTokens ? 1 : 0 });
+  processEvents(game.drainEvents());
+  syncDraftFromGame();
+  if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+}
+
+function canBuyShopItem(id) {
+  const item = getShopItem(id);
+  if (!item || !game.canUseShop()) return false;
+  const cost = game.getShopCost(id);
+  if (game.tokens < cost) return false;
+  if (id === 'life' && game.lives >= game.getMaxLives()) return false;
+  if (id === 'discard' && game.offers.length <= 1) return false;
+  if (id === 'stack') {
+    const candidates = Object.keys(game.upgradeCounts).filter((uid) => {
+      const card = UPGRADES[uid];
+      return card && !card.evolution && (game.upgradeCounts[uid] || 0) > 0 && game.upgradeCounts[uid] < card.maxStacks;
+    });
+    if (!candidates.length) return false;
+  }
+  return true;
+}
+
+function renderShop() {
+  if (!E.shopItems) return;
+  setText(E.shopTokens, formatNumber(game.tokens));
+  const title = tr('shop.title', 'AUTOMAT');
+  setText(E.shopTitle, title);
+  E.shopItems.innerHTML = SHOP_ITEMS.map((item) => {
+    const cost = game.getShopCost(item.id);
+    const blockedReason = item.id === 'life' && game.lives >= game.getMaxLives()
+      ? 'MAKS. ŻYĆ'
+      : item.id === 'discard' && game.offers.length <= 1
+        ? 'BRAK OFERT'
+        : item.id === 'stack' && game.tokens >= cost
+          ? ''
+          : '';
+    let unavailable = '';
+    if (item.id === 'stack' && game.tokens >= cost) {
+      const hasTarget = Object.keys(game.upgradeCounts).some((uid) => {
+        const card = UPGRADES[uid];
+        return card && !card.evolution && (game.upgradeCounts[uid] || 0) > 0 && game.upgradeCounts[uid] < card.maxStacks;
+      });
+      if (!hasTarget) unavailable = 'BRAK CELU';
+    }
+    const disabled = !canBuyShopItem(item.id);
+    const afford = game.tokens >= cost;
+    return `
+      <button type="button" class="shop-item${disabled ? ' is-disabled' : ''}${afford ? '' : ' is-poor'}" data-shop-id="${escapeAttr(item.id)}"
+        style="--shop-color:${item.color};--shop-rgb:${hexToRgb(item.color)}" ${disabled ? 'disabled' : ''}
+        aria-label="${escapeAttr(`${item.name}, ${item.desc} Koszt: ${cost} żetonów.`)}">
+        <span class="shop-ico"><svg class="icon" aria-hidden="true"><use href="#${item.icon}"></use></svg></span>
+        <span class="shop-body">
+          <strong class="shop-name">${escapeHtml(item.name)}</strong>
+          <span class="shop-desc">${escapeHtml(item.desc)}</span>
+        </span>
+        <span class="shop-cost">${unavailable || blockedReason ? `<em>${escapeHtml(unavailable || blockedReason)}</em>` : ''}<b>${cost}</b> <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg></span>
+      </button>`;
+  }).join('');
+  E.shopItems.querySelectorAll('.shop-item').forEach((btn) => {
+    btn.addEventListener('click', () => buyShopItem(btn.dataset.shopId));
+  });
+}
+
+function openShop() {
+  if (!game.canUseShop() || game.discardPending || ui.recycleMode || game.doublePickRemaining > 0) return;
+  synth.ensure();
+  synth.sfxUI();
+  renderShop();
+  setOverlay('shop');
+  announce(tr('shop.title', 'AUTOMAT'));
+}
+
+function closeShop() {
+  if (ui.overlay !== 'shop') return;
+  synth.ensure();
+  synth.sfxUI();
+  syncDraftFromGame();
+  if (ui.draftInfo) {
+    buildUpgradeCards(ui.draftInfo);
+    setOverlay('upgrade');
+  } else {
+    setOverlay(null);
+  }
+}
+
+function buyShopItem(id) {
+  if (!game.canUseShop()) return null;
+  synth.ensure();
+  const result = game.buyShopItem(id);
+  if (!result) {
+    synth.sfxUI();
+    return null;
+  }
+  recordInput('shop', { item: id });
+  processEvents(game.drainEvents());
+  syncDraftFromGame();
+  if (result.item === 'discard') {
+    if (ui.overlay === 'shop') {
+      if (ui.draftInfo) {
+        buildUpgradeCards(ui.draftInfo);
+        setOverlay('upgrade');
+      } else {
+        setOverlay(null);
+      }
+    } else if (ui.draftInfo) {
+      buildUpgradeCards(ui.draftInfo);
+    }
+  } else {
+    if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+    if (ui.overlay === 'shop') {
+      renderShop();
+      const first = E.shopItems.querySelector('.shop-item:not(:disabled)');
+      if (first) focusElement(first);
+    }
+  }
+  updateHUD();
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// Records, achievements, share card and game over
+// ---------------------------------------------------------------------------
+function commitRecords() {
+  if (!isRunLive() || ui.replay.active) return false;
+  let changed = false;
+  if (game.score > save.bestScore) {
+    save.bestScore = game.score;
+    changed = true;
+  }
+  if (game.level > save.bestWave) {
+    save.bestWave = game.level;
+    changed = true;
+  }
+  if (changed) persistSave();
+  return changed;
+}
+
+function announceAchievements(fresh) {
+  if (!fresh || !fresh.length) return;
+  for (const def of fresh) {
+    const msg = `${lang() === 'en' ? 'Achievement unlocked' : 'Osiągnięcie odblokowane'}: ${def.name}!`;
+    announce(msg);
+    const p = toS(game.pac.x, game.pac.y);
+    fx.text(p.x, Math.max(36, p.y - 52), `TROFEA: ${def.name.toUpperCase()}`, {
+      color: def.color || '#ffe14a',
+      size: 14,
+      life: 1.8,
+      vy: -16,
+    });
+    fx.sparkle(p.x, p.y - 20, def.color || '#ffe14a', 12);
+    synth.sfxEvolution();
+  }
+  if (ui.overlay === 'achievements') renderAchievements();
+  if (ui.overlay === 'menu') refreshMenu();
+}
+
+function evaluateRunAchievements(extra = {}) {
+  if (ui.replay.active) return [];
+  const fresh = evaluateAchievements(save, {
+    game,
+    mode: game.mode,
+    ascension: game.ascension || 0,
+    extra,
+  });
+  if (fresh.length) {
+    persistSave();
+    announceAchievements(fresh);
+  }
+  return fresh;
+}
+
+function commitRunTotals(stats) {
+  const st = save.stats || (save.stats = {});
+  st.totalDots = (st.totalDots || 0) + (stats.dots || 0);
+  st.totalGhosts = (st.totalGhosts || 0) + (stats.ghosts || 0);
+  st.totalBosses = (st.totalBosses || 0) + (stats.bossKills || 0);
+  st.totalTokens = (st.totalTokens || 0) + (stats.tokens || 0);
+  st.tokensSpent = (st.tokensSpent || 0) + (stats.tokensSpent || 0);
+  st.playTime = (st.playTime || 0) + (stats.time || 0);
+  st.totalLevels = (st.totalLevels || 0) + (stats.levelsCleared || 0);
+}
+
+function finalizeRunOnGameOver(e) {
+  const stats = e.stats || {};
+  const iso = new Date().toISOString();
+  if (ui.recording) {
+    save.lastReplay = finalizeRecording(ui.recording, {
+      score: e.score,
+      level: e.level,
+      duration: stats.time || 0,
+      finished: true,
+    });
+    ui.recording = null;
+  }
+  const prevBest = save.bestScore;
+  if (e.score > save.bestScore) save.bestScore = e.score;
+  if (e.level > save.bestWave) save.bestWave = e.level;
+  if (e.mode === 'roguelite' && (e.ascension || 0) > (save.bestAscension || 0) && (e.level || 1) > 1) {
+    save.bestAscension = e.ascension;
+  }
+  commitRunTotals(stats);
+  save.runs = Math.max(1, save.runs || 1);
+  addHistoryEntry(save, {
+    date: iso,
+    mode: e.mode || game.mode,
+    seed: game.seed || '',
+    score: e.score,
+    level: e.level,
+    time: stats.time || 0,
+    character: game.character || 'classic',
+    ascension: game.ascension || 0,
+    cause: 'ghost',
+    augments: Object.keys(game.upgradeCounts || {}).filter((id) => (game.upgradeCounts[id] || 0) > 0),
+  });
+  if (e.mode === 'classic') {
+    const res = recordClassicScore(save, { score: e.score, level: e.level, date: iso });
+    ui.lastClassicRank = res.rank;
+  }
+  if (e.mode === 'daily') {
+    const key = dateKeyUTC();
+    if (!save.daily) save.daily = {};
+    save.daily[key] = {
+      score: e.score,
+      level: e.level,
+      time: stats.time || 0,
+      character: game.character || 'classic',
+    };
+  }
+  const extra = {
+    cycleCleared: !!ui.cycleClearedThisRun,
+    finishedDaily: e.mode === 'daily',
+  };
+  const fresh = evaluateAchievements(save, {
+    game,
+    mode: e.mode || game.mode,
+    ascension: e.ascension || 0,
+    extra,
+  });
+  refreshUnlockedCharacters(save);
+  persistSave();
+  return { prevBest, fresh, extra };
+}
+
+function fillGameover(e, isNewRecord, fresh = []) {
   const stats = e.stats || {};
   const biome = game.getBiome();
-  setText(E.gameoverKicker, `${biome.name} • FALA ${e.level}`);
+  const mode = e.mode || game.mode;
+  setText(E.gameoverKicker, `${biome.name} • FALA ${e.level} • ${modeLabel(mode).toUpperCase()}`);
   E.gameoverBadge.hidden = !isNewRecord;
+  if (isNewRecord) {
+    E.gameoverBadge.innerHTML = `<svg class="icon icon-xs"><use href="#i-trophy"></use></svg> ${lang() === 'en' ? 'NEW RECORD' : 'NOWY REKORD'}`;
+  }
+  setText(E.gameoverTitle, tr('gameover.title', 'KONIEC GRY'));
   setText(E.gameoverScore, formatNumber(e.score));
-  setText(E.gameoverRecord, `REKORD: ${formatNumber(save.bestScore)} • BIEGÓW: ${save.runs}`);
+  setText(
+    E.gameoverRecord,
+    `${lang() === 'en' ? 'BEST' : 'REKORD'}: ${formatNumber(save.bestScore)} • ${lang() === 'en' ? 'RUNS' : 'BIEGÓW'}: ${save.runs}`,
+  );
+  const charDef = getCharacter(game.character || 'classic');
+  const metaBits = [];
+  if (mode === 'classic') {
+    metaBits.push(`ARCADE TOP 10: ${ui.lastClassicRank >= 0 ? `#${ui.lastClassicRank + 1}` : '—'}`);
+  }
+  if (mode === 'daily') metaBits.push(`DAILY ${dateKeyUTC()}`);
+  if (game.seed && mode !== 'classic') metaBits.push(`SEED ${displaySeed(game.seed)}`);
+  if (mode === 'roguelite' && game.ascension > 0) metaBits.push(`ASCENSION ${game.ascension}`);
+  if (charDef) metaBits.push(charDef.name.toUpperCase());
+  setText(E.gameoverMeta, metaBits.join(' • '));
 
   const cells = [
     ['FALA', String(e.level), 'is-cyan'],
@@ -663,23 +1757,40 @@ function fillGameover(e, isNewRecord) {
     ['KOMBO', `×${formatMult(stats.bestCombo || 1)}`, 'is-gold'],
     ['SZAŁY', formatNumber(stats.frenzies || 0), ''],
     ['TARCZE', formatNumber(stats.shieldBlocks || 0), ''],
-    ['KRYTY', formatNumber(stats.crits || 0), ''],
+    ['ŻETONY', formatNumber(stats.tokens || 0), ''],
   ];
   E.gameoverGrid.innerHTML = cells
     .map(([label, value, cls]) => `<div class="result-cell ${cls}"><span>${label}</span><strong>${value}</strong></div>`)
     .join('');
 
-  const owned = Object.entries(game.upgradeCounts).filter(([, count]) => count > 0);
-  const activeSyn = activeSynergies(game.upgradeCounts);
+  const owned = Object.entries(game.upgradeCounts || {}).filter(([, count]) => count > 0);
+  const activeSyn = activeSynergies(game.upgradeCounts || {});
   const synergyHtml = activeSyn
     .map(
       (s) => `<span class="recap-chip recap-synergy" style="--aug-color:#ffd45c" title="${escapeAttr(s.desc)}"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>${escapeHtml(s.name)}${s.trio ? ' <b>TRIO</b>' : ''}</span>`,
     )
     .join('');
-  if (!owned.length) {
-    E.gameoverAugments.innerHTML = '<span class="empty-note">Bez augmentów — następnym razem zbuduj swoją kombinację.</span>';
+  const freshHtml = (fresh || [])
+    .map(
+      (def) => `<span class="recap-chip recap-achievement" style="--aug-color:${def.color || '#ffe14a'}" title="${escapeAttr(def.desc)}"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>${escapeHtml(def.name)} <b>TROFEUM</b></span>`,
+    )
+    .join('');
+  if (!owned.length && !freshHtml) {
+    const emptyMsg = lang() === 'en'
+      ? mode === 'classic'
+        ? 'Classic arcade — no augments. Only the score counts.'
+        : mode === 'bossrush'
+          ? 'Boss Rush — no augments. Just time and score.'
+          : 'No augments — build your combo next run.'
+      : mode === 'classic'
+        ? 'Klasyczny arcade — bez augmentów. Liczy się tylko wynik.'
+        : mode === 'bossrush'
+          ? 'Boss Rush — bez augmentów. Tylko czas i wynik.'
+          : 'Bez augmentów — następnym razem zbuduj swoją kombinację.';
+    E.gameoverAugments.innerHTML = `<span class="empty-note">${escapeHtml(emptyMsg)}</span>`;
   } else {
     E.gameoverAugments.innerHTML =
+      freshHtml +
       synergyHtml +
       owned
         .map(([id, count]) => {
@@ -689,12 +1800,68 @@ function fillGameover(e, isNewRecord) {
         })
         .join('');
   }
+  if (E.btnSaveReplay) E.btnSaveReplay.disabled = !save.lastReplay;
+  if (E.btnShareCard) E.btnShareCard.disabled = false;
+}
+
+function downloadShareCard() {
+  try {
+    const date = new Date().toISOString().slice(0, 10);
+    const data = buildShareCardData({
+      game,
+      save,
+      mode: game.mode,
+      seed: game.seed || dateKeyUTC(),
+      date,
+      character: game.character || 'classic',
+    });
+    data.owned = (data.owned || []).map((entry) => ({
+      ...entry,
+      name: UPGRADES[entry.id]?.name || entry.id,
+    }));
+    const canvas = document.createElement('canvas');
+    canvas.width = SHARECARD_WIDTH;
+    canvas.height = SHARECARD_HEIGHT;
+    const ctx = canvas.getContext('2d');
+    drawShareCard(ctx, data);
+    const done = (blob) => {
+      if (!blob) {
+        announce('Nie udało się wygenerować karty wyniku.');
+        return;
+      }
+      downloadBlob(blob, 'neon-chomp-wynik.png');
+      synth.sfxUI();
+      announce('Karta wyniku PNG została pobrana.');
+    };
+    if (typeof canvas.toBlob === 'function') canvas.toBlob(done, 'image/png');
+    else {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'neon-chomp-wynik.png';
+      a.click();
+    }
+  } catch {
+    announce('Nie udało się wygenerować karty wyniku.');
+  }
+}
+
+function downloadReplayFile() {
+  const rec = normalizeReplay(save.lastReplay);
+  if (!rec) {
+    announce('Brak zapisanej powtórki.');
+    return;
+  }
+  const blob = new Blob([serializeReplay(rec)], { type: 'application/json' });
+  downloadBlob(blob, 'neon-chomp-replay.json');
+  synth.sfxUI();
+  announce('Powtórka zapisana jako JSON.');
 }
 
 function fillPauseStats() {
   setText(E.pauseWave, String(game.level));
   setText(E.pauseScore, formatNumber(game.score));
   setText(E.pauseFrenzy, game.frenzyTimer > 0 ? `${game.frenzyTimer.toFixed(1)} s` : `${Math.floor(game.frenzyMeter)}%`);
+  setText(E.pauseSeed, game.seed ? displaySeed(game.seed) : '—');
 }
 
 function setFrenzyVisual(active) {
@@ -702,600 +1869,498 @@ function setFrenzyVisual(active) {
 }
 
 // ---------------------------------------------------------------------------
-function musicTrackForGame() {
-  if (game.mode === 'bossrush') return 'boss';
-  const lvl = game.level || 1;
-  return lvl % 4 === 0 ? 'boss' : game.getBiome().id;
+// Side panels: achievements, statistics, tutorial
+// ---------------------------------------------------------------------------
+function openSettingsPanel(returnKey) {
+  ui.settingsReturn = returnKey || (ui.overlay && ui.overlay !== 'settings' ? ui.overlay : 'menu');
+  ui.remapAction = null;
+  ui.remapMessage = '';
+  if (E.settingsNote) E.settingsNote.textContent = lang() === 'en'
+    ? 'The save covers records, achievements, settings, capsules and run history.'
+    : 'Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.';
+  renderKeyRemap();
+  synth.ensure();
+  synth.sfxUI();
+  setOverlay('settings');
+  announce(tr('settings.title', 'Ustawienia'));
 }
 
-// Engine events → FX / audio / UI
+function closeSettingsPanel() {
+  if (ui.overlay !== 'settings') return;
+  const back = ui.settingsReturn || 'menu';
+  ui.remapAction = null;
+  ui.remapMessage = '';
+  synth.ensure();
+  synth.sfxUI();
+  if (back === 'pause') {
+    if (game.paused) {
+      fillPauseStats();
+      setOverlay('pause');
+    } else {
+      setOverlay('menu');
+    }
+    return;
+  }
+  if (back === 'menu') {
+    refreshMenu();
+    setOverlay('menu');
+    return;
+  }
+  if (back === 'upgrade' && game.state === 'levelclear' && ui.draftInfo) {
+    buildUpgradeCards(ui.draftInfo);
+    setOverlay('upgrade');
+    return;
+  }
+  if (back === 'gameover') {
+    setOverlay('gameover');
+    return;
+  }
+  setOverlay('menu');
+}
+
+function renderAchievements() {
+  if (!E.achievementsList) return;
+  const prog = achievementProgress(save);
+  setText(E.achievementsProgress, `${prog.unlocked} / ${prog.total}`);
+  setText(E.achievementsTitle, lang() === 'en' ? 'ACHIEVEMENTS' : 'OSIĄGNIĘCIA');
+  E.achievementsList.innerHTML = ACHIEVEMENTS.map((def) => {
+    const unlocked = isAchievementUnlocked(save, def.id);
+    const reward = def.reward && CHARACTERS[def.reward]
+      ? `<span class="achievement-reward">${lang() === 'en' ? 'Unlocks capsule' : 'Odblokowuje kapsułę'}: ${escapeHtml(CHARACTERS[def.reward].name)}</span>`
+      : '';
+    return `
+      <div class="achievement-card${unlocked ? ' is-unlocked' : ' is-locked'}" style="--ach-color:${def.color || '#ffe14a'};--ach-rgb:${hexToRgb(def.color || '#ffe14a')}">
+        <span class="achievement-ico" aria-hidden="true"><svg class="icon"><use href="#${def.icon}"></use></svg></span>
+        <span class="achievement-body">
+          <strong>${escapeHtml(def.name)}</strong>
+          <span>${escapeHtml(def.desc)}</span>
+          ${reward}
+        </span>
+        <span class="achievement-state" aria-label="${unlocked ? 'Zdobyte' : 'Zablokowane'}">${unlocked ? '✓' : '—'}</span>
+      </div>`;
+  }).join('');
+}
+
+function openAchievements() {
+  renderAchievements();
+  synth.ensure();
+  synth.sfxUI();
+  ui.settingsReturn = ui.overlay || 'menu';
+  setOverlay('achievements');
+  announce(lang() === 'en' ? 'Achievements.' : 'Osiągnięcia.');
+}
+
+function renderStats() {
+  if (!E.statsSummary) return;
+  const hs = computeHistoryStats(save);
+  const st = save.stats || {};
+  const prog = achievementProgress(save);
+  const cards = [
+    [lang() === 'en' ? 'RUNS' : 'BIEGI', formatNumber(hs.total), ''],
+    [lang() === 'en' ? 'BEST SCORE' : 'NAJLEPSZY WYNIK', formatNumber(save.bestScore), 'is-gold'],
+    [lang() === 'en' ? 'BEST WAVE' : 'NAJLEPSZA FALA', String(save.bestWave || 1), 'is-cyan'],
+    [lang() === 'en' ? 'AVG WAVE' : 'ŚREDNIA FALA', hs.avgLevel.toFixed(1), ''],
+    [lang() === 'en' ? 'AVG SCORE' : 'ŚREDNI WYNIK', formatNumber(hs.avgScore), ''],
+    [lang() === 'en' ? 'PLAY TIME' : 'CZAS GRY', formatTime(st.playTime || 0), ''],
+    [lang() === 'en' ? 'DOTS' : 'KROPKI', formatNumber(st.totalDots || 0), ''],
+    [lang() === 'en' ? 'GHOSTS' : 'DUCHY', formatNumber(st.totalGhosts || 0), ''],
+    [lang() === 'en' ? 'BOSSES' : 'BOSSY', formatNumber(st.totalBosses || 0), ''],
+    [lang() === 'en' ? 'TOKENS SPENT' : 'ŻETONY WYDANE', formatNumber(st.tokensSpent || 0), ''],
+    [lang() === 'en' ? 'ACHIEVEMENTS' : 'OSIĄGNIĘCIA', `${prog.unlocked}/${prog.total}`, 'is-cyan'],
+    [lang() === 'en' ? 'BEST ASCENSION' : 'NAJWYŻSZA ASCENSION', String(save.bestAscension || 0), ''],
+  ];
+  E.statsSummary.innerHTML = cards
+    .map(([label, value, cls]) => `<div class="stat-card ${cls}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`)
+    .join('');
+  const fav = (hs.favoriteAugments || [])
+    .map((a) => `${UPGRADES[a.id]?.name || a.id} ×${a.count}`)
+    .join(' • ');
+  if (fav) E.statsSummary.innerHTML += `<p class="stats-fav"><b>${lang() === 'en' ? 'Favourite augments' : 'Ulubione augmenty'}:</b> ${escapeHtml(fav)}</p>`;
+
+  const modeName = (id) => modeLabel(id);
+  if (!hs.total) {
+    E.statsHistory.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No finished runs yet. Play a run to fill the journal.' : 'Brak ukończonych biegów. Rozegraj bieg, aby zapełnić dziennik.'}</p>`;
+  } else {
+    E.statsHistory.innerHTML = save.history
+      .slice(0, 15)
+      .map((entry) => {
+        const date = String(entry.date || '').replace('T', ' ').slice(0, 16);
+        const seed = entry.mode === 'classic' ? 'ARCADE' : `SEED ${entry.seed || '—'}`;
+        const extra = entry.mode === 'roguelite' && entry.ascension > 0 ? ` • A${entry.ascension}` : '';
+        return `<div class="stats-row">
+          <div class="stats-row-main"><strong>${formatNumber(entry.score)} pkt</strong><span>${escapeHtml(modeName(entry.mode))} • ${escapeHtml(seed)}${extra} • Fala ${entry.level}</span></div>
+          <div class="stats-row-side"><span>${escapeHtml(date)}</span><em>${formatTime(entry.time || 0)}</em></div>
+        </div>`;
+      })
+      .join('');
+  }
+  const top = Array.isArray(save.classicTop) ? save.classicTop : [];
+  if (!top.length) {
+    E.statsClassic.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No classic scores yet.' : 'Brak wyników w Klasycznym Arcade.'}</p>`;
+  } else {
+    E.statsClassic.innerHTML = top
+      .map((entry, i) => `<div class="stats-row"><div class="stats-row-main"><strong>#${i + 1} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level}</span></div><div class="stats-row-side"><span>${escapeHtml(String(entry.date || '').slice(0, 10))}</span></div></div>`)
+      .join('');
+  }
+  const daily = hs.dailyHistory || [];
+  if (!daily.length) {
+    E.statsDaily.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No daily runs yet.' : 'Brak rozegranych biegów dziennych.'}</p>`;
+  } else {
+    E.statsDaily.innerHTML = daily
+      .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.date)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div></div>`)
+      .join('');
+  }
+}
+
+function openStats() {
+  renderStats();
+  synth.ensure();
+  synth.sfxUI();
+  ui.settingsReturn = ui.overlay || 'menu';
+  setOverlay('stats');
+  announce(tr('stats.title', 'Statystyki i historia'));
+}
+
+const TUTORIAL_STEPS = {
+  pl: [
+    {
+      title: 'Krok 1: Cel gry',
+      text: 'Zjedz wszystkie kropki na planszy, zanim zrobią to duchy. Każda ukończona fala daje premię punktową i wybór augmentu. Gra nie ma ostatniej fali — liczy się jak najdalszy zasięg i wynik.',
+    },
+    {
+      title: 'Krok 2: Ruch',
+      text: 'Sterujesz strzałkami, WASD, krzyżakiem dotykowym albo padem. Na telefonie możesz też przesuwać palcem po planszy. Kierunek zmienisz także przed skrzyżowaniem — Pac-Man skręci, gdy będzie mógł.',
+    },
+    {
+      title: 'Krok 3: Neonowy Szał',
+      text: 'Kropki, kulki energii, kryształy i zjadane duchy ładują Puls Szału. Gdy wskaźnik zapłonie, wciśnij SPACJĘ: duchy staną się jadalne i wolniejsze, a punkty rosną. Kolejne duchy w łańcuchu dają 200 → 400 → 800 → 1600 punktów.',
+    },
+    {
+      title: 'Krok 4: Zdolności',
+      text: 'Dash (Q) daje chwilową nietykalność i szybki przelot, Bomba (E) rozbija pancerz i odrzuca duchy w promieniu, a Zamrożenie (R) mocno zwalnia wrogów. Ładują się z czasem, kryształami, kontraktami i żetonami. Klawisze zmienisz w Ustawieniach.',
+    },
+    {
+      title: 'Krok 5: Automat, kontrakty i pakt',
+      text: 'Od 2. fali masz kontrakt na żetony i punkty. Między falami wydaj żetony w Automacie (przerzut, wyrzucenie karty, życie, stack, kryształ). Po bossie możesz zawrzeć Pakt: legendarny augment w zamian za trwałą klątwę. Darmowy przerzut, recykling i podwójny wybór pomagają ułożyć draft.',
+    },
+    {
+      title: 'Krok 6: Światy, bossy i tryby',
+      text: 'Pięć światów zmienia muzykę, krańce planszy i przeszkody: od 5. fali pojawiają się taśmy, lód, portale i jednokierunkowe drzwi. Co 4. fala czeka boss, a od 9. fali także mini-bossy. W menu wybierzesz Roguelite, Dzienny Bieg, Klasyczny Arcade, Boss Rush oraz Ascension 0–10. Powodzenia!',
+    },
+  ],
+  en: [
+    {
+      title: 'Step 1: The goal',
+      text: 'Eat every dot on the board before the ghosts get you. Every cleared wave grants a score bonus and an augment choice. There is no final wave — distance and score are what count.',
+    },
+    {
+      title: 'Step 2: Movement',
+      text: 'Move with the arrow keys, WASD, the on-screen d-pad or a gamepad. On touch screens you can also swipe on the board. You may queue a turn before a junction — Pac-Man turns as soon as he can.',
+    },
+    {
+      title: 'Step 3: Neon Frenzy',
+      text: 'Dots, power pellets, crystals and eaten ghosts charge the Frenzy Pulse. When the dial glows, press SPACE: ghosts become edible and slower while your score multiplier rises. Chain ghosts for 200 → 400 → 800 → 1600 points.',
+    },
+    {
+      title: 'Step 4: Abilities',
+      text: 'Dash (Q) grants a burst of speed and brief invulnerability, Bomb (E) shatters armor and blasts nearby ghosts, and Freeze (R) slows enemies dramatically. They recharge over time, from crystals, contracts and tokens. Remap keys in Settings.',
+    },
+    {
+      title: 'Step 5: Vending machine, contracts and pacts',
+      text: 'From wave 2 a wave contract pays tokens and points. Between waves spend tokens in the Vending Machine (reroll, discard, extra life, augment stack, crystal). After a boss you may take a Pact: a legendary augment for a permanent curse. Free reroll, recycling and double pick help shape your draft.',
+    },
+    {
+      title: 'Step 6: Worlds, bosses and modes',
+      text: 'Five worlds change music, board edges and hazards: from wave 5 you meet belts, ice, portals and one-way doors. Every 4th wave has a boss, and from wave 9 also mini-bosses. The menu offers Roguelite, Daily Run, Classic Arcade, Boss Rush and Ascension 0–10. Good luck!',
+    },
+  ],
+};
+
+function renderTutorial() {
+  const steps = TUTORIAL_STEPS[lang()] || TUTORIAL_STEPS.pl;
+  const index = Math.max(0, Math.min(steps.length - 1, ui.tutorialIndex));
+  const step = steps[index];
+  setText(E.tutorialStep, `${index + 1} / ${steps.length}`);
+  setText(E.tutorialTitle, step.title);
+  setText(E.tutorialText, step.text);
+  E.tutorialDots.innerHTML = steps
+    .map((_, i) => `<span class="tutorial-dot${i === index ? ' is-active' : ''}${i < index ? ' is-done' : ''}"></span>`)
+    .join('');
+  setText(E.btnTutorialNext, index === steps.length - 1
+    ? (lang() === 'en' ? 'FINISH' : 'ZAKOŃCZ')
+    : tr('tutorial.next', 'DALEJ'));
+  setText(E.btnTutorialSkip, tr('tutorial.skip', 'POMIŃ'));
+}
+
+function openTutorial(returnKey) {
+  ui.tutorialReturn = returnKey || (ui.overlay === 'menu' ? 'menu' : ui.overlay) || 'menu';
+  ui.tutorialIndex = 0;
+  renderTutorial();
+  synth.ensure();
+  synth.sfxUI();
+  setOverlay('tutorial');
+  announce(lang() === 'en' ? 'Interactive tutorial.' : 'Interaktywny samouczek.');
+}
+
+function closeTutorial(markDone = true) {
+  if (markDone) {
+    save.tutorialDone = true;
+    persistSave();
+  }
+  const back = ui.tutorialReturn || 'menu';
+  if (back === 'pause' && game.paused) {
+    fillPauseStats();
+    setOverlay('pause');
+  } else if (back === 'upgrade' && game.state === 'levelclear' && ui.draftInfo) {
+    buildUpgradeCards(ui.draftInfo);
+    setOverlay('upgrade');
+  } else {
+    refreshMenu();
+    setOverlay('menu');
+  }
+}
+
+function tutorialNext() {
+  const steps = TUTORIAL_STEPS[lang()] || TUTORIAL_STEPS.pl;
+  synth.ensure();
+  synth.sfxUI();
+  if (ui.tutorialIndex >= steps.length - 1) {
+    closeTutorial(true);
+    return;
+  }
+  ui.tutorialIndex++;
+  renderTutorial();
+  focusElement(E.btnTutorialNext);
+}
+
 // ---------------------------------------------------------------------------
-function processEvents(events) {
-  for (const e of events) {
-    const biome = game.getBiome();
-    switch (e.type) {
-      case 'runStart': {
-        fx.clear();
-        synth.ensure();
-        synth.setFrenzy(false);
-        synth.setPaused(false);
-        synth.setTrack(musicTrackForGame(), true);
-        if (!synth.musicOn) synth.startMusic(musicTrackForGame());
-        setFrenzyVisual(false);
-        ui.picking = false;
-        ui.pendingUpgradeAt = 0;
-        ui.draftInfo = null;
-        ui.fruitOutcome = null;
-        setOverlay(null);
-        announce('Nowa gra. Fala pierwsza.');
-        break;
-      }
+// Settings actions: audio sliders, export/import/reset, confirmation
+// ---------------------------------------------------------------------------
+function askConfirm({ title, text, yesLabel, onYes, returnOverlay }) {
+  ui.confirmAction = typeof onYes === 'function' ? onYes : null;
+  ui.confirmReturn = returnOverlay || ui.overlay || 'menu';
+  setText(E.confirmTitle, title || '');
+  setText(E.confirmText, text || '');
+  setText(E.btnConfirmYes, yesLabel || (lang() === 'en' ? 'YES' : 'TAK'));
+  setText(E.btnConfirmCancel, lang() === 'en' ? 'CANCEL' : 'ANULUJ');
+  synth.ensure();
+  synth.sfxUI();
+  setOverlay('confirm');
+}
 
-      case 'levelStart': {
-        ui.fruitOutcome = null;
-        applyBiome(game.getBiome());
-        synth.setTrack(musicTrackForGame(), true);
-        const nextBiome = game.getBiome();
-        const bits = [`Fala ${e.level}: ${nextBiome.name}`, `cykl ${game.cycle || getCycle(e.level)}`];
-        if (e.mutator && game.mutator) bits.push(`zakłócenie: ${game.mutator.name}`);
-        if (e.boss) bits.push('boss Overlord');
-        if (e.rings > 0) bits.push(`labirynt ${e.cols} na ${e.rowCount}`);
-        announce(`${bits.join('. ')}.`);
-        break;
-      }
+function closeConfirm(confirmed) {
+  const action = confirmed ? ui.confirmAction : null;
+  const back = ui.confirmReturn || ui.overlay || 'menu';
+  ui.confirmAction = null;
+  if (action) {
+    // The action decides where we land (usually settings or pause).
+    action();
+    return;
+  }
+  if (back === 'settings') {
+    openSettingsPanel(ui.settingsReturn || 'menu');
+    return;
+  }
+  if (back === 'pause' && game.paused) {
+    fillPauseStats();
+    setOverlay('pause');
+    return;
+  }
+  if (back === 'upgrade' && game.state === 'levelclear' && ui.draftInfo) {
+    buildUpgradeCards(ui.draftInfo);
+    setOverlay('upgrade');
+    return;
+  }
+  if (back === 'gameover') setOverlay('gameover');
+  else if (back === 'menu') setOverlay('menu');
+  else setOverlay(null);
+}
 
-      case 'mazeGrow': {
-        const center = toS(e.cols / 2 - 0.5, e.rowCount / 2 - 0.5);
-        fx.ring(center.x, center.y, { color: '#3ff2ff', radius: 340, life: 0.9, width: 4 });
-        fx.ring(center.x, center.y, { color: '#ffd45c', radius: 230, life: 0.8, width: 3, delay: 0.1 });
-        fx.setFlash('#8ff4ff', reduceMotion ? 0.06 : 0.16, 3);
-        synth.sfxMazeGrow();
-        announce(`Labirynt rośnie do rozmiaru ${e.cols} na ${e.rowCount}.`);
-        break;
-      }
+function resetSaveWithConfirm() {
+  Object.assign(save, defaultSave());
+  refreshUnlockedCharacters(save);
+  ui.mode = 'roguelite';
+  ui.character = save.character || 'classic';
+  ui.ascension = 0;
+  ui.remapAction = null;
+  ui.remapMessage = '';
+  if (E.seedInput) E.seedInput.value = '';
+  applySettings();
+  refreshMenu();
+  persistSave();
+  openSettingsPanel('menu');
+  if (E.settingsNote) {
+    E.settingsNote.textContent = lang() === 'en'
+      ? 'Save has been reset to defaults.'
+      : 'Zapis został zresetowany do ustawień domyślnych.';
+  }
+  announce(lang() === 'en' ? 'Save reset.' : 'Zapis zresetowany.');
+}
 
-      case 'cycleStart': {
-        synth.sfxCycle();
-        announce(`Nowy cykl ${e.cycle}. Świat przyspiesza, premie rosną.`);
-        break;
-      }
+function exportSaveFile() {
+  const text = exportSave(save);
+  downloadBlob(new Blob([text], { type: 'application/json' }), 'neon-chomp-save.json');
+  if (E.settingsNote) {
+    E.settingsNote.textContent = lang() === 'en'
+      ? 'Save exported as neon-chomp-save.json.'
+      : 'Zapis wyeksportowany jako neon-chomp-save.json.';
+  }
+  synth.ensure();
+  synth.sfxUI();
+  announce(lang() === 'en' ? 'Save exported.' : 'Zapis wyeksportowany.');
+}
 
-      case 'ready': {
-        synth.setFrenzy(false);
-        setFrenzyVisual(false);
-        synth.sfxReady();
-        ui.picking = false;
-        setOverlay(null);
-        if (e.respawn) announce('Powrót na planszę.');
-        break;
-      }
+async function importSaveFromFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const result = importSave(text);
+    if (!result || !result.ok || !result.save) {
+      if (E.settingsNote) E.settingsNote.textContent = result?.error || 'Nie udało się zaimportować zapisu.';
+      synth.sfxContractFail();
+      announce(result?.error || 'Nie udało się zaimportować zapisu.');
+      return;
+    }
+    Object.assign(save, result.save);
+    refreshUnlockedCharacters(save);
+    ui.mode = normalizeMode(ui.mode);
+    ui.character = save.unlockedCharacters.includes(save.character) ? save.character : 'classic';
+    applySettings();
+    refreshMenu();
+    persistSave();
+    openSettingsPanel(ui.settingsReturn || 'menu');
+    if (E.settingsNote) {
+      E.settingsNote.textContent = lang() === 'en'
+        ? 'Save imported successfully.'
+        : 'Zapis zaimportowany pomyślnie.';
+    }
+    synth.sfxUpgrade();
+    announce(lang() === 'en' ? 'Save imported.' : 'Zapis zaimportowany.');
+  } catch {
+    if (E.settingsNote) E.settingsNote.textContent = 'Nie udało się odczytać pliku.';
+    announce('Nie udało się odczytać pliku.');
+  } finally {
+    if (E.importFile) E.importFile.value = '';
+  }
+}
 
-      case 'go': {
-        synth.sfxGo();
-        setOverlay(null);
-        blurActive();
-        announce('Start!');
-        break;
-      }
+function applySettingChange(patch, opts = {}) {
+  Object.assign(save.settings, patch);
+  applySettings();
+  persistSave();
+  if (opts.sfx) {
+    synth.ensure();
+    synth.sfxUI();
+  }
+}
 
-      case 'pause': {
-        synth.setPaused(true);
-        fillPauseStats();
-        setOverlay('pause');
-        announce('Pauza.');
-        break;
-      }
+// ---------------------------------------------------------------------------
+// Music selection + ability chips
+// ---------------------------------------------------------------------------
+function musicTrackForGame() {
+  if (game.mode === 'bossrush') return 'boss';
+  const info = game.getBossInfo ? game.getBossInfo() : null;
+  if (info && info.kind === 'boss') return 'boss';
+  return game.getBiome().id;
+}
 
-      case 'resume': {
-        synth.setPaused(false);
-        if (ui.overlay === 'pause') setOverlay(null);
-        announce('Wznowiono grę.');
-        break;
-      }
+function abilityKeyLabel(id) {
+  const keys = (save.settings && save.settings.keys) || DEFAULT_KEYS;
+  return formatKeyCode(keys[id] || DEFAULT_KEYS[id] || '');
+}
 
-      case 'pellet': {
-        const p = toS(e.x, e.y);
-        if (e.power) {
-          fx.ring(p.x, p.y, { color: biome.power, radius: 70, life: 0.5, width: 3.6 });
-          fx.burst(p.x, p.y, {
-            count: 15,
-            colors: [biome.power, '#ffffff', biome.accent],
-            speed: [40, 160],
-            size: [1.8, 4.2],
-            life: [0.3, 0.62],
-            drag: 2.8,
-          });
-          synth.sfxChomp(true);
-        } else {
-          if (e.golden) {
-            fx.burst(p.x, p.y, {
-              count: 14,
-              colors: ['#ffd23f', '#fff7c2', '#ffef8a', '#ff9f2e'],
-              speed: [50, 190],
-              size: [2, 4.6],
-              life: [0.32, 0.66],
-              drag: 2.6,
-            });
-            fx.ring(p.x, p.y, { color: '#ffd23f', radius: 38, life: 0.4, width: 2.4 });
-            fx.text(p.x, p.y - 11, `ZŁOTO +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.95 });
-            synth.sfxCrit();
-          } else if (e.crit) {
-            fx.burst(p.x, p.y, {
-              count: 11,
-              colors: ['#ffe14a', '#fff7c2', '#ff9f2e'],
-              speed: [45, 165],
-              size: [2, 4.2],
-              life: [0.3, 0.62],
-              drag: 2.9,
-            });
-            fx.ring(p.x, p.y, { color: '#ffe14a', radius: 32, life: 0.34, width: 2.2 });
-            fx.text(p.x, p.y - 11, `KRYT +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.9 });
-            synth.sfxCrit();
-          } else {
-            fx.burst(p.x, p.y, {
-              count: e.magnet ? 4 : 3,
-              color: biome.pellet,
-              speed: [12, 58],
-              size: [1.2, 2.5],
-              life: [0.18, 0.38],
-              drag: 3.2,
-            });
-          }
-          if (e.magnet) {
-            const pacPos = toS(game.pac.x, game.pac.y);
-            fx.tracer(pacPos.x, pacPos.y, p.x, p.y, { color: biome.accent, life: 0.2, size: 2.4, width: 1.6 });
-          }
-          synth.sfxChomp(false);
-        }
-        break;
-      }
+function buildAbilityChips() {
+  if (!E.abilityRow) return;
+  const nodes = [];
+  E.abilityRow.innerHTML = ABILITY_IDS.map((id) => {
+    const def = abilityDef(id);
+    return `
+      <button type="button" class="ability-chip" data-ability="${escapeAttr(id)}" style="--ab-color:${def.color};--ab-rgb:${hexToRgb(def.color)}" aria-label="${escapeAttr(def.name)}" disabled>
+        <span class="ability-ico"><svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg></span>
+        <span class="ability-info">
+          <strong class="ability-name">${escapeHtml(def.name)}</strong>
+          <span class="ability-bar"><i class="ability-fill" data-role="fill"></i></span>
+          <span class="ability-meta"><b data-role="pct">0%</b><kbd data-role="key">${escapeHtml(abilityKeyLabel(id))}</kbd></span>
+        </span>
+      </button>`;
+  }).join('');
+  const touchFrag = document.createDocumentFragment();
+  for (const btn of E.abilityRow.querySelectorAll('.ability-chip')) {
+    const id = btn.dataset.ability;
+    const def = abilityDef(id);
+    btn.addEventListener('click', () => {
+      useAbilityFromUI(id);
+      btn.blur();
+    });
+    nodes.push({
+      id,
+      def,
+      btn,
+      fill: btn.querySelector('[data-role="fill"]'),
+      pct: btn.querySelector('[data-role="pct"]'),
+      key: btn.querySelector('[data-role="key"]'),
+      touchBtn: null,
+      touchPct: null,
+    });
+    const tbtn = document.createElement('button');
+    tbtn.type = 'button';
+    tbtn.className = 'touch-ability';
+    tbtn.dataset.ability = id;
+    tbtn.style.setProperty('--ab-color', def.color);
+    tbtn.setAttribute('aria-label', def.name);
+    tbtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg><b>${Math.floor((game.abilities && game.abilities[id]) || 0)}%</b>`;
+    tbtn.addEventListener('click', () => {
+      useAbilityFromUI(id);
+      tbtn.blur();
+    });
+    touchFrag.appendChild(tbtn);
+    const node = nodes[nodes.length - 1];
+    node.touchBtn = tbtn;
+    node.touchPct = tbtn.querySelector('b');
+  }
+  if (E.touchAbilities) {
+    E.touchAbilities.innerHTML = '';
+    E.touchAbilities.appendChild(touchFrag);
+  }
+  ui.abilityNodes = nodes;
+  ui.abilitiesSig = '';
+}
 
-      case 'powerStart': {
-        const p = toS(e.x, e.y);
-        fx.ring(p.x, p.y, { color: biome.power, radius: 155, life: 0.62, width: 3.4 });
-        fx.ring(p.x, p.y, { color: '#ffffff', radius: 86, life: 0.42, width: 2, delay: 0.06 });
-        fx.setFlash(biome.power, reduceMotion ? 0.08 : 0.16, 3.8);
-        synth.setFrenzy(game.frenzyTimer > 0);
-        synth.sfxPower();
-        announce(`Moc aktywna przez ${e.duration.toFixed(1)} sekundy. Duchy są jadalne.`);
-        break;
-      }
-
-      case 'powerEnd': {
-        break;
-      }
-
-      case 'frenzyReady': {
-        const p = toS(game.pac.x, game.pac.y);
-        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 66, life: 0.6, width: 3 });
-        fx.ring(p.x, p.y, { color: '#ff4fd8', radius: 96, life: 0.72, width: 2, delay: 0.07 });
-        fx.sparkle(p.x, p.y, '#ffe14a', 10);
-        fx.text(p.x, p.y - 28, 'SZAŁ GOTOWY!', { color: '#ffe14a', size: 14, life: 1.2 });
-        synth.sfxCrit();
-        announce('Puls Szału gotowy. Wciśnij spację.');
-        break;
-      }
-
-      case 'frenzyStart': {
-        const p = toS(e.x, e.y);
-        const colors = ['#ffe14a', '#ff9f2e', '#ff4fd8', '#3ff2ff', '#ffffff'];
-        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 160, life: 0.66, width: 4 });
-        fx.ring(p.x, p.y, { color: '#ff4fd8', radius: 255, life: 0.82, width: 3, delay: 0.08 });
-        fx.ring(p.x, p.y, { color: '#3ff2ff', radius: 350, life: 0.98, width: 2, delay: 0.16 });
-        fx.burst(p.x, p.y, { count: 44, colors, speed: [60, 330], size: [2, 5.5], life: [0.45, 0.95], drag: 2 });
-        fx.setFlash('#ffd76a', reduceMotion ? 0.1 : 0.3, 3.2);
-        fx.addShake(reduceMotion ? 3 : 10);
-        fx.text(p.x, p.y - 36, 'NEONOWY SZAŁ!', { color: '#ffe14a', size: 18, life: 1.3, vy: -20 });
-        if (e.blast) fx.text(p.x, p.y - 56, 'PRZYCIĄGNIĘCIE!', { color: '#ff9f2e', size: 11.5, life: 1.1, vy: -16 });
-        setFrenzyVisual(true);
-        synth.ensure();
-        synth.setFrenzy(true);
-        synth.sfxFrenzyStart();
-        announce(
-          `Neonowy Szał na ${e.duration.toFixed(1)} sekundy.${e.charges > 1 ? ` Pozostałe ładunki: ${e.charges - 1}.` : ''}`,
-        );
-        break;
-      }
-
-      case 'frenzyEnd': {
-        synth.setFrenzy(false);
-        setFrenzyVisual(false);
-        synth.sfxFrenzyEnd();
-        if (!e.interrupted) announce('Neonowy Szał dobiegł końca.');
-        break;
-      }
-
-      case 'ghostEaten': {
-        const p = toS(e.x, e.y);
-        const ghost = game.getGhost(e.id);
-        const color = ghost ? ghost.color : '#ff7be8';
-        const tierColor = e.multiplier >= 8 ? '#ff8a3d' : e.multiplier >= 4 ? '#ff5fd0' : '#ffe14a';
-        fx.ring(p.x, p.y, { color, radius: 46 + Math.min(48, e.combo * 8), life: 0.48, width: 3 });
-        fx.burst(p.x, p.y, {
-          count: 16 + e.combo * 4,
-          colors: [color, '#ffe14a', '#ffffff'],
-          speed: [55, 240],
-          size: [2, 5],
-          life: [0.35, 0.72],
-          drag: 2.6,
-        });
-        fx.text(p.x, p.y - 16, `+${formatNumber(e.points)}`, {
-          color: tierColor,
-          size: 16 + Math.min(10, e.combo * 2),
-          life: 1.05,
-        });
-        if (e.multiplier >= 4) {
-          fx.text(p.x, p.y + 15, `KOMBO ×${formatMult(e.multiplier)}`, { color: '#ffffff', size: 11.5, life: 1.05, vy: -16 });
-        }
-        if (e.extended) {
-          fx.text(p.x, p.y + 33, '+0.8 s MOCY', { color: '#8dffdc', size: 11, life: 0.95, vy: -14 });
-        }
-        fx.addShake(reduceMotion ? 1.5 : Math.min(9, 3 + e.combo * 1.5));
-        synth.sfxGhost(e.multiplier);
-        announce(`Zjedzono ducha: ${formatNumber(e.points)} punktów.`);
-        break;
-      }
-
-      case 'ghostExit': {
-        const exit = game.maze.houseExit;
-        const p = toS(exit.x, exit.y);
-        const ghost = game.getGhost(e.id);
-        fx.ring(p.x, p.y, { color: ghost ? (ghost.boss ? '#ffcf3f' : ghost.color) : '#ffffff', radius: ghost?.boss ? 46 : 28, life: 0.36, width: 2 });
-        synth.sfxGhostExit();
-        break;
-      }
-
-      case 'modeChange': {
-        synth.sfxModeShift();
-        announce(e.mode === 'chase' ? 'Duchy przechodzą do pościgu.' : 'Duchy się rozpraszają.');
-        break;
-      }
-
-      case 'fruitSpawn': {
-        const p = toS(e.x, e.y);
-        const tier = FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, e.tier))];
-        fx.ring(p.x, p.y, { color: tier.color, radius: 84, life: 0.62, width: 3 });
-        fx.sparkle(p.x, p.y, tier.color, 14);
-        fx.text(p.x, p.y - 26, 'KRYSZTAŁ!', { color: tier.color, size: 15, life: 1.15 });
-        ui.fruitOutcome = null;
-        synth.sfxUI();
-        synth.sfxReady();
-        announce(`Pojawił się ${tier.name}: ${e.effectName || tier.effectName} — ${tier.effectText}. Wart ${formatNumber(e.value)} punktów.`);
-        break;
-      }
-
-      case 'fruitCollect': {
-        const p = toS(e.x, e.y);
-        const tier = FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, e.tier))];
-        ui.fruitOutcome = 'collected';
-        fx.ring(p.x, p.y, { color: tier.color, radius: 190, life: 0.68, width: 4 });
-        fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.46, width: 2, delay: 0.05 });
-        fx.burst(p.x, p.y, {
-          count: 42,
-          colors: [tier.color, tier.color2, '#ffffff', '#ffe14a'],
-          speed: [60, 310],
-          size: [2, 5.5],
-          life: [0.4, 0.9],
-          drag: 2.1,
-        });
-        fx.text(p.x, p.y - 16, `+${formatNumber(e.points)}`, { color: tier.color, size: 22, life: 1.25 });
-        fx.text(p.x, p.y + 16, `${tier.name.toUpperCase()}${e.doubled ? ' ×2!' : ''}`, { color: '#ffffff', size: 11.5, life: 1.15, vy: -16 });
-        if (e.effectName) {
-          fx.text(p.x, p.y + 34, `${e.effectName.toUpperCase()}${e.doubled ? ' PODWÓJNIE' : ''}`, {
-            color: tier.color2,
-            size: 11,
-            life: 1.2,
-            vy: -14,
-          });
-        }
-        fx.setFlash(tier.color, reduceMotion ? 0.08 : 0.17, 4);
-        fx.addShake(reduceMotion ? 2 : 6);
-        synth.sfxFruit();
-        announce(`Zdobyto ${tier.name}: ${formatNumber(e.points)} punktów. Efekt: ${e.effectName || tier.effectName}${e.doubled ? ' podwójnie' : ''}.`);
-        break;
-      }
-
-      case 'crystalEffect': {
-        const p = toS(e.x, e.y);
-        const tier = FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, e.tier))];
-        const effectSfx = {
-          surge: 'sfxFever',
-          power: 'sfxPower',
-          fever: 'sfxFever',
-          shield: 'sfxShield',
-          life: 'sfxExtraLife',
-          magnet: 'sfxFever',
-          timebubble: 'sfxTimeBubble',
-          core: 'sfxFrenzyStart',
-        };
-        const fn = effectSfx[e.effect] || 'sfxUpgrade';
-        if (typeof synth[fn] === 'function') synth[fn]();
-        if (e.effect === 'timebubble') {
-          fx.ring(p.x, p.y, { color: '#9fefff', radius: 170, life: 0.7, width: 3 });
-          fx.text(p.x, p.y - 30, 'BAŃKA CZASU', { color: '#9fefff', size: 14, life: 1.2, vy: -18 });
-        } else if (e.effect === 'fever') {
-          fx.text(p.x, p.y - 30, 'GOLD FEVER ×1.5', { color: '#ffd23f', size: 14, life: 1.2, vy: -18 });
-        } else if (e.effect === 'shield') {
-          fx.text(p.x, p.y - 30, 'TARCZA +', { color: '#5cecff', size: 14, life: 1.1, vy: -18 });
-        } else if (e.effect === 'centered') {
-          // no-op placeholder to keep switch shape predictable
-        } else if (e.effect === 'core') {
-          fx.ring(p.x, p.y, { color: '#ffe14a', radius: 230, life: 0.8, width: 4 });
-          fx.text(p.x, p.y - 32, 'RDZEŃ!', { color: '#ffe14a', size: 17, life: 1.3, vy: -18 });
-        }
-        break;
-      }
-
-      case 'goldFever': {
-        fx.setFlash('#ffd23f', reduceMotion ? 0.06 : 0.14, 4);
-        synth.sfxFever();
-        announce(`Gold Fever: wszystkie punkty razy ${(1.5 + game.stats.crystalFeverBonus).toFixed(2)} przez ${Math.round(e.duration)} sekundy.`);
-        break;
-      }
-
-      case 'timeBubble': {
-        fx.setFlash('#8fefff', reduceMotion ? 0.05 : 0.1, 4);
-        announce(`Bańka czasu: duchy zwolniły o ${Math.round(e.slow * 100)}% na ${Math.round(e.duration)} sekundy.`);
-        break;
-      }
-
-      case 'frenzyBlast': {
-        const p = toS(game.pac.x, game.pac.y);
-        fx.ring(p.x, p.y, { color: '#ff8a3d', radius: 120, life: 0.5, width: 3.5 });
-        fx.text(p.x, p.y - 30, 'FALA UDERZENIOWA!', { color: '#ff9f2e', size: 13, life: 1.0, vy: -16 });
-        synth.sfxBlast();
-        break;
-      }
-
-      case 'ghostArmor': {
-        const p = toS(e.x, e.y);
-        fx.ring(p.x, p.y, { color: '#5cecff', radius: 48, life: 0.4, width: 2.6 });
-        fx.burst(p.x, p.y, {
-          count: 14,
-          colors: ['#5cecff', '#c8f6ff', '#ffffff'],
-          speed: [40, 160],
-          size: [1.6, 4],
-          life: [0.28, 0.56],
-          drag: 2.8,
-        });
-        fx.text(p.x, p.y - 16, e.armorBroken ? `PANCERZ ZNISZCZONY! +${formatNumber(e.points)}` : `PANCERZ −${e.broken} +${formatNumber(e.points)}`, {
-          color: '#9df2ff',
-          size: 12,
-          life: 1.05,
-        });
-        fx.addShake(reduceMotion ? 1 : 4);
-        synth.sfxArmor();
-        announce(e.armorBroken ? 'Pancerz zniszczony — teraz duch jest jadalny.' : `Trafiasz w pancerz: zostało ${e.armor}.`);
-        break;
-      }
-
-      case 'ghostDash': {
-        const p = toS(e.x, e.y);
-        fx.ring(p.x, p.y, { color: '#ffb347', radius: 40, life: 0.34, width: 2 });
-        synth.sfxDash();
-        break;
-      }
-
-      case 'ghostTeleport': {
-        const from = toS(e.fromX, e.fromY);
-        const to = toS(e.x, e.y);
-        fx.ring(from.x, from.y, { color: '#c9a6ff', radius: 36, life: 0.42, width: 2.2 });
-        fx.ring(to.x, to.y, { color: '#c9a6ff', radius: 44, life: 0.46, width: 2.5 });
-        fx.tracer(from.x, from.y, to.x, to.y, { color: '#c9a6ff', life: 0.22, size: 3, width: 2 });
-        synth.sfxTeleport();
-        break;
-      }
-
-      case 'bossDefeated': {
-        const p = toS(e.x, e.y);
-        fx.ring(p.x, p.y, { color: '#ffcf3f', radius: 220, life: 0.8, width: 5 });
-        fx.ring(p.x, p.y, { color: '#ff5f7a', radius: 320, life: 1.0, width: 3.5, delay: 0.08 });
-        fx.burst(p.x, p.y, {
-          count: 56,
-          colors: ['#ffcf3f', '#ff7a3d', '#ff5fd8', '#ffffff', '#3ff2ff'],
-          speed: [70, 360],
-          size: [2, 5.5],
-          life: [0.5, 1.0],
-          drag: 2.1,
-        });
-        fx.setFlash('#ffd76a', reduceMotion ? 0.08 : 0.22, 3);
-        fx.addShake(reduceMotion ? 3 : 12);
-        fx.text(p.x, p.y - 34, 'BOSS POKONANY!', { color: '#ffcf3f', size: 18, life: 1.4, vy: -18 });
-        synth.sfxBossDefeated();
-        announce('Overlord pokonany!');
-        break;
-      }
-
-      case 'revive': {
-        const p = toS(game.pac.x, game.pac.y);
-        fx.ring(p.x, p.y, { color: '#6dffb0', radius: 190, life: 0.8, width: 4 });
-        fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.55, width: 2, delay: 0.05 });
-        fx.burst(p.x, p.y, {
-          count: 36,
-          colors: ['#6dffb0', '#ffe14a', '#ffffff'],
-          speed: [60, 280],
-          size: [2, 5],
-          life: [0.4, 0.85],
-          drag: 2.2,
-        });
-        fx.setFlash('#b6ffd8', reduceMotion ? 0.06 : 0.16, 3.4);
-        fx.text(p.x, p.y - 32, 'DRUGA SZANSA!', { color: '#6dffb0', size: 17, life: 1.3, vy: -18 });
-        synth.sfxExtraLife();
-        announce('Druga szansa! Wracasz do gry z chwilową nietykalnością.');
-        break;
-      }
-
-      case 'comboKept': {
-        const p = toS(game.pac.x, game.pac.y);
-        fx.text(p.x, p.y - 28, `KOMBO ×${formatMult(game.getComboMultiplier())} UTRZYMANE`, {
-          color: '#b69bff',
-          size: 12,
-          life: 1.05,
-          vy: -14,
-        });
-        break;
-      }
-
-      case 'shieldGain': {
-        const p = toS(game.pac.x, game.pac.y);
-        if (e.source !== 'frenzy') {
-          fx.ring(p.x, p.y, { color: '#5cecff', radius: 52, life: 0.42, width: 2.4 });
-          fx.text(p.x, p.y - 26, `TARCZA ×${e.shield}`, { color: '#5cecff', size: 12, life: 0.95, vy: -14 });
-        }
-        if (e.source === 'combo' || e.source === 'crystal') synth.sfxShield();
-        break;
-      }
-
-      case 'shieldRegen': {
-        const p = toS(game.pac.x, game.pac.y);
-        fx.sparkle(p.x, p.y, '#5cecff', 5);
-        break;
-      }
-
-      case 'fruitExpire': {
-        ui.fruitOutcome = 'expired';
-        const p = toS(game.fruit.x, game.fruit.y);
-        fx.text(p.x, p.y - 14, 'Kryształ przepadł', { color: '#9aa6d6', size: 11, life: 1.05, vy: -18 });
-        announce('Kryształ zniknął z planszy.');
-        break;
-      }
-
-      case 'shieldBreak': {
-        const p = toS(e.x, e.y);
-        fx.ring(p.x, p.y, { color: '#4fe9ff', radius: 160, life: 0.6, width: 4 });
-        fx.ring(p.x, p.y, { color: '#ffffff', radius: 90, life: 0.42, width: 2, delay: 0.04 });
-        fx.burst(p.x, p.y, {
-          count: 28,
-          colors: ['#4fe9ff', '#9ff7ff', '#ffffff', '#7b6bff'],
-          speed: [50, 250],
-          size: [2, 5],
-          life: [0.35, 0.75],
-          drag: 2.5,
-        });
-        fx.text(p.x, p.y - 28, 'TARCZA!', { color: '#5cecff', size: 16, life: 1.1 });
-        fx.setFlash('#5cecff', reduceMotion ? 0.08 : 0.2, 3.6);
-        fx.addShake(reduceMotion ? 2 : 7);
-        synth.sfxShield();
-        announce('Tarcza pochłonęła zderzenie. Chwilowa nietykalność.');
-        break;
-      }
-
-      case 'pacDeath': {
-        const p = toS(e.x, e.y);
-        ui.fruitOutcome = ui.fruitOutcome || null;
-        fx.ring(p.x, p.y, { color: '#ff4d7a', radius: 180, life: 0.72, width: 4 });
-        fx.burst(p.x, p.y, {
-          count: 38,
-          colors: ['#ffe14a', '#ff9f2e', '#ff4d7a', '#ffffff'],
-          speed: [50, 280],
-          size: [2, 5.5],
-          life: [0.4, 0.9],
-          drag: 2.2,
-        });
-        fx.setFlash('#ff3d71', reduceMotion ? 0.1 : 0.26, 2.8);
-        fx.addShake(reduceMotion ? 4 : 15);
-        synth.setFrenzy(false);
-        synth.sfxDeath();
-        setFrenzyVisual(false);
-        setOverlay(null);
-        announce(e.lives > 0 ? `Straciłeś życie. Pozostało żyć: ${e.lives}.` : 'Straciłeś ostatnie życie.');
-        break;
-      }
-
-      case 'extraLife': {
-        const p = toS(game.pac.x, game.pac.y);
-        fx.ring(p.x, p.y, { color: '#6dffb0', radius: 125, life: 0.68, width: 3 });
-        fx.sparkle(p.x, p.y, '#6dffb0', 14);
-        fx.text(p.x, p.y - 30, '+1 ŻYCIE', { color: '#6dffb0', size: 16, life: 1.25 });
-        synth.sfxExtraLife();
-        announce('Dodatkowe życie!');
-        break;
-      }
-
-      case 'upgradeChosen': {
-        const upgrade = UPGRADES[e.id];
-        ui.picking = false;
-        ui.pendingUpgradeAt = 0;
-        ui.draftInfo = null;
-        setOverlay(null);
-        synth.sfxUpgrade();
-        synth.setFrenzy(false);
-        synth.setPaused(false);
-        setFrenzyVisual(false);
-        const p = toS(game.pac.x, game.pac.y);
-        fx.ring(p.x, p.y, { color: upgrade ? upgrade.color : '#7fe9ff', radius: 150, life: 0.7, width: 3.5 });
-        fx.text(p.x, p.y - 34, `${upgrade ? upgrade.name : 'AUGMENT'} ×${e.stacks}`, {
-          color: upgrade ? upgrade.color : '#ffffff',
-          size: 14,
-          life: 1.35,
-        });
-        announce(`Wybrano augment: ${upgrade ? upgrade.name : e.id}.`);
-        break;
-      }
-
-      case 'levelClear': {
-        ui.fruitOutcome = null;
-        ui.picking = false;
-        ui.draftInfo = {
-          level: e.level,
-          bonus: e.bonus,
-          score: e.score,
-          cycleBonus: e.cycleBonus || 0,
-          cycle: e.cycle || game.cycle || getCycle(e.level),
-          offers: [...e.offers],
-        };
-        ui.pendingUpgradeAt = performance.now() + (reduceMotion ? 320 : 850);
-        synth.setFrenzy(false);
-        synth.setPaused(false);
-        setFrenzyVisual(false);
-        setOverlay(null);
-        synth.sfxLevelClear();
-        commitRecords();
-
-        const p = toS(game.pac.x, game.pac.y);
-        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 210, life: 0.72, width: 4 });
-        fx.ring(p.x, p.y, { color: '#ff4fd8', radius: 310, life: 0.92, width: 3, delay: 0.1 });
-        fx.burst(p.x, p.y, {
-          count: 48,
-          colors: ['#ffe14a', '#ff9f2e', '#ff4fd8', '#3ff2ff', '#ffffff'],
-          speed: [70, 340],
-          size: [2, 5.5],
-          life: [0.5, 1.0],
-          drag: 2.1,
-        });
-        // The celebration banner is drawn by the renderer; no extra floating
-        // text here (it would clip when Pac-Man is near the canvas edge).
-        fx.setFlash('#ffe9a6', reduceMotion ? 0.08 : 0.2, 3);
-        if (e.cycleBonus > 0) synth.sfxCycle();
-        announce(
-          `Fala ${e.level} ukończona. Bonus ${formatNumber(e.bonus)} punktów${e.cycleBonus > 0 ? ` i premia cyklu ${formatNumber(e.cycleBonus)}` : ''}. Wybierz augment.`,
-        );
-        break;
-      }
-
-      case 'gameOver': {
-        synth.setFrenzy(false);
-        synth.setPaused(false);
-        synth.setTrack('menu');
-        setFrenzyVisual(false);
-        synth.sfxGameOver();
-        ui.picking = false;
-        ui.pendingUpgradeAt = 0;
-        ui.draftInfo = null;
-        const isNewRecord = e.score > ui.recordAtRunStart && e.score > 0;
-        if (e.score > save.bestScore) save.bestScore = e.score;
-        if (e.level > save.bestWave) save.bestWave = e.level;
-        persistSave();
-        fillGameover(e, isNewRecord);
-        setOverlay('gameover');
-        announce(`Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`);
-        break;
-      }
-
-      default:
-        break;
+function syncAbilityChips(playingState) {
+  if (!ui.abilityNodes) return;
+  const classic = game.mode === 'classic';
+  const blocked = classic || !playingState || game.paused || !!ui.overlay || ui.helpOpen || ui.replay.active;
+  if (E.abilitiesCard) E.abilitiesCard.classList.toggle('is-disabled', classic);
+  for (const node of ui.abilityNodes) {
+    const charge = Math.max(0, Math.min(100, Number(game.abilities && game.abilities[node.id]) || 0));
+    const ready = charge >= 100;
+    const active = (node.id === 'dash' && game.dashTimer > 0) || (node.id === 'freeze' && game.freezeTimer > 0);
+    const usable = ready && !blocked;
+    const sig = `${node.id}:${Math.floor(charge)}:${ready}:${active}:${usable}:${classic}`;
+    if (ui.abilitiesSig.includes(sig + '|')) continue;
+    const pctLabel = `${Math.floor(charge)}%`;
+    setText(node.pct, pctLabel);
+    if (node.touchPct) setText(node.touchPct, pctLabel);
+    if (node.fill) node.fill.style.width = pctLabel;
+    node.btn.classList.toggle('is-ready', ready && !classic);
+    node.btn.classList.toggle('is-active', active);
+    node.btn.disabled = !usable;
+    node.btn.setAttribute('aria-label', `${node.def.name} (${abilityKeyLabel(node.id)}) — ${pctLabel}`);
+    node.btn.title = `${node.def.name} — ${node.def.desc}`;
+    if (node.touchBtn) {
+      node.touchBtn.disabled = !usable;
+      node.touchBtn.classList.toggle('is-ready', ready && !classic);
+      node.touchBtn.classList.toggle('is-active', active);
     }
   }
+  ui.abilitiesSig = ui.abilityNodes
+    .map((node) => {
+      const charge = Math.max(0, Math.min(100, Number(game.abilities && game.abilities[node.id]) || 0));
+      const ready = charge >= 100;
+      const active = (node.id === 'dash' && game.dashTimer > 0) || (node.id === 'freeze' && game.freezeTimer > 0);
+      return `${node.id}:${Math.floor(charge)}:${ready}:${active}:${ready && !blocked}:${classic}|`;
+    })
+    .join('');
 }
 
 // ---------------------------------------------------------------------------
@@ -1311,6 +2376,55 @@ function renderLives(lives) {
   }
   E.uiLives.setAttribute('aria-label', `Życia: ${count} z ${maxLives}`);
   ui.livesCache = count;
+}
+
+function renderContractHUD(force) {
+  const c = game.contract;
+  const show = !!c && game.isRogueliteLike() && ['ready', 'playing', 'dying', 'levelclear'].includes(game.state);
+  if (E.contractCard.hidden === show) E.contractCard.hidden = !show;
+  if (!show) return;
+  const timedLeft = c.id === 'timed' ? Math.max(0, c.timeLimit - c.elapsed) : null;
+  const progressText = c.status === 'active' && c.id === 'timed'
+    ? `${Math.ceil(timedLeft)} s`
+    : contractProgressLabel(c);
+  let ratio;
+  if (c.status === 'done') ratio = 1;
+  else if (c.status === 'failed') ratio = 0;
+  else if (c.id === 'timed') ratio = clamp01(c.timeLimit > 0 ? timedLeft / c.timeLimit : 0);
+  else if (c.id === 'ghostChain') ratio = clamp01((c.progress || 0) / Math.max(1, c.target || 1));
+  else ratio = (c.progress || 0) > 0 ? 1 : 0;
+  const sig = `${c.id}:${c.status}:${c.progress}:${c.target}:${progressText}:${c.rewardTokens}:${c.rewardPoints}`;
+  if (!force && sig === ui.contractSig) return;
+  ui.contractSig = sig;
+  setText(E.uiContractReward, `+${c.rewardTokens || 2} ŻETONÓW • +${formatNumber(c.rewardPoints || 0)} PKT`);
+  if (E.uiContractIconUse) E.uiContractIconUse.setAttribute('href', `#${c.icon || 'i-spark'}`);
+  if (E.uiContractIcon) E.uiContractIcon.style.setProperty('--contract-color', c.color || '#3ff2ff');
+  setText(E.uiContractName, c.name);
+  setText(E.uiContractDesc, c.desc);
+  setText(E.uiContractProgress, progressText);
+  setWidth(E.uiContractFill, ratio * 100);
+  E.contractCard.classList.toggle('is-done', c.status === 'done');
+  E.contractCard.classList.toggle('is-failed', c.status === 'failed');
+  E.uiContractProgress.classList.toggle('is-done', c.status === 'done');
+  E.uiContractProgress.classList.toggle('is-failed', c.status === 'failed');
+}
+
+function renderCursesHUD(force) {
+  const list = Array.isArray(game.curses) ? game.curses : [];
+  const show = list.length > 0 && game.isRogueliteLike();
+  if (E.cursesCard.hidden === show) E.cursesCard.hidden = !show;
+  if (!show) return;
+  const sig = list.join('|');
+  if (!force && sig === ui.cursesSig) return;
+  ui.cursesSig = sig;
+  setText(E.uiCurseCount, `×${list.length}`);
+  E.uiCurses.innerHTML = list
+    .map((id) => {
+      const curse = getCurse(id);
+      if (!curse) return '';
+      return `<span class="curse-chip" title="${escapeAttr(curse.desc)}"><svg class="icon icon-xs" aria-hidden="true"><use href="#${curse.icon || 'i-flame'}"></use></svg><b>${escapeHtml(curse.name)}</b><em>${escapeHtml(curse.desc)}</em></span>`;
+    })
+    .join('');
 }
 
 function updateHUD(force = false) {
@@ -1332,6 +2446,8 @@ function updateHUD(force = false) {
   setText(E.uiBest, formatNumber(shownBest));
   setText(E.uiMenuBest, formatNumber(save.bestScore));
   if (ui.livesCache !== game.lives || force) renderLives(game.lives);
+  setText(E.uiFrenzyKey, formatKeyCode((save.settings.keys && save.settings.keys.frenzy) || 'Space'));
+  setText(E.uiTokens, formatNumber(game.tokens || 0));
 
   // --- Frenzy dial ---------------------------------------------------------
   const maxMeter = game.getMaxFrenzyMeter ? game.getMaxFrenzyMeter() : 100;
@@ -1383,7 +2499,7 @@ function updateHUD(force = false) {
   E.frenzyCard.classList.toggle('is-ready', frenzyReady);
   E.frenzyCard.classList.toggle('is-active', frenzyActive);
 
-  const canFrenzy = frenzyReady && playingState && !game.paused && !ui.overlay && !ui.helpOpen;
+  const canFrenzy = frenzyReady && playingState && !game.paused && !ui.overlay && !ui.helpOpen && !ui.replay.active;
   if (E.frenzyButton.disabled !== !canFrenzy) E.frenzyButton.disabled = !canFrenzy;
   if (E.btnTouchFrenzy.disabled !== !canFrenzy) E.btnTouchFrenzy.disabled = !canFrenzy;
   const touchPct = frenzyActive ? `${Math.max(0, game.frenzyTimer).toFixed(1)}s` : `${Math.floor(meterPct)}%`;
@@ -1397,6 +2513,9 @@ function updateHUD(force = false) {
     ui.frenzyAria = frenzyAria;
     E.frenzyButton.setAttribute('aria-label', frenzyAria);
   }
+
+  // --- Ability chips -------------------------------------------------------
+  syncAbilityChips(playingState);
 
   // --- Ghost combo + power meter ------------------------------------------
   const ghostCombo = game.ghostCombo;
@@ -1442,7 +2561,7 @@ function updateHUD(force = false) {
   } else if (edibleActive) {
     comboHint = `Duchy są jadalne! Pierwszy z nich da ${formatNumber(nextGhostPoints)} pkt.`;
   } else {
-    comboHint = `Zjedz kulkę energii i ścigaj duchy: 200 → 400 → 800 → 1600 pkt.`;
+    comboHint = 'Zjedz kulkę energii i ścigaj duchy: 200 → 400 → 800 → 1600 pkt.';
   }
   setText(E.uiComboHint, comboHint);
 
@@ -1450,6 +2569,8 @@ function updateHUD(force = false) {
   const effects = [];
   if (frenzyActive) effects.push({ label: 'SZAŁ', value: `${timeLeft.toFixed(1)} s`, color: '#ffe14a' });
   else if (powerActive) effects.push({ label: 'MOC', value: `${timeLeft.toFixed(1)} s`, color: '#5ce1ff' });
+  if (game.freezeTimer > 0) effects.push({ label: 'ZAMROŻENIE', value: `${game.freezeTimer.toFixed(1)} s`, color: '#9ff7ff' });
+  if (game.dashTimer > 0) effects.push({ label: 'DASH', value: `${game.dashTimer.toFixed(1)} s`, color: '#3ff2ff' });
   if (game.shield > 0) effects.push({ label: 'TARCZA', value: `×${game.shield}`, color: '#4fe9ff' });
   if (game.invulnTimer > 0) effects.push({ label: 'NIETYKALNY', value: `${game.invulnTimer.toFixed(1)} s`, color: '#9ff7ff' });
   if (game.feverTimer > 0) effects.push({ label: 'GOLD FEVER', value: `×${formatMult(1.5 + game.stats.crystalFeverBonus)} • ${game.feverTimer.toFixed(1)} s`, color: '#ffd23f' });
@@ -1464,6 +2585,10 @@ function updateHUD(force = false) {
   if (game.stats.chainExtend > 0) effects.push({ label: 'ŁAŃCUCH', value: `+${game.stats.chainExtend.toFixed(1)} s`, color: '#b69bff' });
   if (game.stats.speedMult > 1.001) effects.push({ label: 'TEMPO', value: `+${Math.round((game.stats.speedMult - 1) * 100)}%`, color: '#ff6fdc' });
   if (game.stats.reviveCharges > 0) effects.push({ label: 'DRUGA SZANSA', value: `×${Math.max(0, game.stats.reviveCharges - (game.runStats.revives || 0))}`, color: '#6dffb0' });
+  if (game.mode !== 'classic' && game.abilities) {
+    const readyAbilities = ABILITY_IDS.filter((id) => (game.abilities[id] || 0) >= 100);
+    if (readyAbilities.length) effects.push({ label: 'ZDOLNOŚCI', value: readyAbilities.map((id) => abilityDef(id).name).join(', '), color: '#3ff2ff' });
+  }
 
   const effectsSig = effects.map((item) => `${item.label}:${item.value}`).join('|');
   if (force || effectsSig !== ui.effectsSig) {
@@ -1474,7 +2599,7 @@ function updateHUD(force = false) {
       E.uiEffects.innerHTML = effects
         .map(
           (item) =>
-            `<span class="effect-chip" style="--fx-color:${item.color};--fx-rgb:${hexToRgb(item.color)}">${item.label} <b>${item.value}</b></span>`,
+            `<span class="effect-chip" style="--fx-color:${item.color};--fx-rgb:${hexToRgb(item.color)}">${escapeHtml(item.label)} <b>${escapeHtml(item.value)}</b></span>`,
         )
         .join('');
     }
@@ -1493,15 +2618,22 @@ function updateHUD(force = false) {
   // --- Wave card -----------------------------------------------------------
   const cycleNow = game.cycle || getCycle(game.level);
   const ringCount = getMazeRings(game.level);
-  const bossWave = game.level % 4 === 0;
+  const bossInfo = game.getBossInfo ? game.getBossInfo() : null;
+  const hazardTypes = game.hazards && Array.isArray(game.hazards.types) ? game.hazards.types : [];
   setText(E.uiWave, String(game.level).padStart(2, '0'));
   setText(E.uiBiome, biome.name);
   setText(E.uiBiomeTag, biome.tagline);
-  setText(E.uiCycle, `CYKL ${cycleNow}`);
-  setText(
-    E.uiMazeInfo,
-    `${game.maze.cols}×${game.maze.rowCount} • ${game.ghosts.length} duchów${bossWave ? ' • BOSS' : ''} • rozmiar ${ringCount + 1}/3`,
-  );
+  setText(E.uiCycle, game.mode === 'bossrush' ? `BOSS RUSH ${game.bossrushStage || 1}` : `CYKL ${cycleNow}`);
+  const mazeBits = [`${game.maze.cols}×${game.maze.rowCount}`, `${game.ghosts.length} duchów`];
+  if (bossInfo) mazeBits.push(bossInfo.kind === 'miniboss' ? 'MINI-BOSS' : 'BOSS');
+  if (hazardTypes.length) mazeBits.push(`${hazardTypes.length} haz.`);
+  if (ringCount > 0) mazeBits.push(`+${ringCount} rozmiar`);
+  setText(E.uiMazeInfo, mazeBits.join(' • '));
+  const seedLabel = game.seed ? displaySeed(game.seed) : '—';
+  if (ui.seedCache !== seedLabel) {
+    ui.seedCache = seedLabel;
+    setText(E.uiSeed, `SEED: ${seedLabel}`);
+  }
   const mutator = game.mutator;
   if (E.uiMutator) {
     const mutatorHidden = !mutator;
@@ -1519,6 +2651,10 @@ function updateHUD(force = false) {
   const eaten = Math.max(0, totalPellets - game.pelletsRemaining);
   setText(E.uiDots, `${eaten} / ${totalPellets}`);
   setWidth(E.uiWaveFill, game.getLevelProgress() * 100);
+
+  // --- Contract + curses ---------------------------------------------------
+  renderContractHUD(force);
+  renderCursesHUD(force);
 
   // --- Fruit card ----------------------------------------------------------
   const tierIndex = game.getFruitTierIndex();
@@ -1577,8 +2713,8 @@ function updateHUD(force = false) {
   E.uiFruitCard.classList.toggle('is-done', fruitDone);
 
   // --- Owned augments + active synergies -----------------------------------
-  const owned = Object.entries(game.upgradeCounts).filter(([, count]) => count > 0);
-  const activeSyn = activeSynergies(game.upgradeCounts);
+  const owned = Object.entries(game.upgradeCounts || {}).filter(([, count]) => count > 0);
+  const activeSyn = activeSynergies(game.upgradeCounts || {});
   const augSig = `${owned.map(([id, count]) => `${id}:${count}`).join(',')}|syn:${activeSyn.map((s) => s.id).join(',')}`;
   if (force || augSig !== ui.augSig) {
     ui.augSig = augSig;
@@ -1613,21 +2749,36 @@ function updateHUD(force = false) {
     setText(E.uiAugCount, `${owned.length} rodz. / ${owned.reduce((sum, [, count]) => sum + count, 0)} szt.`);
   }
 
-  // --- Boss HUD ------------------------------------------------------------
-  const boss = game.ghosts.find((ghost) => ghost.boss);
-  const bossVisible =
-    !!boss &&
-    ['ready', 'playing', 'dying'].includes(state) &&
-    boss.state !== 'eaten' &&
-    boss.state !== 'entering';
-  const bossSig = bossVisible ? `${boss.armor}/${boss.maxArmor}` : 'off';
+  // --- Boss HUD (supports paired mini-bosses) ------------------------------
+  const bosses = (game.ghosts || []).filter(
+    (ghost) => ghost.boss && activeRun && ghost.state !== 'eaten' && ghost.state !== 'entering' && ghost.state !== 'house',
+  );
+  const bossVisible = bosses.length > 0 && activeRun;
+  const bossKicker = game.mode === 'bossrush'
+    ? `BOSS RUSH • ETAP ${game.bossrushStage || 1}`
+    : bossInfo && bossInfo.kind === 'miniboss'
+      ? 'MINI-BOSS FALI'
+      : 'BOSS FALI';
+  const bossNames = [];
+  for (const b of bosses) {
+    const n = b.name || (bossInfo && bossInfo.name) || 'BOSS';
+    if (!bossNames.includes(n)) bossNames.push(n);
+  }
+  const bossSig = bossVisible
+    ? `${bossKicker}|${bossNames.join('+')}|${bosses.map((b) => `${b.id}:${b.armor}/${b.maxArmor}:${b.phase || 1}`).join(',')}`
+    : 'off';
   if (force || bossSig !== ui.bossSig) {
     ui.bossSig = bossSig;
     E.uiBossHud.hidden = !bossVisible;
     if (bossVisible) {
-      E.uiBossPips.innerHTML = Array.from({ length: boss.maxArmor }, (_, i) =>
-        `<span class="boss-pip ${i < boss.armor ? 'on' : ''}"></span>`,
-      ).join('');
+      setText(E.uiBossKicker, bossKicker);
+      setText(E.uiBossName, bossNames.join(' + ') || (bossInfo ? bossInfo.name : 'BOSS'));
+      E.uiBossPips.innerHTML = bosses
+        .map(
+          (boss) =>
+            `<span class="boss-group">${Array.from({ length: Math.max(1, boss.maxArmor || 1) }, (_, i) => `<span class="boss-pip ${i < (boss.armor || 0) ? 'on' : ''}"></span>`).join('')}</span>`,
+        )
+        .join('<i class="boss-sep" aria-hidden="true"></i>');
     }
   }
 
@@ -1647,21 +2798,1186 @@ function updateHUD(force = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Input: keyboard, buttons, d-pad, swipe
+// Engine events → FX / audio / UI
 // ---------------------------------------------------------------------------
+const CRYSTAL_SFX = {
+  surge: 'sfxFever',
+  power: 'sfxPower',
+  fever: 'sfxFever',
+  shield: 'sfxShield',
+  life: 'sfxExtraLife',
+  magnet: 'sfxFever',
+  timebubble: 'sfxTimeBubble',
+  core: 'sfxFrenzyStart',
+};
+
+function processEvents(events) {
+  for (const e of events) {
+    const biome = game.getBiome();
+    const replaying = ui.replay.active;
+    const reduced = ui.reduceFx;
+    switch (e.type) {
+      case 'runStart': {
+        fx.clear();
+        synth.ensure();
+        synth.setFrenzy(false);
+        synth.setPaused(false);
+        synth.setTrack(musicTrackForGame(), true);
+        if (!synth.musicOn) synth.startMusic(musicTrackForGame());
+        setFrenzyVisual(false);
+        if (replaying) break;
+        ui.recording = ui.recording || makeRecordingFor(game);
+        ui.picking = false;
+        ui.pendingUpgradeAt = 0;
+        ui.draftInfo = null;
+        ui.fruitOutcome = null;
+        ui.recycleMode = false;
+        ui.contractSig = '';
+        ui.cursesSig = '';
+        ui.seedCache = '';
+        ui.bossSig = '';
+        ui.mutatorHidden = null;
+        setOverlay(null);
+        announce('Nowa gra. Fala pierwsza.');
+        break;
+      }
+
+      case 'ascensionStart': {
+        synth.sfxAscend();
+        fx.setFlash('#ff8a3d', reduced ? 0.05 : 0.14, 3.4);
+        const mods = Array.isArray(e.mods) ? e.mods.join(', ') : '';
+        announce(`Ascension ${e.level}${mods ? `: ${mods}` : ''}.`);
+        break;
+      }
+
+      case 'levelStart': {
+        ui.fruitOutcome = null;
+        ui.contractSig = '';
+        ui.cursesSig = '';
+        applyBiome(game.getBiome());
+        synth.setTrack(musicTrackForGame(), true);
+        const nextBiome = game.getBiome();
+        const bits = [`Fala ${e.level}: ${nextBiome.name}`, `cykl ${game.cycle || getCycle(e.level)}`];
+        if (e.mutator && game.mutator) bits.push(`zakłócenie: ${game.mutator.name}`);
+        if (e.boss && e.bossName) bits.push(`boss: ${e.bossName}`);
+        else if (e.miniboss && e.bossName) bits.push(`mini-boss: ${e.bossName}`);
+        if (e.hazards && e.hazards.length) bits.push(`hazardy: ${e.hazards.length}`);
+        if (e.rings > 0) bits.push(`labirynt ${e.cols} na ${e.rowCount}`);
+        if (e.mode === 'bossrush') bits.push(`etap ${e.bossrushStage}`);
+        if (!replaying) announce(`${bits.join('. ')}.`);
+        break;
+      }
+
+      case 'mazeGrow': {
+        const center = toS(e.cols / 2 - 0.5, e.rowCount / 2 - 0.5);
+        fx.ring(center.x, center.y, { color: '#3ff2ff', radius: 340, life: 0.9, width: 4 });
+        fx.ring(center.x, center.y, { color: '#ffd45c', radius: 230, life: 0.8, width: 3, delay: 0.1 });
+        if (!reduced) fx.setFlash('#8ff4ff', 0.16, 3);
+        synth.sfxMazeGrow();
+        announce(`Labirynt rośnie do rozmiaru ${e.cols} na ${e.rowCount}.`);
+        break;
+      }
+
+      case 'cycleStart': {
+        synth.sfxCycle();
+        announce(`Nowy cykl ${e.cycle}. Świat przyspiesza, premie rosną.`);
+        break;
+      }
+
+      case 'cycleClear': {
+        announce(`Cykl ${e.cycle} ukończony! Premia ${formatNumber(e.bonus)} punktów.`);
+        break;
+      }
+
+      case 'ready': {
+        synth.setFrenzy(false);
+        setFrenzyVisual(false);
+        synth.sfxReady();
+        if (!replaying) {
+          ui.picking = false;
+          setOverlay(null);
+          if (e.respawn) announce('Powrót na planszę.');
+        }
+        break;
+      }
+
+      case 'go': {
+        synth.sfxGo();
+        if (!replaying) {
+          setOverlay(null);
+          blurActive();
+        }
+        announce('Start!');
+        break;
+      }
+
+      case 'pause': {
+        synth.setPaused(true);
+        if (!replaying) {
+          fillPauseStats();
+          setOverlay('pause');
+        }
+        announce('Pauza.');
+        break;
+      }
+
+      case 'resume': {
+        synth.setPaused(false);
+        if (!replaying && ui.overlay === 'pause') setOverlay(null);
+        announce('Wznowiono grę.');
+        break;
+      }
+
+      case 'pellet': {
+        const p = toS(e.x, e.y);
+        if (e.power) {
+          fx.ring(p.x, p.y, { color: biome.power, radius: 70, life: 0.5, width: 3.6 });
+          fx.burst(p.x, p.y, {
+            count: 15,
+            colors: [biome.power, '#ffffff', biome.accent],
+            speed: [40, 160],
+            size: [1.8, 4.2],
+            life: [0.3, 0.62],
+            drag: 2.8,
+          });
+          synth.sfxChomp(true);
+        } else {
+          if (e.golden) {
+            fx.burst(p.x, p.y, {
+              count: 14,
+              colors: ['#ffd23f', '#fff7c2', '#ffef8a', '#ff9f2e'],
+              speed: [50, 190],
+              size: [2, 4.6],
+              life: [0.32, 0.66],
+              drag: 2.6,
+            });
+            fx.ring(p.x, p.y, { color: '#ffd23f', radius: 38, life: 0.4, width: 2.4 });
+            fx.text(p.x, p.y - 11, `ZŁOTO +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.95 });
+            synth.sfxCrit();
+          } else if (e.crit) {
+            fx.burst(p.x, p.y, {
+              count: 11,
+              colors: ['#ffe14a', '#fff7c2', '#ff9f2e'],
+              speed: [45, 165],
+              size: [2, 4.2],
+              life: [0.3, 0.62],
+              drag: 2.9,
+            });
+            fx.ring(p.x, p.y, { color: '#ffe14a', radius: 32, life: 0.34, width: 2.2 });
+            fx.text(p.x, p.y - 11, `KRYT +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.9 });
+            synth.sfxCrit();
+          } else {
+            if (!reduced) {
+              fx.burst(p.x, p.y, {
+                count: e.magnet ? 4 : 3,
+                color: biome.pellet,
+                speed: [12, 58],
+                size: [1.2, 2.5],
+                life: [0.18, 0.38],
+                drag: 3.2,
+              });
+            }
+          }
+          if (e.magnet) {
+            const pacPos = toS(game.pac.x, game.pac.y);
+            fx.tracer(pacPos.x, pacPos.y, p.x, p.y, { color: biome.accent, life: 0.2, size: 2.4, width: 1.6 });
+          }
+          synth.sfxChomp(false);
+        }
+        break;
+      }
+
+      case 'powerStart': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: biome.power, radius: 155, life: 0.62, width: 3.4 });
+        fx.ring(p.x, p.y, { color: '#ffffff', radius: 86, life: 0.42, width: 2, delay: 0.06 });
+        if (!reduced) fx.setFlash(biome.power, 0.16, 3.8);
+        synth.setFrenzy(game.frenzyTimer > 0);
+        synth.sfxPower();
+        announce(`Moc aktywna przez ${e.duration.toFixed(1)} sekundy. Duchy są jadalne.`);
+        break;
+      }
+
+      case 'powerEnd':
+      case 'goldFeverEnd':
+      case 'magnetEnd':
+      case 'timeBubbleEnd':
+      case 'guardExpire':
+      case 'ghostDespawn':
+      case 'mimikHide':
+      case 'dashEnd':
+      case 'freezeEnd':
+        break;
+
+      case 'frenzyReady': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 66, life: 0.6, width: 3 });
+        fx.ring(p.x, p.y, { color: '#ff4fd8', radius: 96, life: 0.72, width: 2, delay: 0.07 });
+        fx.sparkle(p.x, p.y, '#ffe14a', 10);
+        fx.text(p.x, p.y - 28, 'SZAŁ GOTOWY!', { color: '#ffe14a', size: 14, life: 1.2 });
+        synth.sfxCrit();
+        announce('Puls Szału gotowy. Wciśnij spację.');
+        break;
+      }
+
+      case 'frenzyStart': {
+        const p = toS(e.x, e.y);
+        const colors = ['#ffe14a', '#ff9f2e', '#ff4fd8', '#3ff2ff', '#ffffff'];
+        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 160, life: 0.66, width: 4 });
+        if (!reduced) {
+          fx.ring(p.x, p.y, { color: '#ff4fd8', radius: 255, life: 0.82, width: 3, delay: 0.08 });
+          fx.ring(p.x, p.y, { color: '#3ff2ff', radius: 350, life: 0.98, width: 2, delay: 0.16 });
+        }
+        fx.burst(p.x, p.y, { count: reduced ? 18 : 44, colors, speed: [60, 330], size: [2, 5.5], life: [0.45, 0.95], drag: 2 });
+        if (!reduced) fx.setFlash('#ffd76a', 0.3, 3.2);
+        fx.addShake(reduced ? 3 : 10);
+        fx.text(p.x, p.y - 36, 'NEONOWY SZAŁ!', { color: '#ffe14a', size: 18, life: 1.3, vy: -20 });
+        if (e.blast) fx.text(p.x, p.y - 56, 'PRZYCIĄGNIĘCIE!', { color: '#ff9f2e', size: 11.5, life: 1.1, vy: -16 });
+        setFrenzyVisual(true);
+        synth.ensure();
+        synth.setFrenzy(true);
+        synth.sfxFrenzyStart();
+        vibrate(20, save.settings.vibration);
+        announce(
+          `Neonowy Szał na ${e.duration.toFixed(1)} sekundy.${e.charges > 1 ? ` Pozostałe ładunki: ${e.charges - 1}.` : ''}`,
+        );
+        break;
+      }
+
+      case 'frenzyEnd': {
+        synth.setFrenzy(false);
+        setFrenzyVisual(false);
+        synth.sfxFrenzyEnd();
+        if (!e.interrupted) announce('Neonowy Szał dobiegł końca.');
+        break;
+      }
+
+      case 'ghostEaten': {
+        const p = toS(e.x, e.y);
+        const ghost = game.getGhost(e.id);
+        const color = ghost ? ghost.color : '#ff7be8';
+        const tierColor = e.multiplier >= 8 ? '#ff8a3d' : e.multiplier >= 4 ? '#ff5fd0' : '#ffe14a';
+        fx.ring(p.x, p.y, { color, radius: 46 + Math.min(48, e.combo * 8), life: 0.48, width: 3 });
+        fx.burst(p.x, p.y, {
+          count: 16 + e.combo * 4,
+          colors: [color, '#ffe14a', '#ffffff'],
+          speed: [55, 240],
+          size: [2, 5],
+          life: [0.35, 0.72],
+          drag: 2.6,
+        });
+        fx.text(p.x, p.y - 16, `+${formatNumber(e.points)}`, {
+          color: tierColor,
+          size: 16 + Math.min(10, e.combo * 2),
+          life: 1.05,
+        });
+        if (e.multiplier >= 4) {
+          fx.text(p.x, p.y + 15, `KOMBO ×${formatMult(e.multiplier)}`, { color: '#ffffff', size: 11.5, life: 1.05, vy: -16 });
+        }
+        if (e.extended) {
+          fx.text(p.x, p.y + 33, '+0.8 s MOCY', { color: '#8dffdc', size: 11, life: 0.95, vy: -14 });
+        }
+        fx.addShake(reduced ? 1.5 : Math.min(9, 3 + e.combo * 1.5));
+        synth.sfxGhost(e.multiplier);
+        vibrate(18, save.settings.vibration);
+        announce(`Zjedzono ducha: ${formatNumber(e.points)} punktów.`);
+        break;
+      }
+
+      case 'ghostExit': {
+        const exit = game.maze.houseExit;
+        const p = toS(exit.x, exit.y);
+        const ghost = game.getGhost(e.id);
+        fx.ring(p.x, p.y, { color: ghost ? (ghost.boss ? '#ffcf3f' : ghost.color) : '#ffffff', radius: ghost?.boss ? 46 : 28, life: 0.36, width: 2 });
+        synth.sfxGhostExit();
+        break;
+      }
+
+      case 'modeChange': {
+        synth.sfxModeShift();
+        announce(e.mode === 'chase' ? 'Duchy przechodzą do pościgu.' : 'Duchy się rozpraszają.');
+        break;
+      }
+
+      case 'fruitSpawn': {
+        const p = toS(e.x, e.y);
+        const tier = FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, e.tier))];
+        fx.ring(p.x, p.y, { color: tier.color, radius: 84, life: 0.62, width: 3 });
+        fx.sparkle(p.x, p.y, tier.color, 14);
+        fx.text(p.x, p.y - 26, 'KRYSZTAŁ!', { color: tier.color, size: 15, life: 1.15 });
+        ui.fruitOutcome = null;
+        synth.sfxUI();
+        synth.sfxReady();
+        announce(`Pojawił się ${tier.name}: ${e.effectName || tier.effectName} — ${tier.effectText}. Wart ${formatNumber(e.value)} punktów.`);
+        break;
+      }
+
+      case 'fruitCollect': {
+        const p = toS(e.x, e.y);
+        const tier = FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, e.tier))];
+        ui.fruitOutcome = 'collected';
+        fx.ring(p.x, p.y, { color: tier.color, radius: 190, life: 0.68, width: 4 });
+        fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.46, width: 2, delay: 0.05 });
+        fx.burst(p.x, p.y, {
+          count: reduced ? 20 : 42,
+          colors: [tier.color, tier.color2, '#ffffff', '#ffe14a'],
+          speed: [60, 310],
+          size: [2, 5.5],
+          life: [0.4, 0.9],
+          drag: 2.1,
+        });
+        fx.text(p.x, p.y - 16, `+${formatNumber(e.points)}`, { color: tier.color, size: 22, life: 1.25 });
+        fx.text(p.x, p.y + 16, `${tier.name.toUpperCase()}${e.doubled ? ' ×2!' : ''}`, { color: '#ffffff', size: 11.5, life: 1.15, vy: -16 });
+        if (e.effectName) {
+          fx.text(p.x, p.y + 34, `${e.effectName.toUpperCase()}${e.doubled ? ' PODWÓJNIE' : ''}`, {
+            color: tier.color2,
+            size: 11,
+            life: 1.2,
+            vy: -14,
+          });
+        }
+        if (!reduced) fx.setFlash(tier.color, 0.17, 4);
+        fx.addShake(reduced ? 2 : 6);
+        synth.sfxFruit();
+        announce(`Zdobyto ${tier.name}: ${formatNumber(e.points)} punktów. Efekt: ${e.effectName || tier.effectName}${e.doubled ? ' podwójnie' : ''}.`);
+        break;
+      }
+
+      case 'crystalEffect': {
+        const p = toS(e.x, e.y);
+        const fn = CRYSTAL_SFX[e.effect] || 'sfxUpgrade';
+        if (typeof synth[fn] === 'function') synth[fn]();
+        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 110, life: 0.55, width: 3 });
+        fx.sparkle(p.x, p.y, '#ffe14a', 10);
+        const label = e.effect === 'timebubble'
+          ? 'BAŃKA CZASU'
+          : e.effect === 'fever'
+            ? 'GOLD FEVER ×1.5'
+            : e.effect === 'shield'
+              ? 'TARCZA +'
+              : e.effect === 'core'
+                ? 'RDZEŃ!'
+                : (e.effectName || 'KRYYSZTAŁ').toUpperCase();
+        fx.text(p.x, p.y - 30, label, { color: '#ffe14a', size: 14, life: 1.2, vy: -18 });
+        announce(`Kryształ: ${e.effectName || e.effect}${e.doubled ? ' podwójnie' : ''}.`);
+        break;
+      }
+
+      case 'goldFever': {
+        if (!reduced) fx.setFlash('#ffd23f', 0.14, 4);
+        synth.sfxFever();
+        fx.text(toS(game.pac.x, game.pac.y).x, toS(game.pac.x, game.pac.y).y - 30, 'GOLD FEVER', { color: '#ffd23f', size: 15, life: 1.2, vy: -18 });
+        announce(`Gold Fever: wszystkie punkty razy ${(1.5 + game.stats.crystalFeverBonus).toFixed(2)} przez ${Math.round(e.duration)} sekundy.`);
+        break;
+      }
+
+      case 'timeBubble': {
+        if (!reduced) fx.setFlash('#8fefff', 0.1, 4);
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#9fefff', radius: 170, life: 0.7, width: 3 });
+        fx.text(p.x, p.y - 30, 'BAŃKA CZASU', { color: '#9fefff', size: 14, life: 1.2, vy: -18 });
+        synth.sfxTimeBubble();
+        announce(`Bańka czasu: duchy zwolniły o ${Math.round(e.slow * 100)}% na ${Math.round(e.duration)} sekundy.`);
+        break;
+      }
+
+      case 'frenzyBlast': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ff8a3d', radius: 120, life: 0.5, width: 3.5 });
+        fx.text(p.x, p.y - 30, 'FALA UDERZENIOWA!', { color: '#ff9f2e', size: 13, life: 1.0, vy: -16 });
+        synth.sfxBlast();
+        break;
+      }
+
+      case 'ghostArmor': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#5cecff', radius: 48, life: 0.4, width: 2.6 });
+        fx.burst(p.x, p.y, {
+          count: 14,
+          colors: ['#5cecff', '#c8f6ff', '#ffffff'],
+          speed: [40, 160],
+          size: [1.6, 4],
+          life: [0.28, 0.56],
+          drag: 2.8,
+        });
+        fx.text(p.x, p.y - 16, e.armorBroken ? `PANCERZ ZNISZCZONY! +${formatNumber(e.points)}` : `PANCERZ −${e.broken} +${formatNumber(e.points)}`, {
+          color: '#9df2ff',
+          size: 12,
+          life: 1.05,
+        });
+        fx.addShake(reduced ? 1 : 4);
+        synth.sfxArmor();
+        announce(e.armorBroken ? 'Pancerz zniszczony — teraz duch jest jadalny.' : `Trafiasz w pancerz: zostało ${e.armor}.`);
+        break;
+      }
+
+      case 'ghostDash': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ffb347', radius: 40, life: 0.34, width: 2 });
+        synth.sfxDash();
+        break;
+      }
+
+      case 'ghostTeleport': {
+        const from = toS(e.fromX, e.fromY);
+        const to = toS(e.x, e.y);
+        fx.ring(from.x, from.y, { color: '#c9a6ff', radius: 36, life: 0.42, width: 2.2 });
+        fx.ring(to.x, to.y, { color: '#c9a6ff', radius: 44, life: 0.46, width: 2.5 });
+        fx.tracer(from.x, from.y, to.x, to.y, { color: '#c9a6ff', life: 0.22, size: 3, width: 2 });
+        synth.sfxTeleport();
+        break;
+      }
+
+      case 'portalUse': {
+        const from = toS(e.fromX, e.fromY);
+        const to = toS(e.x, e.y);
+        fx.ring(from.x, from.y, { color: '#c79bff', radius: 42, life: 0.42, width: 2.4 });
+        fx.ring(to.x, to.y, { color: '#c79bff', radius: 52, life: 0.46, width: 2.6 });
+        fx.tracer(from.x, from.y, to.x, to.y, { color: '#c79bff', life: 0.24, size: 3, width: 2 });
+        synth.sfxTeleport();
+        break;
+      }
+
+      case 'bossPhase': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ff5f7a', radius: 170, life: 0.6, width: 4 });
+        fx.addShake(reduced ? 2 : 8);
+        synth.sfxModeShift();
+        fx.text(p.x, p.y - 30, `${e.name || 'BOSS'}: FAZA ${e.phase}`, { color: '#ff8a3d', size: 14, life: 1.25, vy: -16 });
+        announce(`${e.name || 'Boss'} wchodzi w fazę ${e.phase}.`);
+        break;
+      }
+
+      case 'bossDefeated': {
+        const p = toS(e.x, e.y);
+        const info = game.getBossInfo ? game.getBossInfo() : null;
+        const mini = info && info.kind === 'miniboss';
+        fx.ring(p.x, p.y, { color: '#ffcf3f', radius: 220, life: 0.8, width: 5 });
+        fx.ring(p.x, p.y, { color: '#ff5f7a', radius: 320, life: 1.0, width: 3.5, delay: 0.08 });
+        fx.burst(p.x, p.y, {
+          count: reduced ? 24 : 56,
+          colors: ['#ffcf3f', '#ff7a3d', '#ff5fd8', '#ffffff', '#3ff2ff'],
+          speed: [70, 360],
+          size: [2, 5.5],
+          life: [0.5, 1.0],
+          drag: 2.1,
+        });
+        if (!reduced) fx.setFlash('#ffd76a', 0.22, 3);
+        fx.addShake(reduced ? 3 : 12);
+        const label = mini ? 'MINI-BOSS POKONANY!' : 'BOSS POKONANY!';
+        fx.text(p.x, p.y - 34, label, { color: '#ffcf3f', size: 18, life: 1.4, vy: -18 });
+        fx.text(p.x, p.y - 12, (e.name || 'BOSS').toUpperCase(), { color: '#ffffff', size: 12, life: 1.3, vy: -12 });
+        synth.sfxBossDefeated();
+        vibrate(60, save.settings.vibration);
+        announce(`${e.name || 'Boss'} pokonany! +${formatNumber(e.points || 0)} punktów.`);
+        break;
+      }
+
+      case 'revive': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#6dffb0', radius: 190, life: 0.8, width: 4 });
+        fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.55, width: 2, delay: 0.05 });
+        fx.burst(p.x, p.y, {
+          count: 36,
+          colors: ['#6dffb0', '#ffe14a', '#ffffff'],
+          speed: [60, 280],
+          size: [2, 5],
+          life: [0.4, 0.85],
+          drag: 2.2,
+        });
+        if (!reduced) fx.setFlash('#b6ffd8', 0.16, 3.4);
+        fx.text(p.x, p.y - 32, 'DRUGA SZANSA!', { color: '#6dffb0', size: 17, life: 1.3, vy: -18 });
+        synth.sfxExtraLife();
+        announce('Druga szansa! Wracasz do gry z chwilową nietykalnością.');
+        break;
+      }
+
+      case 'comboKept': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.text(p.x, p.y - 28, `KOMBO ×${formatMult(game.getComboMultiplier())} UTRZYMANE`, {
+          color: '#b69bff',
+          size: 12,
+          life: 1.05,
+          vy: -14,
+        });
+        break;
+      }
+
+      case 'shieldGain': {
+        const p = toS(game.pac.x, game.pac.y);
+        if (e.source !== 'frenzy') {
+          fx.ring(p.x, p.y, { color: '#5cecff', radius: 52, life: 0.42, width: 2.4 });
+          fx.text(p.x, p.y - 26, `TARCZA ×${e.shield}`, { color: '#5cecff', size: 12, life: 0.95, vy: -14 });
+        }
+        if (e.source === 'combo' || e.source === 'crystal') synth.sfxShield();
+        break;
+      }
+
+      case 'shieldRegen': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.sparkle(p.x, p.y, '#5cecff', 5);
+        break;
+      }
+
+      case 'fruitExpire': {
+        ui.fruitOutcome = 'expired';
+        const p = toS(game.fruit.x, game.fruit.y);
+        fx.text(p.x, p.y - 14, 'Kryształ przepadł', { color: '#9aa6d6', size: 11, life: 1.05, vy: -18 });
+        announce('Kryształ zniknął z planszy.');
+        break;
+      }
+
+      case 'shieldBreak': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#4fe9ff', radius: 160, life: 0.6, width: 4 });
+        fx.ring(p.x, p.y, { color: '#ffffff', radius: 90, life: 0.42, width: 2, delay: 0.04 });
+        fx.burst(p.x, p.y, {
+          count: 28,
+          colors: ['#4fe9ff', '#9ff7ff', '#ffffff', '#7b6bff'],
+          speed: [50, 250],
+          size: [2, 5],
+          life: [0.35, 0.75],
+          drag: 2.5,
+        });
+        fx.text(p.x, p.y - 28, 'TARCZA!', { color: '#5cecff', size: 16, life: 1.1 });
+        if (!reduced) fx.setFlash('#5cecff', 0.2, 3.6);
+        fx.addShake(reduced ? 2 : 7);
+        synth.sfxShield();
+        vibrate(35, save.settings.vibration);
+        announce('Tarcza pochłonęła zderzenie. Chwilowa nietykalność.');
+        break;
+      }
+
+      case 'pacDeath': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ff4d7a', radius: 180, life: 0.72, width: 4 });
+        fx.burst(p.x, p.y, {
+          count: 38,
+          colors: ['#ffe14a', '#ff9f2e', '#ff4d7a', '#ffffff'],
+          speed: [50, 280],
+          size: [2, 5.5],
+          life: [0.4, 0.9],
+          drag: 2.2,
+        });
+        if (!reduced) fx.setFlash('#ff3d71', 0.26, 2.8);
+        fx.addShake(reduced ? 4 : 15);
+        synth.setFrenzy(false);
+        synth.sfxDeath();
+        setFrenzyVisual(false);
+        vibrate(90, save.settings.vibration);
+        if (!replaying) setOverlay(null);
+        announce(e.lives > 0 ? `Straciłeś życie. Pozostało żyć: ${e.lives}.` : 'Straciłeś ostatnie życie.');
+        break;
+      }
+
+      case 'extraLife': {
+        const p = toS(game.pac.x, game.pac.y);
+        if (e.reason === 'doublePick') {
+          fx.ring(p.x, p.y, { color: '#ffe14a', radius: 90, life: 0.5, width: 3 });
+          fx.text(p.x, p.y - 30, '−1 ŻYCIE • PODWÓJNY WYBÓR', { color: '#ffe14a', size: 12.5, life: 1.15, vy: -14 });
+          synth.sfxUI();
+          announce('Podwójny wybór opłacony życiem.');
+        } else {
+          fx.ring(p.x, p.y, { color: '#6dffb0', radius: 125, life: 0.68, width: 3 });
+          fx.sparkle(p.x, p.y, '#6dffb0', 14);
+          fx.text(p.x, p.y - 30, '+1 ŻYCIE', { color: '#6dffb0', size: 16, life: 1.25 });
+          synth.sfxExtraLife();
+          announce('Dodatkowe życie!');
+        }
+        break;
+      }
+
+      case 'tokenGain': {
+        const amount = Number(e.amount) || 0;
+        if (amount > 0) {
+          const p = toS(game.pac.x, game.pac.y);
+          fx.ring(p.x, p.y, { color: '#3ff2ff', radius: 60, life: 0.42, width: 2.4 });
+          fx.text(p.x, p.y - 26, `+${amount} ŻETON${amount > 1 ? 'Y' : ''}`, { color: '#3ff2ff', size: 14, life: 1.1, vy: -16 });
+          synth.sfxToken();
+          if (e.source === 'boss' || e.source === 'contract') announce(`+${amount} żetonów.`);
+        }
+        ui.tokensCache = -1;
+        break;
+      }
+
+      case 'shopPurchase': {
+        synth.sfxBuy();
+        const p = toS(game.pac.x, game.pac.y);
+        let msg = 'Zakup w automacie.';
+        if (e.item === 'reroll') msg = 'Przerzut: nowe karty w drafcie.';
+        else if (e.item === 'discard') msg = 'Wyrzuć kartę: kliknij ofertę do usunięcia.';
+        else if (e.item === 'life') msg = 'Dodatkowe życie kupione.';
+        else if (e.item === 'stack') {
+          const card = UPGRADES[e.augmentId];
+          msg = `Ulepszono augment: ${card ? card.name : e.augmentId} (×${e.stacks}).`;
+          fx.text(p.x, p.y - 30, `${(card ? card.name : 'AUGMENT').toUpperCase()} ×${e.stacks}`, { color: card ? card.color : '#c79bff', size: 13, life: 1.2, vy: -16 });
+        } else if (e.item === 'crystal') msg = `Kryształ z automatu: ${e.effectName || e.effect}.`;
+        fx.text(p.x, p.y - 16, `−${e.cost} ŻETONÓW`, { color: '#ff8a3d', size: 12.5, life: 1.0, vy: -14 });
+        announce(msg);
+        syncDraftFromGame();
+        if (!replaying) {
+          if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+          if (ui.overlay === 'shop') renderShop();
+        }
+        break;
+      }
+
+      case 'contractComplete': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#8dffdc', radius: 140, life: 0.65, width: 3.5 });
+        fx.sparkle(p.x, p.y, '#8dffdc', 12);
+        fx.text(p.x, p.y - 34, `KONTRAKT: +${e.tokens} ŻETONÓW`, { color: '#8dffdc', size: 14, life: 1.35, vy: -16 });
+        synth.sfxContract();
+        announce(`Kontrakt ukończony: ${e.name}. +${e.tokens} żetonów i ${formatNumber(e.points)} punktów.`);
+        break;
+      }
+
+      case 'contractFailed': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.text(p.x, p.y - 34, 'KONTRAKT NIEUDANY', { color: '#ff5f7a', size: 13.5, life: 1.25, vy: -14 });
+        synth.sfxContractFail();
+        announce(`Kontrakt nieudany: ${e.name}.`);
+        break;
+      }
+
+      case 'contractProgress': {
+        if (E.contractCard && !E.contractCard.hidden) {
+          if (e.id === 'ghostChain') {
+            setText(E.uiContractProgress, `${Math.min(e.target, e.progress)} / ${e.target}`);
+            setWidth(E.uiContractFill, clamp01((e.progress || 0) / Math.max(1, e.target || 1)) * 100);
+            ui.contractSig = '';
+          }
+        }
+        break;
+      }
+
+      case 'curseGain': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ff4f6d', radius: 180, life: 0.7, width: 4 });
+        fx.text(p.x, p.y - 34, `KLĄTWA: ${(e.name || '').toUpperCase()}`, { color: '#ff5f7a', size: 14, life: 1.6, vy: -14 });
+        if (!reduced) fx.setFlash('#ff3d71', 0.14, 3);
+        fx.addShake(reduced ? 2 : 7);
+        synth.sfxCurse();
+        announce(`Klątwa: ${e.name}. ${e.desc || ''}`);
+        ui.cursesSig = '';
+        break;
+      }
+
+      case 'pactTaken': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#c79bff', radius: 200, life: 0.8, width: 4 });
+        fx.burst(p.x, p.y, { count: 30, colors: ['#c79bff', '#ff4f6d', '#ffe14a', '#ffffff'], speed: [60, 260], size: [2, 5], life: [0.4, 0.9], drag: 2.2 });
+        fx.text(p.x, p.y - 48, `PAKT: ${(e.augmentName || '').toUpperCase()}`, { color: '#c79bff', size: 15, life: 1.5, vy: -16 });
+        synth.sfxPact();
+        announce(`Pakt zawarty: ${e.augmentName} za klątwę ${e.curseName}.`);
+        break;
+      }
+
+      case 'pactDeclined': {
+        synth.sfxUI();
+        announce('Pakt odrzucony.');
+        break;
+      }
+
+      case 'upgradeDiscarded': {
+        synth.sfxUI();
+        syncDraftFromGame();
+        if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+        const card = UPGRADES[e.id];
+        announce(`Wyrzucono kartę: ${card ? card.name : e.id}.`);
+        break;
+      }
+
+      case 'draftReroll': {
+        synth.sfxUI();
+        syncDraftFromGame();
+        if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+        announce(e.free ? 'Darmowy przerzut kart.' : 'Przerzut kart.');
+        break;
+      }
+
+      case 'draftRecycle': {
+        synth.sfxUI();
+        syncDraftFromGame();
+        if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+        const card = UPGRADES[e.removed];
+        announce(`Recykling: usunięto ${card ? card.name : e.removed}.`);
+        break;
+      }
+
+      case 'draftDouble': {
+        synth.sfxUI();
+        syncDraftFromGame();
+        if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+        announce(e.paid === 'tokens' ? 'Podwójny wybór opłacony 3 żetonami. Wybierz drugą kartę.' : 'Podwójny wybór opłacony życiem. Wybierz drugą kartę.');
+        break;
+      }
+
+      case 'abilityUsed': {
+        const p = toS(e.x, e.y);
+        if (e.id === 'dash') {
+          fx.ring(p.x, p.y, { color: '#3ff2ff', radius: 70, life: 0.4, width: 3 });
+          fx.tracer(p.x, p.y, p.x, p.y, { color: '#3ff2ff', life: 0.18, size: 2, width: 2 });
+          fx.text(p.x, p.y - 26, 'DASH!', { color: '#3ff2ff', size: 14, life: 0.85, vy: -14 });
+          synth.sfxAbility('dash');
+          vibrate(15, save.settings.vibration);
+        } else if (e.id === 'bomb') {
+          fx.ring(p.x, p.y, { color: '#ff8a3d', radius: 210, life: 0.62, width: 4.5 });
+          fx.ring(p.x, p.y, { color: '#ffe14a', radius: 130, life: 0.48, width: 3, delay: 0.04 });
+          fx.burst(p.x, p.y, { count: reduced ? 18 : 40, colors: ['#ff8a3d', '#ffe14a', '#ffffff', '#ff4fd8'], speed: [60, 300], size: [2, 5.5], life: [0.35, 0.8], drag: 2.4 });
+          if (!reduced) fx.setFlash('#ffb347', 0.2, 3.2);
+          fx.addShake(reduced ? 3 : 11);
+          fx.text(p.x, p.y - 32, 'BOMBA!', { color: '#ff8a3d', size: 17, life: 1.1, vy: -16 });
+          synth.sfxAbility('bomb');
+          vibrate(45, save.settings.vibration);
+          announce(`Bomba: trafiono ${e.hit ? e.hit.length : 0} duchów.`);
+        } else if (e.id === 'freeze') {
+          fx.ring(p.x, p.y, { color: '#9ff7ff', radius: 190, life: 0.7, width: 4 });
+          fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.5, width: 2, delay: 0.05 });
+          fx.burst(p.x, p.y, { count: 26, colors: ['#9ff7ff', '#ffffff', '#3ff2ff'], speed: [40, 200], size: [1.8, 4.5], life: [0.35, 0.75], drag: 2.6 });
+          if (!reduced) fx.setFlash('#9ff7ff', 0.16, 3.4);
+          fx.text(p.x, p.y - 32, `ZAMROŻENIE ${e.duration.toFixed(1)} s`, { color: '#9ff7ff', size: 15, life: 1.2, vy: -16 });
+          synth.sfxFreeze();
+          synth.sfxAbility('freeze');
+          announce(`Zamrożenie na ${e.duration.toFixed(1)} sekundy.`);
+        }
+        break;
+      }
+
+      case 'abilityCharged': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: abilityDef(e.id)?.color || '#3ff2ff', radius: 54, life: 0.4, width: 2.2 });
+        synth.sfxToken();
+        break;
+      }
+
+      case 'ghostSplit': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#8dffdc', radius: 64, life: 0.46, width: 3 });
+        fx.burst(p.x, p.y, { count: 18, colors: ['#8dffdc', '#ffffff', '#3ff2ff'], speed: [40, 190], size: [1.8, 4.4], life: [0.3, 0.65], drag: 2.6 });
+        fx.text(p.x, p.y - 22, `PĘKA NA ${e.count}!`, { color: '#8dffdc', size: 12.5, life: 1.05, vy: -14 });
+        synth.sfxSplit();
+        announce('Splitter pękł na dwa duchy.');
+        break;
+      }
+
+      case 'ghostSummon': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ffb347', radius: 54, life: 0.46, width: 2.6 });
+        synth.sfxTeleport();
+        break;
+      }
+
+      case 'mimikReveal': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#ff7be8', radius: 58, life: 0.45, width: 3 });
+        fx.burst(p.x, p.y, { count: 16, colors: ['#ff7be8', '#ffffff', '#ff4fd8'], speed: [40, 180], size: [1.8, 4.2], life: [0.3, 0.6], drag: 2.8 });
+        fx.text(p.x, p.y - 22, 'MIMIK!', { color: '#ff7be8', size: 13, life: 1.0, vy: -14 });
+        synth.sfxModeShift();
+        break;
+      }
+
+      case 'guardBlock': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#4dffc8', radius: 30, life: 0.34, width: 2.2 });
+        synth.sfxShield();
+        break;
+      }
+
+      case 'turnCharge': {
+        const p = toS(e.x, e.y);
+        fx.sparkle(p.x, p.y, '#ffe14a', 6);
+        break;
+      }
+
+      case 'evolutionGained': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: e.color || '#8dffdc', radius: 190, life: 0.75, width: 4 });
+        fx.ring(p.x, p.y, { color: '#ffffff', radius: 120, life: 0.5, width: 2, delay: 0.05 });
+        fx.burst(p.x, p.y, { count: reduced ? 20 : 38, colors: [e.color || '#8dffdc', '#ffffff', '#ffe14a'], speed: [60, 280], size: [2, 5.2], life: [0.4, 0.85], drag: 2.2 });
+        if (!reduced) fx.setFlash(e.color || '#8dffdc', 0.16, 3.4);
+        fx.text(p.x, p.y - 40, `EWOLUCJA: ${(e.name || '').toUpperCase()}`, { color: e.color || '#8dffdc', size: 16, life: 1.6, vy: -16 });
+        synth.sfxEvolution();
+        announce(`Ewolucja augmentu: ${e.name}!`);
+        break;
+      }
+
+      case 'upgradeChosen': {
+        const upgrade = UPGRADES[e.id];
+        ui.picking = false;
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: upgrade ? upgrade.color : '#7fe9ff', radius: 150, life: 0.7, width: 3.5 });
+        fx.text(p.x, p.y - 34, `${upgrade ? upgrade.name : 'AUGMENT'} ×${e.stacks}`, {
+          color: upgrade ? upgrade.color : '#ffffff',
+          size: 14,
+          life: 1.35,
+        });
+        if (!replaying) {
+          synth.sfxUpgrade();
+          if (e.double) {
+            ui.pendingUpgradeAt = 0;
+            syncDraftFromGame();
+            if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+            announce(`Wybrano augment: ${upgrade ? upgrade.name : e.id}. Wybierz drugą kartę.`);
+          } else {
+            ui.pendingUpgradeAt = 0;
+            ui.draftInfo = null;
+            ui.recycleMode = false;
+            setOverlay(null);
+            synth.setFrenzy(false);
+            synth.setPaused(false);
+            setFrenzyVisual(false);
+            announce(`Wybrano augment: ${upgrade ? upgrade.name : e.id}.`);
+          }
+        }
+        break;
+      }
+
+      case 'levelClear': {
+        ui.fruitOutcome = null;
+        ui.picking = false;
+        if (replaying) {
+          synth.sfxLevelClear();
+          break;
+        }
+        const rogue = game.isRogueliteLike();
+        synth.setFrenzy(false);
+        synth.setPaused(false);
+        setFrenzyVisual(false);
+        if (rogue) {
+          ui.draftInfo = {
+            level: e.level,
+            bonus: e.bonus,
+            baseBonus: e.baseBonus || 0,
+            score: e.score,
+            cycleBonus: e.cycleBonus || 0,
+            cycle: e.cycle || game.cycle || getCycle(e.level),
+            offers: [...e.offers],
+            nextLevel: e.nextLevel || e.level + 1,
+            mode: e.mode || game.mode,
+            tokens: e.tokens || 0,
+            currentTokens: e.currentTokens ?? game.tokens,
+            contract: e.contract || null,
+            pactOffer: game.pactOffer || null,
+          };
+          ui.pendingUpgradeAt = performance.now() + (reduced ? 320 : 850);
+        } else {
+          ui.draftInfo = null;
+          ui.pendingUpgradeAt = 0;
+        }
+        setOverlay(null);
+        synth.sfxLevelClear();
+        commitRecords();
+        if (e.cycleBonus > 0) synth.sfxCycle();
+
+        const clearedCycle = rogue && e.level % 5 === 0;
+        if (clearedCycle) {
+          ui.cycleClearedThisRun = true;
+          if (game.ascension > (save.bestAscension || 0)) save.bestAscension = game.ascension;
+        }
+        evaluateRunAchievements({
+          cycleCleared: !!ui.cycleClearedThisRun,
+          finishedDaily: false,
+        });
+
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffe14a', radius: 210, life: 0.72, width: 4 });
+        fx.ring(p.x, p.y, { color: '#ff4fd8', radius: 310, life: 0.92, width: 3, delay: 0.1 });
+        fx.burst(p.x, p.y, {
+          count: reduced ? 22 : 48,
+          colors: ['#ffe14a', '#ff9f2e', '#ff4fd8', '#3ff2ff', '#ffffff'],
+          speed: [70, 340],
+          size: [2, 5.5],
+          life: [0.5, 1.0],
+          drag: 2.1,
+        });
+        if (!reduced) fx.setFlash('#ffe9a6', 0.2, 3);
+        const tail = rogue
+          ? 'Wybierz augment.'
+          : e.mode === 'bossrush'
+            ? `Etap ${e.bossrushStage} ukończony. Następny boss!`
+            : 'Następna fala!';
+        announce(
+          `Fala ${e.level} ukończona. Bonus ${formatNumber(e.bonus)} punktów${e.cycleBonus > 0 ? ` i premia cyklu ${formatNumber(e.cycleBonus)}` : ''}. ${tail}`,
+        );
+        break;
+      }
+
+      case 'gameOver': {
+        if (replaying) {
+          ui.replay.finished = true;
+          announce('Powtórka zakończona.');
+          break;
+        }
+        synth.setFrenzy(false);
+        synth.setPaused(false);
+        synth.setTrack('menu');
+        setFrenzyVisual(false);
+        synth.sfxGameOver();
+        ui.picking = false;
+        ui.pendingUpgradeAt = 0;
+        ui.draftInfo = null;
+        ui.recycleMode = false;
+        setOverlay(null);
+        const isNewRecord = e.score > ui.recordAtRunStart && e.score > 0;
+        const result = finalizeRunOnGameOver(e) || { fresh: [] };
+        fillGameover(e, isNewRecord, result.fresh);
+        setOverlay('gameover');
+        announce(`Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`);
+        if (result.fresh && result.fresh.length) announceAchievements(result.fresh);
+        break;
+      }
+
+      default:
+        break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Replay recording + deterministic playback
+// ---------------------------------------------------------------------------
+function recordInput(type, data = {}) {
+  if (!ui.recording || ui.replay.active) return;
+  if (ui.recording.inputs.length >= REPLAY_MAX_INPUTS) return;
+  const clean = sanitizeInput({ t: (game.runStats && game.runStats.time) || 0, type, ...data });
+  if (clean) ui.recording.inputs.push(clean);
+}
+
+function applyReplayInput(inp) {
+  if (!inp) return;
+  try {
+    switch (inp.type) {
+      case 'dir':
+        if (!game.paused && (game.state === 'ready' || game.state === 'playing')) game.setDirection(inp.dir);
+        break;
+      case 'frenzy':
+        if (!game.paused && game.state === 'playing') game.activateFrenzy();
+        break;
+      case 'ability':
+        if (!game.paused) game.useAbility(inp.ability);
+        break;
+      case 'upgrade':
+        if (game.state === 'levelclear') {
+          if (inp.id && game.offers.includes(inp.id)) game.chooseUpgrade(inp.id);
+          else game.chooseUpgrade(inp.id || inp.index);
+        }
+        break;
+      case 'pact':
+        if (game.state === 'levelclear') game.takePact();
+        break;
+      case 'declinePact':
+        game.declinePact();
+        break;
+      case 'shop':
+        if (game.state === 'levelclear') {
+          const item = inp.item || (SHOP_ITEMS[inp.index || 0] && SHOP_ITEMS[inp.index || 0].id);
+          if (item) game.buyShopItem(item);
+        }
+        break;
+      case 'draftMod':
+        if (game.state === 'levelclear') {
+          if (inp.mod === 'freeReroll') game.rerollDraft(true);
+          else if (inp.mod === 'recycle') game.recycleOffer(inp.index || 0);
+          else if (inp.mod === 'doublePick') game.doublePickDraft(Number(inp.index) === 1);
+        }
+        break;
+      default:
+        break;
+    }
+  } catch {
+    // A malformed replay input must never break the frame loop.
+  }
+}
+
+function applyDueReplayInputs() {
+  const r = ui.replay;
+  if (!r.active || r.finished || !r.rec) return;
+  const inputs = r.rec.inputs || [];
+  let steps = 0;
+  while (r.index < inputs.length && inputs[r.index].t <= r.time + 1e-6 && steps < 120) {
+    applyReplayInput(inputs[r.index]);
+    r.index++;
+    steps++;
+  }
+  if (steps > 0) {
+    const events = game.drainEvents();
+    if (events.length) processEvents(events);
+  }
+}
+
+function startReplay() {
+  const rec = normalizeReplay(save.lastReplay);
+  if (!rec) {
+    announce(lang() === 'en' ? 'No saved replay.' : 'Brak zapisanej powtórki.');
+    refreshMenu();
+    return false;
+  }
+  if (ui.helpOpen) closeHelp();
+  synth.ensure();
+  synth.sfxUI();
+  ui.recording = null;
+  ui.draftInfo = null;
+  ui.pendingUpgradeAt = 0;
+  ui.picking = false;
+  ui.recycleMode = false;
+  fx.clear();
+  synth.setFrenzy(false);
+  synth.setPaused(false);
+  setFrenzyVisual(false);
+  game = new Game({
+    seed: rec.mode === 'classic' ? null : rec.seed,
+    mode: rec.mode,
+    ascension: rec.ascension,
+    character: rec.character,
+  });
+  ui.replay = {
+    active: true,
+    rec,
+    index: 0,
+    time: 0,
+    speed: 1,
+    finished: false,
+  };
+  // Hide all modal overlays; the replay bar lives outside the overlay stack.
+  setOverlay(null);
+  game.startRun();
+  processEvents(game.drainEvents());
+  E.replayOverlay.hidden = false;
+  E.btnReplaySpeed.disabled = false;
+  setText(E.replayTitle, tr('replay.title', 'POWTÓRKA'));
+  setText(E.replayInfo, replaySummary(rec));
+  setText(E.replaySpeedLabel, '1×');
+  applyBiome(game.getBiome(), true);
+  updateHUD(true);
+  announce(`${tr('replay.title', 'Powtórka')}: ${replaySummary(rec)}`);
+  lastFrame = performance.now();
+  return true;
+}
+
+function exitReplay(silent = false) {
+  if (!ui.replay.active) return;
+  ui.replay = { active: false, rec: null, index: 0, speed: 1, time: 0, finished: false };
+  E.replayOverlay.hidden = true;
+  if (E.btnReplaySpeed) E.btnReplaySpeed.disabled = false;
+  if (silent) return;
+  goToMenu();
+  announce(lang() === 'en' ? 'Replay closed. Main menu.' : 'Powtórka zakończona. Menu główne.');
+}
+
+function toggleReplaySpeed() {
+  if (!ui.replay.active) return;
+  const speeds = [1, 2, 4];
+  const idx = speeds.indexOf(ui.replay.speed);
+  ui.replay.speed = speeds[(idx + 1) % speeds.length];
+  setText(E.replaySpeedLabel, `${ui.replay.speed}×`);
+  synth.ensure();
+  synth.sfxUI();
+  announce(`${lang() === 'en' ? 'Replay speed' : 'Prędkość powtórki'}: ${ui.replay.speed}×`);
+}
+
+// ---------------------------------------------------------------------------
+// Input: keyboard, d-pad, swipe and gamepad
+// ---------------------------------------------------------------------------
+function isEditableTarget(target) {
+  if (!target || !(target instanceof Element)) return false;
+  const tag = target.tagName;
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (tag === 'INPUT') {
+    const type = (target.getAttribute('type') || 'text').toLowerCase();
+    return !['button', 'submit', 'reset', 'checkbox', 'radio', 'range', 'file'].includes(type);
+  }
+  return !!target.isContentEditable;
+}
+
+function applyPlayerDirection(dir, record = true) {
+  if (ui.replay.active || game.paused || ui.overlay || ui.helpOpen) return false;
+  if (game.state !== 'ready' && game.state !== 'playing') return false;
+  // "Lustrzany Labirynt" mirrors the drawn scene; swap left/right for the
+  // engine so the player's controls stay screen-relative (left = left).
+  const mirror = !!(game.mutator && game.mutator.mods && game.mutator.mods.mirrorBoard);
+  let engineDir = dir;
+  if (mirror) {
+    if (dir === 'left') engineDir = 'right';
+    else if (dir === 'right') engineDir = 'left';
+  }
+  game.setDirection(engineDir);
+  if (record) recordInput('dir', { dir: engineDir });
+  pulseDpad(dir);
+  return true;
+}
+
 function handleKeydown(e) {
   if (e.defaultPrevented) return;
   const key = e.key;
   const lower = typeof key === 'string' ? key.toLowerCase() : '';
+  const code = e.code || '';
+
+  // Key remapping captures the very next key press.
+  if (ui.remapAction && ui.overlay === 'settings') {
+    e.preventDefault();
+    if (e.repeat) return;
+    const nextCode = code || (key && key.length === 1 ? `Key${key.toUpperCase()}` : key === ' ' ? 'Space' : key);
+    const actionId = ui.remapAction;
+    const t = KEY_REMAP_TEXT[lang()] || KEY_REMAP_TEXT.pl;
+    if (!nextCode) return;
+    if (nextCode === 'Escape') {
+      ui.remapAction = null;
+      ui.remapMessage = '';
+      renderKeyRemap();
+      synth.sfxUI();
+      announce(t.cancel);
+      return;
+    }
+    const keys = save.settings.keys;
+    const duplicate = KEY_ACTIONS.find((a) => a.id !== actionId && keys[a.id] === nextCode);
+    if (duplicate) {
+      ui.remapMessage = `${t.duplicate}: ${keyActionLabel(duplicate)}.`;
+      renderKeyRemap();
+      synth.ensure();
+      synth.sfxContractFail();
+      announce(ui.remapMessage);
+      return;
+    }
+    keys[actionId] = nextCode;
+    ui.remapAction = null;
+    ui.remapMessage = '';
+    persistSave();
+    renderKeyRemap();
+    buildAbilityChips();
+    updateHUD(true);
+    synth.ensure();
+    synth.sfxUI();
+    announce(`${t.saved} ${keyActionLabel(KEY_ACTIONS.find((a) => a.id === actionId) || { id: actionId, label: actionId })}: ${formatKeyCode(nextCode)}.`);
+    return;
+  }
 
   if (ui.helpOpen) {
-    if (key === 'Escape' || lower === 'h') {
+    if (key === 'Escape' || lower === 'h' || key === '?') {
       e.preventDefault();
       closeHelp();
     }
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const editable = isEditableTarget(e.target);
+  if (editable && code !== 'Escape' && key !== 'Escape') return;
+
+  // Replay mode: only global toggles and exit.
+  if (ui.replay.active) {
+    if (lower === 'm') {
+      e.preventDefault();
+      toggleSound();
+    } else if (lower === 'f') {
+      e.preventDefault();
+      toggleFullscreen();
+    } else if (key === 'Escape') {
+      e.preventDefault();
+      exitReplay(false);
+    }
+    return;
+  }
 
   if (lower === 'm') {
     e.preventDefault();
@@ -1673,52 +3989,131 @@ function handleKeydown(e) {
     toggleFullscreen();
     return;
   }
-  if (lower === 'h') {
-    e.preventDefault();
-    if (!e.repeat) openHelp();
+  if (lower === 'h' || key === '?') {
+    if (!ui.overlay || ui.overlay === 'menu' || ui.overlay === 'pause') {
+      e.preventDefault();
+      if (!e.repeat) openHelp();
+    }
     return;
   }
 
+  const ov = ui.overlay;
+  if (ov === 'confirm') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      closeConfirm(false);
+    }
+    return;
+  }
+  if (ov === 'settings') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      closeSettingsPanel();
+    }
+    return;
+  }
+  if (ov === 'achievements' || ov === 'stats') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      returnFromInfoPanel();
+    }
+    return;
+  }
+  if (ov === 'tutorial') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      closeTutorial(true);
+    } else if (key === 'ArrowRight' || key === 'Enter') {
+      if (key === 'Enter' && document.activeElement instanceof HTMLButtonElement) return;
+      e.preventDefault();
+      tutorialNext();
+    } else if (key === 'ArrowLeft' && ui.tutorialIndex > 0) {
+      e.preventDefault();
+      ui.tutorialIndex--;
+      renderTutorial();
+    }
+    return;
+  }
+  if (ov === 'shop') {
+    if (key === 'Escape') {
+      e.preventDefault();
+      closeShop();
+    }
+    return;
+  }
+  if (ov === 'menu') {
+    if (key === 'Escape' && editable && e.target && typeof e.target.blur === 'function') e.target.blur();
+    return;
+  }
+  if (ov === 'gameover') return;
+
   // Upgrade draft: 1..9 picks a card. Focused card also responds to Enter.
   if (game.state === 'levelclear') {
-    if (ui.overlay === 'upgrade' && /^[1-9]$/.test(key)) {
-      const index = Number(key) - 1;
-      if (index >= 0 && index < game.offers.length) {
+    if (ov === 'upgrade') {
+      if (/^[1-9]$/.test(key)) {
+        const index = Number(key) - 1;
+        if (index >= 0 && index < game.offers.length) {
+          e.preventDefault();
+          pickUpgrade(index);
+        }
+      } else if (key === 'Escape' && ui.recycleMode) {
         e.preventDefault();
-        pickUpgrade(index);
+        ui.recycleMode = false;
+        synth.sfxUI();
+        if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
       }
     }
     return;
   }
 
-  // Menu / game over overlays rely on focused buttons + native Enter/Space.
+  if (ov === 'pause') {
+    if (key === 'Escape' || lower === 'p') {
+      e.preventDefault();
+      if (!e.repeat) resumeGame();
+    }
+    return;
+  }
+  if (ov) return;
   if (game.state === 'menu' || game.state === 'gameover') return;
 
-  const dirMap = {
-    arrowup: 'up',
-    arrowdown: 'down',
-    arrowleft: 'left',
-    arrowright: 'right',
-    w: 'up',
-    s: 'down',
-    a: 'left',
-    d: 'right',
+  const keys = (save.settings && save.settings.keys) || DEFAULT_KEYS;
+  const dirByCode = {
+    [keys.up]: 'up',
+    [keys.down]: 'down',
+    [keys.left]: 'left',
+    [keys.right]: 'right',
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+    KeyW: 'up',
+    KeyS: 'down',
+    KeyA: 'left',
+    KeyD: 'right',
   };
-  if (dirMap[lower]) {
+  const dir = dirByCode[code];
+  if (dir) {
     if (!game.paused) {
       e.preventDefault();
-      if (game.state === 'ready' || game.state === 'playing') game.setDirection(dirMap[lower]);
-      pulseDpad(dirMap[lower]);
+      applyPlayerDirection(dir);
     }
     return;
   }
 
-  if (key === ' ' || key === 'Spacebar' || e.code === 'Space') {
+  if (code === keys.frenzy || code === 'Space' || key === ' ' || key === 'Spacebar') {
     if (!game.paused && (game.state === 'playing' || game.state === 'ready')) {
       e.preventDefault();
       if (!e.repeat) triggerFrenzy();
     }
     return;
+  }
+
+  for (const id of ABILITY_IDS) {
+    if (code && code === keys[id]) {
+      e.preventDefault();
+      if (!e.repeat) useAbilityFromUI(id);
+      return;
+    }
   }
 
   if (key === 'Escape' || lower === 'p') {
@@ -1728,7 +4123,7 @@ function handleKeydown(e) {
     return;
   }
 
-  if (key === 'Enter' && !(document.activeElement instanceof HTMLButtonElement)) {
+  if (key === 'Enter' && !(document.activeElement instanceof HTMLButtonElement) && !isEditableTarget(document.activeElement)) {
     if (game.state === 'playing' || game.state === 'ready') {
       e.preventDefault();
       triggerFrenzy();
@@ -1743,15 +4138,59 @@ function pulseDpad(dir) {
   window.setTimeout(() => btn.classList.remove('is-pressed'), 110);
 }
 
+function pollGamepad(now) {
+  if (!navigator.getGamepads) return;
+  let pads;
+  try {
+    pads = Array.from(navigator.getGamepads());
+  } catch {
+    return;
+  }
+  const pad = pickActivePad(pads);
+  if (!pad) return;
+  const snap = snapshotPad(pad);
+  if (!snap) return;
+  const actions = edgePadActions(snap, ui.padState, now);
+  if (!actions || !actions.length) return;
+  const modalOpen = !!ui.overlay || ui.helpOpen;
+  for (const action of actions) {
+    if (action.type === 'dir') {
+      if (!modalOpen) applyPlayerDirection(action.dir);
+    } else if (action.type === 'frenzy') {
+      if (!modalOpen) triggerFrenzy();
+    } else if (action.type === 'ability') {
+      if (!modalOpen) useAbilityFromUI(action.ability);
+    } else if (action.type === 'pause') {
+      if (!ui.overlay && !ui.helpOpen) togglePause();
+      else if (ui.overlay === 'pause') resumeGame();
+      else if (ui.overlay === 'shop') closeShop();
+    } else if (action.type === 'help') {
+      if (!ui.overlay) openHelp();
+    }
+  }
+}
+
+function returnFromInfoPanel() {
+  synth.ensure();
+  synth.sfxUI();
+  refreshMenu();
+  setOverlay('menu');
+  focusOverlayPrimary();
+}
+
+// ---------------------------------------------------------------------------
+// Event binding
+// ---------------------------------------------------------------------------
 function bindEvents() {
   // First user gesture: unlock Web Audio and start the menu theme.
   const unlockAudio = () => {
     window.removeEventListener('pointerdown', unlockAudio, true);
     window.removeEventListener('keydown', unlockAudio, true);
     synth.ensure();
-    if (!synth.muted && !synth.musicOn && (game.state === 'menu' || game.state === 'gameover')) {
-      synth.setTrack('menu', true);
-      synth.startMusic('menu');
+    if (!synth.muted && (game.state === 'menu' || game.state === 'gameover') && !synth.musicOn && save.settings.musicOn) {
+      const track = game.state === 'menu' ? 'menu' : 'menu';
+      synth.setTrack(track, true);
+      synth.startMusic(track);
     }
   };
   window.addEventListener('pointerdown', unlockAudio, true);
@@ -1763,23 +4202,174 @@ function bindEvents() {
     E.btnSound.blur();
   });
   E.btnHelp.addEventListener('click', () => openHelp());
-  E.btnPause.addEventListener('click', () => togglePause());
+  E.btnPause.addEventListener('click', () => {
+    togglePause();
+    E.btnPause.blur();
+  });
   E.btnFullscreen.addEventListener('click', () => {
     toggleFullscreen();
     E.btnFullscreen.blur();
   });
   document.addEventListener('fullscreenchange', applyFullscreenUI);
 
-  // --- Menu / dialogs ------------------------------------------------------
-  E.btnStart.addEventListener('click', () => startRun());
+  // --- Menu ----------------------------------------------------------------
+  E.btnStart.addEventListener('click', () => startRun({ fromMenu: true }));
   E.btnHow.addEventListener('click', () => openHelp());
   E.btnCloseHelp.addEventListener('click', () => closeHelp());
+  E.btnTutorial.addEventListener('click', () => openTutorial('menu'));
+  E.btnAchievements.addEventListener('click', () => openAchievements());
+  E.btnStats.addEventListener('click', () => openStats());
+  E.btnSettings.addEventListener('click', () => openSettingsPanel('menu'));
+  E.btnReplay.addEventListener('click', () => startReplay());
+  E.btnSeedRandom.addEventListener('click', () => {
+    E.seedInput.value = randomSeedCode();
+    setMenuMessage('');
+    synth.ensure();
+    synth.sfxUI();
+    announce(lang() === 'en' ? 'Random seed drawn.' : 'Wylosowano seed.');
+    E.btnSeedRandom.blur();
+  });
+  E.btnWeekly.addEventListener('click', () => {
+    setMode('roguelite', { keepMessage: true });
+    E.seedInput.value = weeklySeed();
+    setMenuMessage(lang() === 'en' ? `Weekly challenge seed: ${E.seedInput.value}` : `Seed wyzwania tygodnia: ${E.seedInput.value}`);
+    refreshMenu();
+    synth.ensure();
+    synth.sfxUI();
+    announce(lang() === 'en' ? `Weekly seed ${E.seedInput.value}.` : `Seed tygodnia: ${E.seedInput.value}.`);
+  });
+  E.seedInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      startRun({ fromMenu: true });
+    }
+  });
+  E.ascSelect.addEventListener('change', () => {
+    ui.ascension = clampAscension(E.ascSelect.value);
+    refreshMenu();
+    synth.ensure();
+    synth.sfxUI();
+  });
+
+  // --- Pause ---------------------------------------------------------------
   E.btnResume.addEventListener('click', () => resumeGame());
   E.btnHelpPause.addEventListener('click', () => openHelp());
+  E.btnSettingsPause.addEventListener('click', () => openSettingsPanel('pause'));
   E.btnRestartPause.addEventListener('click', () => startRun());
   E.btnMenuPause.addEventListener('click', () => goToMenu());
+
+  // --- Draft / shop / pact -------------------------------------------------
+  E.btnPactAccept.addEventListener('click', () => acceptPact());
+  E.btnPactDecline.addEventListener('click', () => declinePact());
+  E.btnShop.addEventListener('click', () => openShop());
+  E.btnFreeReroll.addEventListener('click', () => draftFreeReroll());
+  E.btnRecycle.addEventListener('click', () => toggleRecycleMode());
+  E.btnDoublePickLife.addEventListener('click', () => draftDoublePick(false));
+  E.btnDoublePickTokens.addEventListener('click', () => draftDoublePick(true));
+  E.shopClose.addEventListener('click', () => closeShop());
+  E.shopItems.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = Array.from(E.shopItems.querySelectorAll('.shop-item:not(:disabled)'));
+    if (!items.length) return;
+    event.preventDefault();
+    const idx = items.indexOf(document.activeElement);
+    const next = event.key === 'ArrowDown' ? (idx + 1) % items.length : (idx - 1 + items.length) % items.length;
+    focusElement(items[next]);
+  });
+
+  // --- Game over -----------------------------------------------------------
   E.btnPlayAgain.addEventListener('click', () => startRun());
+  E.btnShareCard.addEventListener('click', () => downloadShareCard());
+  E.btnSaveReplay.addEventListener('click', () => downloadReplayFile());
   E.btnMenuGameover.addEventListener('click', () => goToMenu());
+
+  // --- Settings ------------------------------------------------------------
+  E.btnCloseSettings.addEventListener('click', () => closeSettingsPanel());
+  E.btnCloseSettingsBottom.addEventListener('click', () => closeSettingsPanel());
+  E.setMusicVol.addEventListener('input', () => {
+    save.settings.musicVol = Math.max(0, Math.min(1, Number(E.setMusicVol.value) || 0));
+    synth.setVolumes({ music: save.settings.musicVol, sfx: save.settings.sfxVol });
+    setText(E.setMusicVolVal, `${Math.round(save.settings.musicVol * 100)}%`);
+    persistSave();
+  });
+  E.setMusicVol.addEventListener('change', () => {
+    synth.ensure();
+    synth.sfxUI();
+  });
+  E.setSfxVol.addEventListener('input', () => {
+    save.settings.sfxVol = Math.max(0, Math.min(1, Number(E.setSfxVol.value) || 0));
+    synth.setVolumes({ music: save.settings.musicVol, sfx: save.settings.sfxVol });
+    setText(E.setSfxVolVal, `${Math.round(save.settings.sfxVol * 100)}%`);
+    persistSave();
+  });
+  E.setSfxVol.addEventListener('change', () => {
+    synth.ensure();
+    synth.sfxUI();
+  });
+  E.setMusicOn.addEventListener('change', () => {
+    save.settings.musicOn = !!E.setMusicOn.checked;
+    applySettings();
+    persistSave();
+    synth.ensure();
+    if (save.settings.musicOn) {
+      if (!synth.musicOn) synth.startMusic(game.state === 'menu' || game.state === 'gameover' ? 'menu' : musicTrackForGame());
+    } else {
+      synth.stopMusic();
+    }
+    synth.sfxUI();
+  });
+  E.setReduceFx.addEventListener('change', () => {
+    applySettingChange({ reduceFx: !!E.setReduceFx.checked });
+    synth.ensure();
+    synth.sfxUI();
+  });
+  E.setHighContrast.addEventListener('change', () => {
+    applySettingChange({ highContrast: !!E.setHighContrast.checked }, { sfx: true });
+  });
+  E.setBigHud.addEventListener('change', () => {
+    applySettingChange({ bigHud: !!E.setBigHud.checked }, { sfx: true });
+  });
+  E.setVibration.addEventListener('change', () => {
+    applySettingChange({ vibration: !!E.setVibration.checked }, { sfx: true });
+    if (save.settings.vibration) vibrate(25, true);
+  });
+  E.setLang.addEventListener('change', () => {
+    save.settings.lang = normalizeLang(E.setLang.value);
+    persistSave();
+    applySettings();
+    refreshMenu();
+    if (ui.overlay === 'settings') setText(E.settingsTitle, tr('settings.title', 'USTAWIENIA'));
+    synth.ensure();
+    synth.sfxUI();
+    announce(save.settings.lang === 'en' ? 'Language set to English.' : 'Język ustawiony na polski.');
+  });
+  E.btnExportSave.addEventListener('click', () => exportSaveFile());
+  E.btnImportSave.addEventListener('click', () => E.importFile.click());
+  E.importFile.addEventListener('change', () => {
+    const file = E.importFile.files && E.importFile.files[0];
+    if (file) importSaveFromFile(file);
+  });
+  E.btnResetSave.addEventListener('click', () => {
+    askConfirm({
+      title: lang() === 'en' ? 'RESET SAVE?' : 'ZRESETOWAĆ ZAPIS?',
+      text: lang() === 'en'
+        ? 'This removes records, achievements, capsules, settings and run history. This cannot be undone.'
+        : 'Usunie rekordy, osiągnięcia, kapsuły, ustawienia i historię biegów. Tej operacji nie można cofnąć.',
+      yesLabel: lang() === 'en' ? 'RESET' : 'RESETUJ',
+      onYes: resetSaveWithConfirm,
+      returnOverlay: 'settings',
+    });
+  });
+
+  // --- Info panels / tutorial / confirm / replay ---------------------------
+  E.btnCloseAchievements.addEventListener('click', () => returnFromInfoPanel());
+  E.btnCloseStats.addEventListener('click', () => returnFromInfoPanel());
+  E.btnTutorialNext.addEventListener('click', () => tutorialNext());
+  E.btnTutorialSkip.addEventListener('click', () => closeTutorial(true));
+  E.btnConfirmYes.addEventListener('click', () => closeConfirm(true));
+  E.btnConfirmCancel.addEventListener('click', () => closeConfirm(false));
+  E.btnReplaySpeed.addEventListener('click', () => toggleReplaySpeed());
+  E.btnReplayExit.addEventListener('click', () => exitReplay(false));
 
   // --- Frenzy buttons ------------------------------------------------------
   E.frenzyButton.addEventListener('click', () => {
@@ -1798,6 +4388,7 @@ function bindEvents() {
   // --- D-pad ---------------------------------------------------------------
   document.querySelectorAll('.dpad-btn').forEach((btn) => {
     const dir = btn.dataset.dir;
+    const canSteer = () => !game.paused && !ui.helpOpen && !ui.replay.active && !ui.overlay && (game.state === 'ready' || game.state === 'playing');
     const press = (event) => {
       event.preventDefault();
       btn.classList.add('is-pressed');
@@ -1808,9 +4399,7 @@ function bindEvents() {
           // Pointer capture is best-effort.
         }
       }
-      if (!game.paused && !ui.helpOpen && (game.state === 'ready' || game.state === 'playing')) {
-        game.setDirection(dir);
-      }
+      if (canSteer()) applyPlayerDirection(dir);
     };
     const release = () => btn.classList.remove('is-pressed');
     btn.addEventListener('pointerdown', press);
@@ -1819,17 +4408,16 @@ function bindEvents() {
     btn.addEventListener('lostpointercapture', release);
     btn.addEventListener('click', (event) => {
       // Keyboard activation (Enter/Space) fires a click with detail === 0.
-      if (event.detail === 0 && !game.paused && !ui.helpOpen && (game.state === 'ready' || game.state === 'playing')) {
-        game.setDirection(dir);
-      }
+      if (event.detail === 0 && canSteer()) applyPlayerDirection(dir);
     });
     btn.addEventListener('contextmenu', (event) => event.preventDefault());
   });
 
   // --- Swipe / drag directly on the board ----------------------------------
   let swipe = null;
+  const canSwipe = () => !game.paused && !ui.helpOpen && !ui.replay.active && !ui.overlay && (game.state === 'ready' || game.state === 'playing');
   E.canvas.addEventListener('pointerdown', (event) => {
-    if (game.paused || ui.helpOpen || !(game.state === 'ready' || game.state === 'playing')) return;
+    if (!canSwipe()) return;
     swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now() };
     try {
       E.canvas.setPointerCapture(event.pointerId);
@@ -1848,7 +4436,7 @@ function bindEvents() {
     const ady = Math.abs(dy);
     if (Math.max(adx, ady) < 18) return;
     const dir = adx >= ady ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-    if (!game.paused && !ui.helpOpen) game.setDirection(dir);
+    if (canSwipe()) applyPlayerDirection(dir);
   });
   E.canvas.addEventListener('pointercancel', () => {
     swipe = null;
@@ -1859,14 +4447,14 @@ function bindEvents() {
   window.addEventListener('keydown', handleKeydown);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      if (!game.paused && canPauseNow() && !ui.helpOpen) pauseInternal();
-      if (isRunLive()) commitRecords();
+      if (!ui.replay.active && !game.paused && canPauseNow() && !ui.helpOpen) pauseInternal();
+      if (isRunLive() && !ui.replay.active) commitRecords();
     } else {
       lastFrame = performance.now();
     }
   });
   window.addEventListener('pagehide', () => {
-    if (isRunLive()) commitRecords();
+    if (isRunLive() && !ui.replay.active) commitRecords();
   });
 
   // --- DPR changes ---------------------------------------------------------
@@ -1904,52 +4492,95 @@ function monitorPerformance(rawMs) {
 // ---------------------------------------------------------------------------
 // Main loop + boot
 // ---------------------------------------------------------------------------
+function stepReplay(dt) {
+  const r = ui.replay;
+  if (!r.active || !r.rec) return;
+  if (r.finished) {
+    fx.update(dt);
+    return;
+  }
+  const speed = r.speed || 1;
+  let remaining = dt * speed;
+  let guard = 0;
+  while (remaining > 1e-6 && guard++ < 40) {
+    const step = Math.min(remaining, 0.05);
+    remaining -= step;
+    r.time = (game.runStats && game.runStats.time) || r.time;
+    applyDueReplayInputs();
+    if (game.paused) break;
+    game.update(step);
+    const events = game.drainEvents();
+    if (events.length) processEvents(events);
+    if (ui.replay.finished || !ui.replay.active) break;
+  }
+  fx.update(dt);
+  if (ui.replay.finished && !r.endShown) {
+    r.endShown = true;
+    setText(E.replayInfo, `${replaySummary(r.rec)} • ${lang() === 'en' ? 'FINISHED' : 'KONIEC'} • ${formatNumber(r.rec.score)} PKT`);
+  }
+}
+
 function frame(now) {
   const rawMs = now - lastFrame;
   lastFrame = now;
   const dt = Math.max(0, Math.min(0.1, Number.isFinite(rawMs) ? rawMs / 1000 : 0));
   monitorPerformance(rawMs);
 
-  if (!game.paused) {
-    let remaining = dt;
-    let guard = 0;
-    while (remaining > 1e-6 && guard++ < 8) {
-      const step = Math.min(remaining, 0.05);
-      game.update(step);
-      remaining -= step;
-      if (game.state === 'levelclear' || game.state === 'gameover') break;
+  if (ui.replay.active) {
+    stepReplay(dt);
+  } else {
+    pollGamepad(now);
+    if (!game.paused) {
+      let remaining = dt;
+      let guard = 0;
+      while (remaining > 1e-6 && guard++ < 8) {
+        const step = Math.min(remaining, 0.05);
+        game.update(step);
+        remaining -= step;
+        if (game.state === 'levelclear' || game.state === 'gameover') break;
+      }
+      fx.update(dt);
+    } else {
+      fx.update(dt);
     }
-    fx.update(dt);
+    const events = game.drainEvents();
+    if (events.length) processEvents(events);
+
+    // Present the augment draft a beat after the level-clear fanfare.
+    if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && ui.overlay !== 'shop' && !ui.helpOpen) {
+      if (!ui.pendingUpgradeAt || now >= ui.pendingUpgradeAt) {
+        ui.pendingUpgradeAt = 0;
+        showUpgradeOverlay();
+      }
+    }
   }
 
-  const events = game.drainEvents();
-  if (events.length) processEvents(events);
-
-  // Present the augment draft a beat after the level-clear fanfare.
-  if (game.state === 'levelclear' && ui.draftInfo && !ui.picking && ui.overlay !== 'upgrade' && !ui.helpOpen) {
-    if (!ui.pendingUpgradeAt || now >= ui.pendingUpgradeAt) {
-      ui.pendingUpgradeAt = 0;
-      showUpgradeOverlay();
-    }
-  }
-
-  renderer.render(game, fx, game.paused ? 0 : dt);
+  renderer.render(game, fx, game.paused || ui.replay.active ? (ui.replay.active && !ui.replay.finished ? dt * (ui.replay.speed || 1) : 0) : dt);
   updateHUD();
   window.requestAnimationFrame(frame);
 }
 
 function init() {
-  applySoundUI();
+  buildMenuUI();
+  buildAbilityChips();
+  applySettings();
   applyFullscreenUI();
   if (!document.documentElement.requestFullscreen) E.btnFullscreen.hidden = true;
   applyBiome(game.getBiome(), true);
   bindEvents();
+  refreshMenu();
   setOverlay('menu');
   updateHUD(true);
   if (document.fonts && document.fonts.load) {
     document.fonts.load('400 28px Bungee').catch(() => {});
     document.fonts.load('700 14px "Saira Condensed"').catch(() => {});
     document.fonts.load('700 11px "Space Mono"').catch(() => {});
+  }
+  // PWA extras are strictly additive: manifest links and the service worker
+  // are only installed when served over http(s); file:// stays self-contained.
+  installPwaHead({ doc: document, loc: window.location });
+  if (canRegisterServiceWorker(window.location, navigator)) {
+    registerServiceWorker({ loc: window.location, nav: navigator, url: './sw.js', onError: () => {} });
   }
   window.requestAnimationFrame((t) => {
     lastFrame = t;
@@ -1963,7 +4594,9 @@ init();
 // open http://localhost:4173/?debug=1 and use window.__NEON_CHOMP__.
 if (new URLSearchParams(window.location.search).has('debug')) {
   window.__NEON_CHOMP__ = {
-    game,
+    get game() {
+      return game;
+    },
     renderer,
     fx,
     synth,
@@ -1972,7 +4605,39 @@ if (new URLSearchParams(window.location.search).has('debug')) {
     toS: (x, y) => renderer.w2s(x, y),
     processEvents,
     showUpgradeOverlay,
+    buildUpgradeCards,
+    refreshDraftUI,
+    pickUpgrade,
+    openShop,
+    closeShop,
+    buyShopItem,
+    acceptPact,
+    declinePact,
+    draftFreeReroll,
+    draftDoublePick,
+    toggleRecycleMode,
+    startRun,
+    goToMenu,
+    setMode,
+    startReplay,
+    exitReplay,
+    toggleReplaySpeed,
+    openSettingsPanel,
+    closeSettingsPanel,
+    openAchievements,
+    openStats,
+    openTutorial,
+    renderAchievements,
+    renderStats,
+    renderShop,
+    renderTutorial,
+    applySettings,
+    applyLanguage,
+    refreshMenu,
+    updateHUD,
+    downloadShareCard,
+    downloadReplayFile,
+    fillPauseStats,
+    commitRecords,
   };
 }
-
-

@@ -54,6 +54,57 @@ function formatClock(seconds) {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+function textWidth(ctx, text) {
+  if (typeof ctx.measureText !== 'function') return null;
+  const m = ctx.measureText(text);
+  if (!m || !Number.isFinite(m.width)) return null;
+  return m.width;
+}
+
+function fitCardText(ctx, text, maxWidth) {
+  const full = textWidth(ctx, text);
+  if (full === null) {
+    // Minimal mock contexts cannot measure; fall back to a conservative cut.
+    return text.length > 78 ? `${text.slice(0, 77).trimEnd()}…` : text;
+  }
+  if (full <= maxWidth) return text;
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const w = textWidth(ctx, `${text.slice(0, mid).trimEnd()}…`);
+    if (w !== null && w <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return `${text.slice(0, Math.max(0, lo)).trimEnd()}…`;
+}
+
+function layoutCardNames(ctx, names, maxWidth, maxLines = 2) {
+  const sep = '  •  ';
+  const lines = [];
+  let current = '';
+  let index = 0;
+  for (; index < names.length; index++) {
+    const candidate = current ? current + sep + names[index] : names[index];
+    const w = textWidth(ctx, candidate);
+    const tooWide = w === null ? candidate.length > 84 : w > maxWidth;
+    if (tooWide && current) {
+      lines.push(current);
+      if (lines.length >= maxLines) break;
+      current = names[index];
+    } else {
+      current = candidate;
+    }
+  }
+  if (lines.length < maxLines && current) lines.push(current);
+  const truncated = index < names.length;
+  if (lines.length && truncated) {
+    const last = lines.length - 1;
+    lines[last] = fitCardText(ctx, `${lines[last]}${sep}…`, maxWidth);
+  }
+  return lines;
+}
+
 /** Paint the score poster onto a CanvasRenderingContext2D-like target. */
 export function drawShareCard(ctx, data) {
   const W = SHARECARD_WIDTH;
@@ -156,14 +207,14 @@ export function drawShareCard(ctx, data) {
   ctx.fillStyle = '#f4ecd8';
   ctx.font = '700 30px "Saira Condensed", sans-serif';
   const names = owned
-    .slice(0, 10)
-    .map((entry) => (entry.name || entry.id) + (entry.count > 1 ? ` x${entry.count}` : ''))
-    .join('  •  ');
+    .slice(0, 12)
+    .map((entry) => (entry.name || entry.id) + (entry.count > 1 ? ` x${entry.count}` : ''));
   ctx.fillText(`AUGMENTS (${owned.length} kinds / ${totalStacks} stacks)`, 100, 1372);
-  if (names) {
+  if (names.length) {
     ctx.fillStyle = '#9ff4ff';
     ctx.font = '700 22px "Space Mono", monospace';
-    ctx.fillText(names.slice(0, 96), 100, 1412);
+    const lines = layoutCardNames(ctx, names, W - 200, 2);
+    lines.forEach((line, i) => ctx.fillText(line, 100, 1406 + i * 30));
   }
 
   // Footer stamp.

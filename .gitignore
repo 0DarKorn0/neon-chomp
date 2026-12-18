@@ -5,3 +5,4 @@ Thumbs.db
 .env
 coverage/
 shots/
+e2e-shots/

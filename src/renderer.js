@@ -6,7 +6,14 @@
 // offscreen canvases and blitted with a single drawImage per frame. Per-frame
 // drawing avoids shadowBlur, per-entity gradients and full-screen alpha passes,
 // which keeps the game at 60 fps even on integrated GPUs / high-DPR screens.
-import { VIEW_W, VIEW_H, FRUIT_DURATION } from './constants.js';
+import {
+  VIEW_W,
+  VIEW_H,
+  FRUIT_DURATION,
+  isBossLevel,
+  isMiniBossLevel,
+  getBossInfo,
+} from './constants.js';
 import { getFruitTier, FRUIT_TIERS } from './biomes.js';
 import { traceWallLoops } from './maze-geometry.js';
 
@@ -134,6 +141,7 @@ export class Renderer {
     this.motes = [];
     this.cols = 28;
     this.rowCount = 31;
+    this.mirrorActive = false;
     this.tile = BASE_TILE;
     this.padX = 18;
     this.padY = 18;
@@ -714,6 +722,268 @@ export class Renderer {
     ctx.restore();
   }
 
+  // -------------------------------------------------------------------------
+  // v1.1 board hazards, guardian barriers, fog & freeze overlays
+  // -------------------------------------------------------------------------
+  cellRect(c, r) {
+    return { x: this.padX + c * this.tile, y: this.padY + r * this.tile };
+  }
+
+  drawArrowGlyph(ctx, cx, cy, angle, size, color, width) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.42, -size * 0.56);
+    ctx.lineTo(size * 0.42, 0);
+    ctx.lineTo(-size * 0.42, size * 0.56);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawHazards(ctx, game) {
+    const f = game.hazardField;
+    const t = this.time;
+    const k = this.scale;
+    const tile = this.tile;
+    if (!f) return;
+
+    // Conveyor belts.
+    for (const belt of f.belts || []) {
+      const angle = Math.atan2(belt.dir.y, belt.dir.x);
+      for (const cell of belt.cells) {
+        const rect = this.cellRect(cell.c, cell.r);
+        ctx.save();
+        roundedRectPath(ctx, rect.x + 1.5, rect.y + 1.5, tile - 3, tile - 3, tile * 0.18);
+        ctx.fillStyle = withAlpha('#ffb347', 0.15);
+        ctx.fill();
+        ctx.strokeStyle = withAlpha('#ffb347', 0.72);
+        ctx.lineWidth = Math.max(1.2, 1.5 * k);
+        ctx.stroke();
+        // Animated chevrons sliding along the belt direction.
+        const cx = rect.x + tile / 2;
+        const cy = rect.y + tile / 2;
+        for (let i = 0; i < 2; i++) {
+          const phase = ((t * 1.1 + i * 0.5) % 1 + 1) % 1;
+          const off = (phase - 0.5) * tile * 0.5;
+          const px = cx + Math.cos(angle) * off;
+          const py = cy + Math.sin(angle) * off;
+          this.drawArrowGlyph(
+            ctx,
+            px,
+            py,
+            angle,
+            tile * 0.34,
+            withAlpha('#ffd79a', 0.9 - Math.abs(phase - 0.5) * 0.9),
+            Math.max(1.4, 2 * k),
+          );
+        }
+        ctx.restore();
+      }
+    }
+
+    // Ice patches.
+    for (const patch of f.ices || []) {
+      for (const cell of patch.cells) {
+        const rect = this.cellRect(cell.c, cell.r);
+        ctx.save();
+        roundedRectPath(ctx, rect.x + 1, rect.y + 1, tile - 2, tile - 2, tile * 0.2);
+        ctx.fillStyle = withAlpha('#9ff7ff', 0.17);
+        ctx.fill();
+        ctx.strokeStyle = withAlpha('#9ff7ff', 0.62);
+        ctx.lineWidth = Math.max(1, 1.3 * k);
+        ctx.stroke();
+        // Frost facets.
+        const cx = rect.x + tile / 2;
+        const cy = rect.y + tile / 2;
+        ctx.strokeStyle = withAlpha('#e8fdff', 0.6);
+        ctx.lineWidth = Math.max(0.9, 1.2 * k);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rect.x + tile * 0.24, rect.y + tile * 0.68);
+        ctx.lineTo(rect.x + tile * 0.5, rect.y + tile * 0.24);
+        ctx.lineTo(rect.x + tile * 0.76, rect.y + tile * 0.68);
+        ctx.moveTo(cx - tile * 0.14, cy + tile * 0.1);
+        ctx.lineTo(cx + tile * 0.14, cy + tile * 0.1);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Linked portals (A purple, B pink so pairs are easy to read).
+    for (const portal of f.portals || []) {
+      const ends = [
+        { cell: portal.a, color: '#c79bff' },
+        { cell: portal.b, color: '#ff7be8' },
+      ];
+      for (const end of ends) {
+        const rect = this.cellRect(end.cell.c, end.cell.r);
+        const cx = rect.x + tile / 2;
+        const cy = rect.y + tile / 2;
+        const rr = tile * 0.36;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.6;
+        const gs = rr * 4.2;
+        ctx.drawImage(this.getGlowSprite(end.color), cx - gs / 2, cy - gs / 2, gs, gs);
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = withAlpha(end.color, 0.92);
+        ctx.lineWidth = Math.max(1.5, 1.9 * k);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([tile * 0.16, tile * 0.14]);
+        ctx.lineDashOffset = t * tile * 1.8;
+        ctx.strokeStyle = withAlpha('#ffffff', 0.8);
+        ctx.lineWidth = Math.max(1.1, 1.4 * k);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr * 0.62, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+        // Inner swirl dot.
+        ctx.save();
+        ctx.fillStyle = withAlpha(end.color, 0.95);
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(1.8, tile * 0.09), 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // One-way doors.
+    for (const door of f.doors || []) {
+      const rect = this.cellRect(door.c, door.r);
+      const cx = rect.x + tile / 2;
+      const cy = rect.y + tile / 2;
+      const angle = Math.atan2(door.dir.y, door.dir.x);
+      ctx.save();
+      roundedRectPath(ctx, rect.x + 1.5, rect.y + 1.5, tile - 3, tile - 3, tile * 0.16);
+      ctx.fillStyle = withAlpha('#8dffdc', 0.13);
+      ctx.fill();
+      ctx.strokeStyle = withAlpha('#8dffdc', 0.78);
+      ctx.lineWidth = Math.max(1.2, 1.5 * k);
+      ctx.setLineDash([tile * 0.16, tile * 0.1]);
+      ctx.stroke();
+      ctx.restore();
+      const pulse = 0.75 + 0.25 * Math.sin(t * 4 + door.c + door.r);
+      this.drawArrowGlyph(
+        ctx,
+        cx,
+        cy,
+        angle,
+        tile * 0.44,
+        withAlpha('#d9fff5', pulse),
+        Math.max(1.8, 2.6 * k),
+      );
+    }
+  }
+
+  drawGuardBlocks(ctx, game) {
+    const blocks = game.guardBlocks;
+    if (!blocks || blocks.length === 0) return;
+    const k = this.scale;
+    const tile = this.tile;
+    const t = this.time;
+    for (const block of blocks) {
+      if (block.ttl <= 0) continue;
+      const rect = this.cellRect(block.c, block.r);
+      const fade = clamp01(block.ttl / 0.5);
+      const pulse = 0.72 + 0.28 * Math.sin(t * 12 + block.c * 1.3 + block.r);
+      ctx.save();
+      roundedRectPath(ctx, rect.x + 2, rect.y + 2, tile - 4, tile - 4, tile * 0.2);
+      ctx.fillStyle = withAlpha('#5fa8ff', 0.24 * fade * pulse);
+      ctx.fill();
+      ctx.strokeStyle = withAlpha('#bde6ff', 0.9 * fade);
+      ctx.lineWidth = Math.max(1.4, 2 * k);
+      ctx.stroke();
+      // Energy hatching inside the barrier.
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = withAlpha('#9df2ff', 0.55 * fade);
+      ctx.lineWidth = Math.max(1, 1.4 * k);
+      ctx.beginPath();
+      for (let o = -tile; o < tile * 2; o += Math.max(5, tile * 0.3)) {
+        ctx.moveTo(rect.x + o, rect.y + tile);
+        ctx.lineTo(rect.x + o + tile, rect.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      // Remaining time bar.
+      const barH = Math.max(2, tile * 0.08);
+      const barY = rect.y + tile - Math.max(4, tile * 0.2);
+      const ratio = clamp01(block.ttl / 3.4);
+      ctx.fillStyle = withAlpha('#0a0d18', 0.55 * fade);
+      ctx.fillRect(rect.x + tile * 0.2, barY, tile * 0.6, barH);
+      ctx.fillStyle = withAlpha('#9df2ff', 0.95 * fade);
+      ctx.fillRect(rect.x + tile * 0.2, barY, tile * 0.6 * ratio, barH);
+      ctx.restore();
+    }
+  }
+
+  drawFog(ctx, game) {
+    const mut = game.mutator ? game.mutator.mods : null;
+    const radius = mut ? Number(mut.fogRadius) || 0 : 0;
+    if (radius <= 0) return;
+    const pos = this.w2s(game.pac.x, game.pac.y);
+    const x = this.mirrorActive ? VIEW_W - pos.x : pos.x;
+    const y = pos.y;
+    const inner = radius * this.tile * 0.55;
+    const outer = radius * this.tile * 1.18;
+    const g = ctx.createRadialGradient(x, y, inner, x, y, outer);
+    g.addColorStop(0, 'rgba(4, 3, 17, 0)');
+    g.addColorStop(0.55, 'rgba(4, 3, 17, 0.55)');
+    g.addColorStop(1, 'rgba(4, 3, 17, 0.94)');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.restore();
+  }
+
+  drawFreezeFx(ctx, game) {
+    const timer = game.freezeTimer || 0;
+    if (timer <= 0) return;
+    const a = clamp01(timer / 0.6);
+    ctx.save();
+    const top = ctx.createLinearGradient(0, 0, 0, 74);
+    top.addColorStop(0, `rgba(159, 247, 255, ${0.3 * a})`);
+    top.addColorStop(1, 'rgba(159, 247, 255, 0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, VIEW_W, 74);
+    const bot = ctx.createLinearGradient(0, VIEW_H - 74, 0, VIEW_H);
+    bot.addColorStop(0, 'rgba(159, 247, 255, 0)');
+    bot.addColorStop(1, `rgba(159, 247, 255, ${0.3 * a})`);
+    ctx.fillStyle = bot;
+    ctx.fillRect(0, VIEW_H - 74, VIEW_W, 74);
+    // Frost corner crystals.
+    ctx.strokeStyle = `rgba(232, 253, 255, ${0.75 * a})`;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    const corners = [
+      [18, 18, 1, 1],
+      [VIEW_W - 18, 18, -1, 1],
+      [18, VIEW_H - 18, 1, -1],
+      [VIEW_W - 18, VIEW_H - 18, -1, -1],
+    ];
+    for (const [cx, cy, sx, sy] of corners) {
+      ctx.beginPath();
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+        [0.7, 0.7],
+      ]) {
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + dx * sx * 22, cy + dy * sy * 22);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   drawGem(ctx, cx, cy, radius, tier, spin = 0, scale = 1) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -838,7 +1108,7 @@ export class Renderer {
   // -------------------------------------------------------------------------
   // Characters
   // -------------------------------------------------------------------------
-  drawBossCrown(ctx, x, y, R, k, t = 0, scared = false) {
+  drawBossCrown(ctx, x, y, R, k, t = 0, scared = false, palette = null) {
     ctx.save();
     ctx.translate(x, y - R * 1.02);
     if (scared) ctx.rotate(Math.sin(t * 9) * 0.11 - 0.06);
@@ -856,19 +1126,19 @@ export class Renderer {
     // Dark offset print outline keeps the crown readable on any backdrop.
     ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(3, 3.4 * k);
-    ctx.strokeStyle = '#1a0b26';
+    ctx.strokeStyle = palette ? palette.outline : '#1a0b26';
     ctx.stroke();
-    ctx.fillStyle = '#ffd23f';
+    ctx.fillStyle = palette ? palette.fill : '#ffd23f';
     ctx.fill();
     ctx.lineWidth = Math.max(1, 1.2 * k);
-    ctx.strokeStyle = '#fff7c2';
+    ctx.strokeStyle = palette ? palette.hi : '#fff7c2';
     ctx.stroke();
     // Jewels on the crown band.
-    ctx.fillStyle = '#ff3d7f';
+    ctx.fillStyle = palette ? palette.jewelA : '#ff3d7f';
     ctx.beginPath();
     ctx.arc(0, -ch * 0.16, Math.max(1.1, 1.5 * k), 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#3ff2ff';
+    ctx.fillStyle = palette ? palette.jewelB : '#3ff2ff';
     for (const side of [-1, 1]) {
       ctx.beginPath();
       ctx.arc(side * cw * 0.56, -ch * 0.04, Math.max(0.9, 1.2 * k), 0, TAU);
@@ -877,8 +1147,27 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawBossTag(ctx, x, y, R, k) {
-    const w = Math.max(34, 38 * k);
+  bossCrownPalette(ghost) {
+    if (!ghost) return null;
+    switch (ghost.id) {
+      case 'harbinger':
+        return { fill: '#a9f4ff', hi: '#ffffff', outline: '#0d2c4a', jewelA: '#ffd23f', jewelB: '#ff7be8' };
+      case 'ashlord':
+        return { fill: '#ffa24a', hi: '#ffe3b8', outline: '#3a1006', jewelA: '#ffe14a', jewelB: '#3ff2ff' };
+      case 'architect':
+        return { fill: '#c9a6ff', hi: '#f2e6ff', outline: '#1c0d3f', jewelA: '#8dffdc', jewelB: '#ffd23f' };
+      case 'gatekeeper':
+        return { fill: '#8dffdc', hi: '#e6fff8', outline: '#073129', jewelA: '#ffd23f', jewelB: '#ff6fb5' };
+      case 'twins':
+        return { fill: '#ff8ac4', hi: '#ffe0f0', outline: '#3d0b25', jewelA: '#ffe14a', jewelB: '#3ff2ff' };
+      default:
+        return null;
+    }
+  }
+
+  drawBossTag(ctx, x, y, R, k, label = 'BOSS') {
+    const fs = Math.max(9, (label.length > 5 ? 8 : 9.5) * k);
+    const w = Math.max(34, 38 * k, label.length * fs * 0.66 + 11);
     const h = Math.max(13, 14 * k);
     const bx = x - w / 2;
     const by = y + R * 1.18;
@@ -887,13 +1176,13 @@ export class Renderer {
     roundedRectPath(ctx, bx, by, w, h, 4);
     ctx.fill();
     ctx.lineWidth = Math.max(1.2, 1.5 * k);
-    ctx.strokeStyle = '#ffd23f';
+    ctx.strokeStyle = label === 'BOSS' ? '#ffd23f' : '#8dffdc';
     ctx.stroke();
-    ctx.fillStyle = '#ffe98a';
-    ctx.font = `400 ${Math.max(9, 9.5 * k)}px Bungee, "Saira Condensed", sans-serif`;
+    ctx.fillStyle = label === 'BOSS' ? '#ffe98a' : '#c9fff2';
+    ctx.font = `400 ${fs}px Bungee, "Saira Condensed", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('BOSS', x, by + h * 0.54);
+    ctx.fillText(label, x, by + h * 0.54);
     ctx.restore();
   }
 
@@ -904,11 +1193,77 @@ export class Renderer {
     const x = pos.x;
     const y = pos.y;
     const isBoss = !!ghost.boss;
-    const R = (isBoss ? 13.6 : 10.2) * k;
+    const miniboss = !!ghost.miniboss;
+    const R = (
+      isBoss
+        ? miniboss
+          ? 12.2
+          : 13.6
+        : ghost.isSplitling
+          ? 7.4
+          : ghost.isMinion
+            ? 8.8
+            : 10.2
+    ) * k;
     const eaten = ghost.state === 'eaten' || ghost.state === 'entering';
     const edible = game.isGhostEdible(ghost);
     const flashing = edible && game.isPowerFlashing() && Math.floor(t * 11) % 2 === 0;
     const frenzy = edible && game.frenzyTimer > 0;
+    const frozen = (game.freezeTimer || 0) > 0;
+
+    // --- Mimik disguise: sits on the board pretending to be a pellet --------
+    if (ghost.disguised && !eaten && ghost.state === 'normal') {
+      const shimmer = 0.5 + 0.5 * Math.sin(t * 5.2 + ghost.index * 1.3);
+      this.drawGlow(ctx, '#c8ff4f', x, y, (13 + shimmer * 4) * k, 0.42, true);
+      ctx.save();
+      ctx.fillStyle = '#fff6c8';
+      ctx.beginPath();
+      ctx.arc(x, y, (5.6 + shimmer * 0.8) * k, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = withAlpha('#c8ff4f', 0.85);
+      ctx.lineWidth = Math.max(1.2, 1.6 * k);
+      ctx.stroke();
+      // Little lime leaf-spark so an attentive player can spot the trap.
+      if (shimmer > 0.62) {
+        ctx.fillStyle = '#c8ff4f';
+        ctx.beginPath();
+        ctx.moveTo(x + 2.6 * k, y - 7.4 * k);
+        ctx.lineTo(x + 5.2 * k, y - 4.6 * k);
+        ctx.lineTo(x + 1.6 * k, y - 4.2 * k);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // --- Blinker jump-in flash ---------------------------------------------
+    if (ghost.ai === 'blinker' && ghost.blinkFlash > 0 && !eaten) {
+      const ratio = clamp01(ghost.blinkFlash / 0.4);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = withAlpha('#c9a6ff', ratio * 0.85);
+      ctx.lineWidth = Math.max(1.4, 2.2 * k);
+      ctx.beginPath();
+      ctx.arc(x, y, R + (1 - ratio) * 20 * k, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // --- Minion tether ring (fades before it vanishes) ----------------------
+    if (ghost.isMinion && !eaten) {
+      const ttl = clamp01((ghost.ttl || 0) / 7.5);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = withAlpha('#c39bff', 0.5 + 0.25 * Math.sin(t * 8 + ghost.index));
+      ctx.lineWidth = Math.max(1, 1.4 * k);
+      ctx.setLineDash([3 * k, 3 * k]);
+      ctx.lineDashOffset = t * 14;
+      ctx.beginPath();
+      ctx.arc(x, y, R + 3.4 * k, -Math.PI / 2, -Math.PI / 2 + TAU * ttl);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // --- Eyes-only mode (eaten / returning home) --------------------------
     if (eaten) {
@@ -919,7 +1274,7 @@ export class Renderer {
         // Even as a disembodied pair of eyes the boss keeps its crown.
         ctx.save();
         ctx.globalAlpha = 0.92;
-        this.drawBossCrown(ctx, x, y + R * 0.45, R * 0.85, k, t, false);
+        this.drawBossCrown(ctx, x, y + R * 0.45, R * 0.85, k, t, false, this.bossCrownPalette(ghost));
         ctx.restore();
       }
       for (const side of [-1, 1]) {
@@ -1045,20 +1400,22 @@ export class Renderer {
 
     // --- Archetype & elite ornaments ----------------------------------------
     if (!edible) {
-      // Dasher speed streaks.
-      if (ghost.ai === 'dasher' && ghost.dashing > 0) {
+      // Dasher speed streaks + boss charge trails.
+      if ((ghost.ai === 'dasher' && ghost.dashing > 0) || ghost.charging > 0) {
         const dx = ghost.dir?.x || 0;
         const dy = ghost.dir?.y || 0;
+        const charging = ghost.charging > 0;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = withAlpha('#ffb347', 0.75);
-        ctx.lineWidth = Math.max(1, 1.8 * k);
+        ctx.strokeStyle = withAlpha(charging ? '#ff8f6b' : '#ffb347', charging ? 0.9 : 0.75);
+        ctx.lineWidth = Math.max(1, (charging ? 2.4 : 1.8) * k);
         ctx.lineCap = 'round';
         for (let i = -1; i <= 1; i++) {
           const sx = x - dx * R * (1.3 + Math.abs(i) * 0.2) - dy * i * R * 0.6;
           const sy = y - dy * R * (1.3 + Math.abs(i) * 0.2) + dx * i * R * 0.6;
-          const ex = sx - dx * R * (1.1 + Math.sin(t * 24 + i) * 0.25);
-          const ey = sy - dy * R * (1.1 + Math.sin(t * 24 + i) * 0.25);
+          const len = charging ? 2.4 : 1.1;
+          const ex = sx - dx * R * (len + Math.sin(t * 24 + i) * 0.25);
+          const ey = sy - dy * R * (len + Math.sin(t * 24 + i) * 0.25);
           ctx.beginPath();
           ctx.moveTo(sx, sy);
           ctx.lineTo(ex, ey);
@@ -1106,11 +1463,16 @@ export class Renderer {
         ctx.restore();
       }
 
-      // Warden shield plating.
-      if (ghost.ai === 'warden' || ghost.elite === 'armored') {
+      // Warden shield plating / Guardian barrier anchors / Gatekeeper plates.
+      if (
+        ghost.ai === 'warden' ||
+        ghost.ai === 'guardian' ||
+        ghost.bossStyle === 'gate' ||
+        ghost.elite === 'armored'
+      ) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = withAlpha('#9df2ff', 0.65);
+        ctx.strokeStyle = withAlpha(ghost.bossStyle === 'gate' ? '#8dffdc' : '#9df2ff', 0.65);
         ctx.lineWidth = Math.max(1, 1.6 * k);
         for (let i = 0; i < 3; i++) {
           const a = -Math.PI * 0.5 + (i - 1) * 0.7;
@@ -1150,6 +1512,31 @@ export class Renderer {
       }
     }
 
+    // --- Freeze status: frosted shell over frozen ghosts ---------------------
+    if (frozen && !edible) {
+      const pulse = 0.3 + 0.12 * Math.sin(t * 6 + ghost.index);
+      ctx.save();
+      ctx.fillStyle = withAlpha('#9ff7ff', pulse);
+      ctx.fill(bodyPath);
+      ctx.strokeStyle = withAlpha('#e8fdff', 0.85);
+      ctx.lineWidth = Math.max(1, 1.4 * k);
+      ctx.stroke(bodyPath);
+      ctx.strokeStyle = withAlpha('#ffffff', 0.7);
+      ctx.lineWidth = Math.max(0.9, 1.1 * k);
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const ix = x + side * R * 0.52;
+        const iy = y - R * 0.32;
+        ctx.beginPath();
+        ctx.moveTo(ix - 2.6 * k, iy);
+        ctx.lineTo(ix + 2.6 * k, iy);
+        ctx.moveTo(ix, iy - 2.6 * k);
+        ctx.lineTo(ix, iy + 2.6 * k);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Boss identity is NEVER hidden — not even while frightened/edible.
     if (isBoss) {
       const ringPulse = 0.86 + 0.14 * Math.sin(t * 6.5);
@@ -1160,7 +1547,7 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(x, y, (R + 5.6 * k) * ringPulse, 0, TAU);
       ctx.stroke();
-      ctx.strokeStyle = withAlpha('#ff5f9e', 0.62);
+      ctx.strokeStyle = withAlpha(miniboss ? '#8dffdc' : '#ff5f9e', 0.62);
       ctx.lineWidth = Math.max(1, 1.3 * k);
       ctx.setLineDash([4 * k, 4 * k]);
       ctx.lineDashOffset = -t * 22;
@@ -1169,8 +1556,8 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
 
-      this.drawBossCrown(ctx, x, y, R, k, t, edible);
-      this.drawBossTag(ctx, x, y, R, k);
+      this.drawBossCrown(ctx, x, y, R, k, t, edible, this.bossCrownPalette(ghost));
+      this.drawBossTag(ctx, x, y, R, k, miniboss ? 'MINI-BOSS' : 'BOSS');
     }
 
     // Armour pips (bosses show a dedicated HUD bar, regular armoured foes show pips).
@@ -1397,15 +1784,17 @@ export class Renderer {
       ? (0.045 + Math.abs(Math.sin(t * 13.5)) * 0.245) * Math.PI
       : (0.12 + Math.abs(Math.sin(t * 4.2)) * 0.09) * Math.PI;
 
-    // Aura during power / frenzy.
-    if (powerActive || frenzy) {
+    // Aura during power / frenzy / dash.
+    if (powerActive || frenzy || game.dashTimer > 0) {
       const auraColor = frenzy
         ? Math.floor(t * 9) % 2 === 0
           ? '#ffe14a'
           : '#ff5fe0'
-        : '#4f8cff';
-      const auraR = frenzy ? 48 + Math.sin(t * 12) * 5 : 34 + Math.sin(t * 7) * 3;
-      this.drawGlow(ctx, auraColor, x, y, auraR * 1.25, frenzy ? 0.52 : 0.36, true);
+        : game.dashTimer > 0
+          ? '#3ff2ff'
+          : '#4f8cff';
+      const auraR = frenzy ? 48 + Math.sin(t * 12) * 5 : game.dashTimer > 0 ? 42 : 34 + Math.sin(t * 7) * 3;
+      this.drawGlow(ctx, auraColor, x, y, auraR * 1.25, frenzy ? 0.52 : game.dashTimer > 0 ? 0.5 : 0.36, true);
     }
 
     // Pac body.
@@ -1455,6 +1844,26 @@ export class Renderer {
     ctx.arc(R * 0.23, -R * 0.52, R * 0.052, 0, TAU);
     ctx.fill();
     ctx.restore();
+
+    // Dash streaks: crisp cyan afterimage lines trailing behind Pac-Man.
+    if (game.dashTimer > 0) {
+      const back = angle + Math.PI;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) {
+        const off = back + i * 0.38;
+        const r0 = (R + 3 + Math.abs(i) * 1.5) * k;
+        const r1 = r0 + (16 + Math.sin(t * 30 + i) * 4) * k;
+        ctx.strokeStyle = withAlpha(i === 0 ? '#eaffff' : '#3ff2ff', 0.78);
+        ctx.lineWidth = Math.max(1.4, (i === 0 ? 3 : 2) * k);
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(off) * r0, y + Math.sin(off) * r0);
+        ctx.lineTo(x + Math.cos(off) * r1, y + Math.sin(off) * r1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Shield bubble on top.
     this.drawShield(ctx, x, y, game);
@@ -1572,18 +1981,55 @@ export class Renderer {
   // -------------------------------------------------------------------------
   drawBanner(ctx, game, biome) {
     const t = this.time;
+    const mode = game.mode || 'roguelite';
     if (game.state === 'ready') {
       const phaseA = game.readyTimer > 1.05;
       const mutator = game.mutator;
-      const boss = game.level % 4 === 0;
-      const kicker = `FALA ${game.level}  •  ${biome.name}  •  CYKL ${game.cycle || 1}${boss ? '  •  BOSS' : ''}`;
+      const meta = typeof game.getLevelMeta === 'function' ? game.getLevelMeta() : null;
+      const bossKind = meta
+        ? meta.bossKind
+        : isBossLevel(game.level)
+          ? 'boss'
+          : isMiniBossLevel(game.level)
+            ? 'miniboss'
+            : null;
+      const isBossFight = mode === 'bossrush' || !!bossKind;
+      const bossLabel = bossKind === 'miniboss' ? 'MINI-BOSS' : 'BOSS';
+      const bossName = meta && meta.bossName ? meta.bossName : null;
+      let kicker;
+      if (mode === 'bossrush') {
+        const stage = (meta && meta.bossrushStage) || game.bossrushStage || 1;
+        kicker = `BOSS RUSH  •  ETAP ${stage}  •  ${biome.name}  •  BOSS`;
+      } else if (mode === 'classic') {
+        kicker = `KLASYK  •  PLANSZA ${game.level}  •  ${biome.name}`;
+      } else {
+        kicker = `FALA ${game.level}  •  ${biome.name}  •  CYKL ${game.cycle || 1}${isBossFight ? `  •  ${bossLabel}` : ''}`;
+      }
       const title = phaseA ? biome.name : 'GOTOWY?';
       const sub = phaseA
-        ? `${biome.tagline}  •  ${game.ghostCount || game.ghosts.length} duchów`
-        : mutator
-          ? `Zakłócenie: ${mutator.name} — ${mutator.desc}`
-          : 'Zbierz kropki i przetrwaj falę';
-      const accent = phaseA ? biome.accent : boss ? '#ff5f7a' : '#ffe14a';
+        ? mode === 'bossrush' && bossName
+          ? `${bossName} — boss etapu  •  ${game.ghosts.length} wrogów`
+          : isBossFight && bossName
+            ? `${bossName} — ${bossLabel.toLowerCase()}  •  ${game.ghostCount || game.ghosts.length} duchów`
+            : `${biome.tagline}  •  ${game.ghostCount || game.ghosts.length} duchów`
+        : mode === 'classic'
+          ? 'Zbierz wszystkie kropki i przetrwaj falę'
+          : mode === 'bossrush'
+            ? 'Pokonaj bossa, aby przejść do kolejnego etapu'
+            : isBossFight
+              ? bossKind === 'miniboss'
+                ? 'Mini-boss strzeże tej fali — uważaj na jego sztuczki'
+                : 'Boss strzeże tej fali — zdejmij pancerz w Mocy lub Szałie'
+              : mutator
+                ? `Zakłócenie: ${mutator.name} — ${mutator.desc}`
+                : 'Zbierz kropki i przetrwaj falę';
+      const accent = phaseA
+        ? biome.accent
+        : isBossFight
+          ? bossKind === 'miniboss' || mode === 'bossrush'
+            ? '#ff9f6a'
+            : '#ff5f7a'
+          : '#ffe14a';
       const pulse = phaseA ? 1 : 0.92 + 0.08 * Math.abs(Math.sin(t * 7.5));
 
       const w = Math.min(452, VIEW_W - 70);
@@ -1669,11 +2115,17 @@ export class Renderer {
     }
 
     if (game.state === 'levelclear') {
+      const hasDraft = mode !== 'classic' && mode !== 'bossrush';
       const bonus = Math.round((500 + game.level * 150) * (game.stats.levelBonusMult || 1));
-      const cycleBonus = game.level % 4 === 0 ? 1000 + (game.cycle || 1) * 250 : 0;
+      const cycleBonus = hasDraft && game.level % 4 === 0 ? 1000 + (game.cycle || 1) * 250 : 0;
       const pulse = 0.95 + 0.05 * Math.abs(Math.sin(t * 6));
       const accent = '#ffe14a';
       const accent2 = '#ff5fd8';
+      const clearTitle = mode === 'bossrush'
+        ? 'BOSS POKONANY!'
+        : mode === 'classic'
+          ? 'PLANSZA CZYSTA!'
+          : 'PLANSZA CZYSTA!';
 
       const w = Math.min(460, VIEW_W - 70);
       const h = 132;
@@ -1731,17 +2183,26 @@ export class Renderer {
       titleGrad.addColorStop(0.45, '#ffe14a');
       titleGrad.addColorStop(1, '#ff7be8');
       ctx.fillStyle = 'rgba(4, 6, 16, 0.85)';
-      ctx.fillText('PLANSZA CZYSTA!', 2.5, 3);
+      ctx.fillText(clearTitle, 2.5, 3);
       ctx.fillStyle = titleGrad;
-      ctx.fillText('PLANSZA CZYSTA!', 0, 0);
+      ctx.fillText(clearTitle, 0, 0);
       ctx.restore();
 
       // Bonus pill.
       ctx.font = '700 14px "Saira Condensed", "Segoe UI", sans-serif';
       ctx.fillStyle = '#8dffdc';
-      const bonusLine = cycleBonus > 0
-        ? `+${bonus} PKT  •  CYKL +${cycleBonus}  •  WYBIERZ AUGMENT`
-        : `+${bonus} PKT BONUSU  •  WYBIERZ AUGMENT`;
+      let bonusLine;
+      if (!hasDraft) {
+        bonusLine = `+${bonus} PKT BONUSU`;
+        if (mode === 'bossrush') {
+          const stage = game.bossrushStage || 1;
+          bonusLine += `  •  ETAP ${stage}  •  ${biome.name}`;
+        }
+      } else if (cycleBonus > 0) {
+        bonusLine = `+${bonus} PKT  •  CYKL +${cycleBonus}  •  WYBIERZ AUGMENT`;
+      } else {
+        bonusLine = `+${bonus} PKT BONUSU  •  WYBIERZ AUGMENT`;
+      }
       ctx.fillText(bonusLine, VIEW_W / 2, y + 97, w - 36);
 
       // Decorative energy bar.
@@ -1811,14 +2272,23 @@ export class Renderer {
 
     this.drawBackground(ctx, biome);
 
+    const mirror = !!(game.mutator && game.mutator.mods && game.mutator.mods.mirrorBoard);
+    this.mirrorActive = mirror;
     const shake = fx.getShakeOffset();
     ctx.save();
     ctx.translate(shake.x, shake.y);
+    // "Lustrzany Labirynt": the whole scene is drawn mirrored; controls stay
+    // screen-relative because main.js flips left/right before the engine.
+    if (mirror) {
+      ctx.translate(VIEW_W, 0);
+      ctx.scale(-1, 1);
+    }
 
     // Maze walls.
     const layer = this.getWallLayer(biome, game.maze.rows);
     ctx.drawImage(layer, 0, 0, VIEW_W, VIEW_H);
 
+    this.drawHazards(ctx, game);
     this.drawPellets(ctx, game, biome);
     this.drawFruit(ctx, game);
 
@@ -1826,11 +2296,14 @@ export class Renderer {
       this.drawGhost(ctx, ghost, game);
     }
 
+    this.drawGuardBlocks(ctx, game);
     this.drawDoor(ctx, biome, game.maze);
     this.drawPac(ctx, game);
     fx.draw(ctx);
     ctx.restore();
 
+    this.drawFog(ctx, game);
+    this.drawFreezeFx(ctx, game);
     this.drawBanner(ctx, game, biome);
   }
 }

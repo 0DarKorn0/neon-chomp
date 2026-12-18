@@ -3,10 +3,14 @@
 // without needing a browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { UPGRADE_LIST } from '../src/upgrades.js';
+import { STRINGS, UI_TEXT_SELECTORS } from '../src/i18n.js';
+import { MODE_IDS, MODE_DEFS } from '../src/modes.js';
+import { CHARACTER_IDS, CHARACTERS, KEY_ACTIONS } from '../src/meta.js';
+import { ABILITY_IDS } from '../src/abilities.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -159,3 +163,287 @@ test('poster stage keeps plain horizontal gutters (no viewport-based padding tha
   assert.match(body, /padding\s*:\s*[^;]*clamp\([^;]*\)\s+[^;]*;/, 'poster .stage sets its own horizontal padding');
   assert.ok(!/padding\s*:[^;]*100vw/.test(body), 'poster .stage padding is not derived from 100vw');
 });
+
+// ===========================================================================
+// v1.1 UI contract
+// ===========================================================================
+
+const openTag = (id) => {
+  const m = html.match(new RegExp(`<[a-z][^>]*\\bid="${id}"[^>]*>`));
+  return m ? m[0] : '';
+};
+
+test('v1.1 overlays start hidden and declare dialog semantics', () => {
+  const dialogs = [
+    'pauseOverlay',
+    'upgradeOverlay',
+    'shopOverlay',
+    'gameoverOverlay',
+    'settingsOverlay',
+    'achievementsOverlay',
+    'statsOverlay',
+    'tutorialOverlay',
+    'helpOverlay',
+  ];
+  for (const id of dialogs) {
+    const tag = openTag(id);
+    assert.ok(tag, `${id} exists`);
+    assert.match(tag, /\brole="dialog"/, `${id} is a dialog`);
+    assert.match(tag, /\baria-label="[^"]+"/, `${id} has an aria-label`);
+    assert.match(tag, /\bhidden\b/, `${id} starts hidden`);
+  }
+  const confirm = openTag('confirmOverlay');
+  assert.match(confirm, /\brole="alertdialog"/);
+  assert.match(confirm, /\baria-label="[^"]+"/);
+  assert.match(confirm, /\bhidden\b/);
+  const replay = openTag('replayOverlay');
+  assert.match(replay, /\brole="status"/);
+  assert.match(replay, /\bhidden\b/);
+  // Menu is the only overlay visible before JS boots (and offers no close button).
+  const menu = openTag('menuOverlay');
+  assert.match(menu, /\brole="dialog"/);
+  assert.ok(!/\bhidden\b/.test(menu), 'menuOverlay is visible in markup');
+});
+
+test('every HTML ID is wired: only sprite symbols and static SVG/cabinet IDs are HTML-only', () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(ids).size, ids.length, 'HTML IDs are unique');
+  const lookups = new Set([...main.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]));
+  assert.equal(/\$\("/.test(main), false, 'main.js uses single quotes in $() lookups');
+  const symbolIds = new Set([...html.matchAll(/<symbol\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]));
+  assert.ok(symbolIds.size >= 43, 'inline icon sprite is present');
+  const staticOnly = new Set([...symbolIds, 'brandPac', 'dialGrad', 'dialGradActive', 'cabinet']);
+  const unwired = ids.filter((id) => !lookups.has(id) && !staticOnly.has(id));
+  assert.deepEqual(unwired, [], 'HTML IDs not looked up from main.js');
+  const dangling = [...lookups].filter((id) => !ids.includes(id));
+  assert.deepEqual(dangling, [], 'main.js lookups missing from index.html');
+  assert.ok(lookups.size >= 190, `expected a broad HUD wiring, got ${lookups.size} lookups`);
+});
+
+test('i18n selectors resolve to the expected DOM hooks', () => {
+  const labelButtons = Object.entries(UI_TEXT_SELECTORS).filter(([sel]) => sel.endsWith('.btn-label'));
+  const titleSelectors = Object.entries(UI_TEXT_SELECTORS).filter(([sel]) => !sel.endsWith('.btn-label'));
+  assert.equal(labelButtons.length, 7);
+  assert.equal(titleSelectors.length, 6);
+  for (const [selector] of labelButtons) {
+    const id = selector.match(/^#([A-Za-z0-9_-]+) \.btn-label$/)[1];
+    const tag = openTag(id);
+    assert.ok(tag, `${id} button exists`);
+    const start = html.indexOf(tag);
+    const end = html.indexOf('</button>', start);
+    const inner = html.slice(start, end);
+    assert.match(inner, /class="btn-label"/, `${id} wraps its label in span.btn-label`);
+  }
+  for (const [selector] of titleSelectors) {
+    const id = selector.slice(1);
+    assert.ok(openTag(id), `${id} exists for ${selector}`);
+  }
+  // Every UI_TEXT_SELECTORS key exists in both language tables.
+  for (const [selector, key] of Object.entries(UI_TEXT_SELECTORS)) {
+    assert.ok(key in STRINGS.pl, `PL string for ${selector}`);
+    assert.ok(key in STRINGS.en, `EN string for ${selector}`);
+  }
+});
+
+test('data-i18n attributes reference keys present in both PL and EN tables', () => {
+  const plKeys = Object.keys(STRINGS.pl).sort();
+  const enKeys = Object.keys(STRINGS.en).sort();
+  assert.deepEqual(enKeys, plKeys, 'PL and EN string tables have identical key sets');
+  const used = new Set();
+  for (const m of html.matchAll(/\bdata-i18n(?:-ph)?="([^"]+)"/g)) used.add(m[1]);
+  assert.ok(used.size >= 38, `expected a localised UI surface, got ${used.size} keys`);
+  const missing = [...used].filter((key) => !(key in STRINGS.pl) || !(key in STRINGS.en));
+  assert.deepEqual(missing, [], 'data-i18n keys missing from STRINGS');
+});
+
+test('mode tabs, starter capsules, abilities and key remap expose sprite icons', () => {
+  assert.deepEqual([...MODE_IDS], ['roguelite', 'classic', 'daily', 'bossrush']);
+  for (const id of MODE_IDS) {
+    assert.ok(htmlIds.has(MODE_DEFS[id].icon), `mode ${id} icon ${MODE_DEFS[id].icon} exists in sprite`);
+  }
+  assert.equal(CHARACTER_IDS.length, 4);
+  for (const id of CHARACTER_IDS) {
+    assert.ok(htmlIds.has(CHARACTERS[id].icon), `character ${id} icon ${CHARACTERS[id].icon} exists in sprite`);
+  }
+  assert.equal(ABILITY_IDS.length, 3);
+  assert.equal(KEY_ACTIONS.length, 8);
+  // Static sprite symbols used by the new HUD panels and menu chips resolve.
+  for (const id of ['i-dice', 'i-clock', 'i-wave', 'i-snow', 'i-burst', 'i-speed', 'i-gem', 'i-crown']) {
+    assert.ok(htmlIds.has(id), `sprite symbol ${id} present`);
+  }
+});
+
+test('v1.1 module ban: no player-control inversion anywhere in src/', () => {
+  const dir = path.join(ROOT, 'src');
+  const offenders = [];
+  const scan = (folder) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) scan(full);
+      else if (entry.name.endsWith('.js')) {
+        const text = readFileSync(full, 'utf8');
+        if (/invertControls/.test(text) || /\binvert\w*Controls\b/.test(text)) offenders.push(path.relative(ROOT, full));
+      }
+    }
+  };
+  scan(dir);
+  assert.deepEqual(offenders, [], 'control inversion must never come back');
+});
+
+test('v1.1 HUD, menu, panel and accessibility class hooks exist in styles.css', () => {
+  const classes = [
+    'menu-content-v11',
+    'menu-setup',
+    'segmented',
+    'mode-tab',
+    'seed-row',
+    'seed-input',
+    'character-list',
+    'character-card',
+    'char-lock',
+    'menu-progress',
+    'ability-row',
+    'ability-chip',
+    'ability-ico',
+    'ability-fill',
+    'token-pill',
+    'contract-card',
+    'contract-row',
+    'contract-progress',
+    'curses-card',
+    'curse-chip',
+    'boss-group',
+    'boss-sep',
+    'card-special',
+    'pact-panel',
+    'pact-grid',
+    'pact-blessing',
+    'pact-curse',
+    'pact-actions',
+    'draft-tools',
+    'draft-tool-row',
+    'draft-token-pill',
+    'btn-chip',
+    'overlay-panel',
+    'panel-card',
+    'panel-head',
+    'wide-card',
+    'token-bank',
+    'shop-card',
+    'shop-items',
+    'shop-item',
+    'shop-body',
+    'shop-cost',
+    'shop-ico',
+    'settings-card',
+    'settings-grid',
+    'setting-row',
+    'setting-check',
+    'key-remap',
+    'key-remap-row',
+    'key-remap-btn',
+    'achievements-list',
+    'achievement-card',
+    'achievement-ico',
+    'achievement-body',
+    'achievement-reward',
+    'stats-columns',
+    'stats-summary',
+    'stats-list',
+    'stat-card',
+    'tutorial-card',
+    'tutorial-step',
+    'tutorial-dot',
+    'replay-bar',
+    'replay-dot',
+    'replay-info',
+    'upgrade-name',
+    'upgrade-desc',
+    'upgrade-flavor',
+    'gameover-meta',
+    'recap-achievement',
+    'confirm-card',
+    'is-discard-mode',
+    'is-recycle-mode',
+    'is-listening',
+    'is-locked',
+    'is-selected',
+    'is-disabled',
+    'high-contrast',
+    'big-hud',
+    'reduce-fx',
+  ];
+  for (const cls of classes) {
+    assert.ok(css.includes(`.${cls}`), `styles.css defines .${cls}`);
+  }
+});
+
+test('v1.1 readability: augment card description stays large and dark on paper', () => {
+  const ruleBodies = (sel) => [...css.matchAll(new RegExp(`\\${sel}\\s*\\{([^}]*)\\}`, 'g'))].map((m) => m[1]);
+  const pxSizes = (bodies) =>
+    bodies.map((b) => Number((b.match(/font-size\s*:\s*([\d.]+)px/) || [0, 0])[1])).filter((n) => n > 0);
+  const descRules = ruleBodies('.upgrade-desc');
+  assert.ok(descRules.length >= 1, '.upgrade-desc rule exists');
+  assert.ok(Math.max(...pxSizes(descRules)) >= 16, 'upgrade description reaches at least 16px');
+  assert.ok(descRules.some((b) => /font-size\s*:\s*(1[6-9]|2\d)px/.test(b) && /color\s*:\s*#1[0-9a-f]{5}/i.test(b)), 'large description uses dark ink on paper');
+  const nameRules = ruleBodies('.upgrade-name');
+  assert.ok(nameRules.length >= 1 && Math.max(...pxSizes(nameRules)) >= 18, 'upgrade name is at least 18px');
+  const flavorRules = ruleBodies('.upgrade-flavor');
+  assert.ok(flavorRules.some((b) => /color\s*:\s*#(?:3|4|5)[0-9a-f]{5}/i.test(b)), 'flavor text stays dark enough on paper');
+});
+
+test('renderer keeps shadowBlur out of the per-frame path', () => {
+  const renderer = read('src/renderer.js');
+  // render() is the last method in the class: everything after it runs per frame.
+  const start = renderer.indexOf('  render(game, fx, dt = 0) {');
+  assert.ok(start > 0, 'render() found');
+  const frame = renderer.slice(start);
+  const assigns = [...frame.matchAll(/\.shadowBlur\s*=\s*([^;]+);/g)].map((m) => m[1].trim());
+  assert.deepEqual(assigns, ['0'], 'render loop may only reset shadowBlur to 0');
+  // The only bloom shadow lives in cached offscreen sprites (glow orb / wall layer).
+  const orbStart = renderer.indexOf('  getOrbSprite(');
+  const orbEnd = renderer.indexOf('  getDotSprite(', orbStart);
+  assert.ok(orbStart > 0 && orbEnd > orbStart, 'orb sprite cache found');
+  const orb = renderer.slice(orbStart, orbEnd);
+  assert.match(orb, /shadowBlur\s*=\s*22/, 'cached orb sprite uses soft shadow');
+  assert.match(orb, /shadowBlur\s*=\s*0/, 'shadowBlur reset after cached sprite');
+  const outside = renderer.slice(0, orbStart) + renderer.slice(orbEnd);
+  const other = [...outside.matchAll(/\.shadowBlur\s*=\s*([^;]+);/g)]
+    .map((m) => m[1].trim())
+    .filter((v) => v !== '0');
+  assert.deepEqual(other, [], 'no per-entity shadowBlur outside cached sprites');
+});
+
+test('v1.1 never puts transform/filter/backdrop-filter on the cabinet shell', () => {
+  const offenders = [];
+  const ruleRe = /([^{}]+)\{([^{}]*)\}/g;
+  let m;
+  while ((m = ruleRe.exec(css))) {
+    const selector = m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    const body = m[2];
+    if (!/\.cabinet(?:\b|-bezels|-inner|-bezel|-inner)/.test(selector)) continue;
+    if (/\.cabinet-(?:marquee|deck|bulbs|neon)/.test(selector)) continue;
+    if (/(?:^|;|\s)(?:transform|filter|-webkit-backdrop-filter|backdrop-filter)\s*:/.test(body)) {
+      offenders.push(selector.split('\n').pop().trim());
+    }
+  }
+  assert.deepEqual(offenders, [], 'cabinet positioning relies on an untransformed shell');
+});
+
+test('new shortcuts do not collide with movement / frenzy / system keys', () => {
+  // Ability keys are remappable but default to KeyQ / KeyE / KeyR.
+  const keysSrc = read('src/meta.js');
+  const block = keysSrc.match(/DEFAULT_KEYS\s*=\s*Object\.freeze\(\{([\s\S]*?)\}\)/);
+  assert.ok(block, 'DEFAULT_KEYS exists');
+  const defaults = Object.fromEntries([...block[1].matchAll(/(\w+)\s*:\s*'([^']+)'/g)].map((m) => [m[1], m[2]]));
+  assert.equal(defaults.up, 'ArrowUp');
+  assert.equal(defaults.down, 'ArrowDown');
+  assert.equal(defaults.left, 'ArrowLeft');
+  assert.equal(defaults.right, 'ArrowRight');
+  assert.equal(defaults.frenzy, 'Space');
+  for (const a of ABILITY_IDS) {
+    assert.ok(!['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyP', 'Escape', 'KeyH', 'KeyM', 'KeyF'].includes(defaults[a]), `${a} default does not collide`);
+  }
+  assert.equal(new Set(Object.values(defaults)).size, Object.keys(defaults).length, 'default key bindings are unique');
+});
+

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testy (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Testy jednostkowe, kontrakty UI i offline
+        run: npm test
+
+      - name: Przebuduj paczkę offline
+        run: npm run offline
+
+      - name: Sprawdź, czy neon-chomp-offline.html jest aktualny
+        run: git diff --exit-code -- neon-chomp-offline.html
+
+      - name: Testy e2e w przeglądarce (Chrome headless)
+        run: npm run e2e
+
+      - name: Zrzuty ekranu e2e
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots-node-${{ matrix.node-version }}
+          path: e2e-shots
+          if-no-files-found: ignore
+          retention-days: 7
+
+  offline-bundle:
+    name: Paczka offline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testy
+        run: npm test
+
+      - name: Zbuduj paczkę offline
+        run: npm run offline
+
+      - name: Udostępnij neon-chomp-offline.html
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-chomp-offline-html
+          path: neon-chomp-offline.html
+          retention-days: 14
