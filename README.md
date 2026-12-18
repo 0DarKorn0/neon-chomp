@@ -1,6 +1,6 @@
 # NEON CHOMP
 
-Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.3.0**: **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **170 kart** (140 augmentów + 22 ewolucje + 8 Przeciążeń), **56 synergii** (44 pary + 12 trio), **proceduralne labirynty** w biegach z seedem, **6 światów** (w tym Stopiony Reaktor z bramami laserowymi), **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **wydarzenia między falami**, **automat między falami**, **pakt klątwa za legendę** (9 klątw + 3 elitarne), **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **zapis i wznowienie biegu w środku fali**, **progresywny Ascension 0–10** z ekranem zwycięstwa po 12. fali, **20 osiągnięć**, **Iskry i Szata Neonów** (14 kosmetyków), **4 kapsuły startowe**, **statystyki per tryb i kapsuła**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
+Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.4.0** z przebudowaną oprawą dźwiękową (8 utworów w 6 autorskich stylach + 41 SFX): **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **170 kart** (140 augmentów + 22 ewolucje + 8 Przeciążeń), **56 synergii** (44 pary + 12 trio), **proceduralne labirynty** w biegach z seedem, **6 światów** (w tym Stopiony Reaktor z bramami laserowymi), **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **wydarzenia między falami**, **automat między falami**, **pakt klątwa za legendę** (9 klątw + 3 elitarne), **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **zapis i wznowienie biegu w środku fali**, **progresywny Ascension 0–10** z ekranem zwycięstwa po 12. fali, **20 osiągnięć**, **Iskry i Szata Neonów** (14 kosmetyków), **4 kapsuły startowe**, **statystyki per tryb i kapsuła**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
 
 Całość działa w czystym JavaScripcie (ES modules + Canvas 2D + Web Audio), **bez żadnych zależności runtime** i bez build-stepu. Oprawa to autorski styl **riso-arcade'owego plakatu na CRT-owym automacie**: atramentowe tło z półtonami i ziarnem, kremowe karty z twardym cieniem, jaskrawe plamy czerwieni, cyjanu, żółci i magenty oraz fonty Bungee / Saira Condensed / Space Mono.
 
@@ -33,7 +33,21 @@ Alternatywnie na Windows: kliknij dwukrotnie `start.cmd`. Inny port: `npm start 
 
 > Nie otwieraj `index.html` dwuklikiem (`file://`) — przeglądarki blokują wtedy zewnętrzne moduły ES i fonty. Do otwierania z dysku służy `neon-chomp-offline.html`; `index.html` wymaga `http://` lub `https://`. PWA (manifest, ikony dotykowe, service worker) ładuje się wyłącznie na `http:`/`https:` — plik offline pozostaje w 100% samowystarczalny i nie wykonuje żadnych żądań sieciowych.
 
+## Co nowego w wersji 1.4.0
+
+Wydanie „Oprawa dźwiękowa”: wszystkie 8 utworów i 41 SFX zostały przebudowane w `src/audio.js` (nadal zero plików audio, zero zależności, wszystko proceduralnie w Web Audio) tak, by muzyka miała wyrazisty charakter każdego biomu i nie męczyła po dłuższym słuchaniu.
+
+1. **Sześć autorskich kierunków muzycznych zamiast jednego szablonu** — **A. Neon Noir Groove** (`harbor`, 92 BPM, swing 0,16; EP/Rhodes, finger bas, smyczki, róg), **B. Italo Synth-Funk** (`sunset`, 114 BPM, swing 0,04; dzwonki FM, dęciaki, dyskotekowy bas) oraz w świetlistej wersji `cathedral` (110 BPM; dzwonki, szkło, plucki), **C. Lo-fi Arcade Chillhop** (`menu`, 88 BPM, swing 0,22; EP, wibrafon, finger bas, winylowy crackle), **D. Deep Electro Warehouse** (`toxic`, 122 BPM, swing 0,03; stalowy bas, acidowe stabs) oraz w napiętszej odmianie `reactor` (126 BPM; stalowy bas, dęciaki w sekcji B), **E. Dark Cinematic Synth** (`void`, 80 BPM, 12 taktów; dron, dzwony, róg, smyczki, air), **F. Boss Breakbeat Funk** (`boss`, 128 BPM, swing 0,02; synkopowany bas, pluck, brass lead, tomy). Każdy utwór ma unikalne tempo, progresję, własne voicingi i sekcje A/B.
+2. **Nowy kompilator utworów i bogatsze barwy** — aranżacje buduje `SongBuilder` (`kick`, `snare`, `clap`, `hat`, `shaker`, `rim`, `tom`, `metal`, `epiano`, `bell`, `bass`, `pad`, `pluck`, `lead`, `stab`, `drone`, `swell`, `duck`, `crackle`, `air`) i kompiluje do 12–16-taktowych pętli z eventami per krok (`{ kind, at, ... }`, 16. nuta, humanizacja i swing deterministyczne przez `hash01`). Nowe głosy: EP/Rhodes FM, wibrafon i dzwony FM, smyczki z chorusem, dęciaki, róg, basy `finger`/`octave`/`pulse`/`acid`/`sub`/`funk`/`round` z glide, leady `noir`/`horn`/`soft`/`saw`/`brass`/`flute`/`chip`/`glow`. Nowe jakości akordów (`dom9`, `min11`, `sus2`, `add9`, `min6`, `dom7b9`, `min7b5`, `dom7s11`, `six`, `maj7s11`, `dim`) i `voicing()`.
+3. **Mikser z prawdziwym miksem** — instrumenty i wysyłki wchodzą do `musicMix` → kompresor per utwór (`musicComp`, własne progi i proporcje) → kompensacja głośności (`musicTrim`, `TRACK_TRIM`) → sidechain pump (`musicPump`, podłoga 0,58) → `musicGain` → `master` → limiter → wyjście; SFX mają osobną szynę `sfxBus` → `sfxGain` → `master`. Reverb to konwolucyjny impuls generowany proceduralnie i cache'owany per utwór (`reverbIRs`), delay to dwie sprzężone linie (3 i 4,5 szesnastki, feedback 0,34/0,28, dolnoprzepustowe filtry, panorama L/R); zmiana utworu podmienia impuls, czasy, filtry i poziomy. 41 SFX-ów zachowuje dotychczasowe API i miękkie warstwowe brzmienie.
+4. **Warstwa Szału** — `setFrenzy(true)` dokłada na dowolny utwór ciche haty co krok, otwarte haty, ghost clap/snare, mocniejszy pump, oktawowe echa leadów/dzwonków/plucków, offtowowy bas oktawowy i podbija feedback oraz wet obu linii delay.
+5. **Kontrakty i testy** — `TRACK_IDS`, `validateTracks`, `AUDIO_LIMITS`, `DEFAULT_VOLUMES` i pojedyncze `new AudioContext()` w `ensure()` bez zmian; `tests/audio.test.mjs` rozszerzono do 15 testów (formy 12/16 taktów, zdarzenia per krok i offsety, głosy, limity gainów, sekcje A/B, wypełnienia, tekstury, ducki, determinizm, mikser, Node-safe, 41 SFX). QA w Chromium: wszystkie 8 utworów (także Szał i przełączanie w locie) bez błędów konsoli, RMS po limiterze ok. −15,3…−13,5 dB, szczyty poniżej −2,2 dB (bez clippingu).
+
+Stan wydania: **228 testów** (`npm test`) w 13 plikach, **15/15 e2e** (`npm run e2e`), **6/6 viewportów** w testach wizualnych (`npm run visual`), offline `neon-chomp-offline.html` z 39 modułami, cache PWA `neon-chomp-v1.4.0`.
+
 ## Co nowego w wersji 1.3.0
+
+> Sekcja historyczna — liczby (226 testów, `neon-chomp-v1.3.0`) dotyczą wydania 1.3.0.
 
 Wydanie „Fala Rozwoju”: proceduralne labirynty, progresywny Ascension z ekranem zwycięstwa, remont płaskich augmentów oraz nowe synergie, ewolucje i 8 autorskich augmentów.
 
@@ -48,7 +62,7 @@ Stan wydania: **226 testów** (`npm test`) w 13 plikach, **15/15 e2e** (`npm run
 
 ## Co nowego w wersji 1.2.0
 
-> Sekcja historyczna — liczby (198 testów, 150 kart, 38 synergii, 38 modułów, `neon-chomp-v1.2.0`) dotyczą wydania 1.2.0. Aktualne wartości znajdziesz w sekcji 1.3.0 oraz w dalszej części README.
+> Sekcja historyczna — liczby (198 testów, 150 kart, 38 synergii, 38 modułów, `neon-chomp-v1.2.0`) dotyczą wydania 1.2.0. Aktualne wartości znajdziesz w sekcji 1.4.0 oraz w dalszej części README.
 
 Wydanie „Neonowe kombinacje”: zapis biegu w środku fali, nowa treść roguelite, meta-progresja z Iskrami oraz porządki techniczne.
 
@@ -136,7 +150,7 @@ Wszystkie 29 funkcji z planu v1.1 (+ wymagania dodatkowe: czytelne karty augment
 - **Rosnący i proceduralny labirynt** — plansza startuje jako 28×31, na 9. fali rośnie o pierścień do **34×37** (392 kulek), a na 17. fali do **40×43**. W biegach z seedem (Roguelite, Daily) każda fala ma deterministyczny, proceduralny układ z symetrycznym szkieletem, domem duchów, tunelem i wariantowymi pierścieniami zewnętrznymi; nowe korytarze, kryształy i hazardy przesuwają się razem z planszą. Klasyczny Arcade i Boss Rush korzystają z ustalonej planszy 28×31.
 - **Krytyczne kęsy, combo i adrenalina** — kryty dają +75 pkt, łańcuch zjadanych duchów to 200 → 400 → 800 → 1600 pkt (×2 w Szału), a przy ostatnim życiu augmenty adrenaliny podbijają tempo i punkty.
 - **Tarcze, Druga Szansa, bossowie i ewolucje** — tarcze kumulują się do 5 i każda pochłania jedno zderzenie; **Druga Szansa** odradza na ostatnim życiu; pancerz (Warden, boss, elita Okuty, klątwa Pancerny Boss) wymaga kilku ugryzień w Mocy lub Szału, chyba że wzmocnisz obrażenia augmentami. Ewolucje zamieniają dopalone karty (maksymalny stack lub aktywna synergia) w nowe legendy. Po 12. fali (2 pełne cykle) wygrywasz bieg: ekran zwycięstwa pozwala kontynuować bez końca albo zakończyć bieg i odblokować kolejny poziom Ascension.
-- **Oprawa** — plakatowa oprawa UI (karty z papieru, twarde cienie, taska z marquee, bezel i panel sterowania automatu), na płótnie sitodrukowe ściany z półtonami i przesuniętymi płytami CMYK, kropki jak nadruki, cząstki, wstrząsy, flesze, smugi, scanline'y CRT oraz w pełni syntezowana muzyka (8 utworów: harbor, sunset, toxic, void, cathedral, reactor, boss, menu) i 41 efektów dźwiękowych (Web Audio, bez plików audio).
+- **Oprawa** — plakatowa oprawa UI (karty z papieru, twarde cienie, taska z marquee, bezel i panel sterowania automatu), na płótnie sitodrukowe ściany z półtonami i przesuniętymi płytami CMYK, kropki jak nadruki, cząstki, wstrząsy, flesze, smugi, scanline'y CRT oraz w pełni syntezowana muzyka (8 utworów w 6 stylach: `harbor` neo-noir, `sunset` italo, `toxic` electro, `void` dark cinematic, `cathedral` italo/glass, `reactor` electro/industrial, `boss` breakbeat funk, `menu` lo-fi chillhop — kompilator per krok, sekcje A/B, reverb, delay, sidechain, warstwa Szału) i 41 efektów dźwiękowych (Web Audio, bez plików audio).
 - **Iskry i Szata Neonów** — meta-progresja kosmetyczna: Iskry zdobywasz za osiągnięcia (20 trofeów = 500 Iskier) i ukończone biegi (`wynik / 500 + fala + 4 × bossy + 5 × ascension`, min. 1; mnożniki: Daily ×1,25, Boss Rush ×1,1, Classic ×0,75, Roguelite ×1). W menu **SZATA NEONÓW** kupujesz i zakładasz 14 kosmetyków (6 palet, 4 ramki planszy, 4 motywy gabinetu; 3 startowe darmowe, 11 płatnych łącznie za 1145 Iskier). Motyw działa natychmiast przez zmienne CSS; zakupy i wybór zapisują się w `save.ownedCosmetics` / `save.equipped`. Dziennik statystyk pokazuje osobne tabele dla każdego trybu (`modeStats`) i każdej kapsuły (`charStats`).
 - **Zapis i wznowienie biegu** — w pauzie, przy wyjściu do menu i po ukryciu karty bieg trafia do `save.activeRun` (schemat zapisu v2). Po powrocie menu pokazuje **KONTYNUUJ** (tryb, fala, kapsuła, wynik); `Game.loadSnapshot()` odtwarza deterministycznie planszę, duchy, hazardy, RNG, draft, wydarzenie i pakt. Nowy bieg lub game over czyści zapis.
 - **Dostępność i responsywność** — układ 3-kolumnowy na desktopie, kompaktowy HUD + D-pad i przycisk Szału na telefonie, osobny układ poziomy, obsługa klawiatury, pada, swipe'ów i czytników ekranu (`aria-live`), tryb ograniczonego ruchu, wysokiego kontrastu i większego HUD, pomoc (`?`) z przyklejonym przyciskiem zamykania.
@@ -218,7 +232,7 @@ neon-chomp/
 │  ├─ engine.js             # deterministyczny silnik gry (czysty JS, bez DOM; serialize/loadSnapshot)
 │  ├─ renderer.js           # Canvas 2D w stylu sitodruku: świat, duchy, Pac-Man, hazardy, lasery, mgła, banery
 │  ├─ fx.js                 # cząstki, pierścienie, smugi, wstrząsy, flesze
-│  ├─ audio.js              # syntezator: 8 utworów + 41 SFX (Web Audio)
+│  ├─ audio.js              # syntezator: kompilator 8 utworów (SongBuilder) + mikser + 41 SFX (Web Audio)
 │  ├─ main.js               # warstwa prezentacji: HUD, overlaye, wejście, zapis/wznowienie, kosmetyki, PWA
 │  ├─ ui/                   # czyste moduły bez DOM: format.js, tutorial.js, event-view.js, cosmetics-view.js, stats-view.js
 │  └─ styles.css            # cały styl: plakatowy interfejs, responsive, a11y
@@ -243,7 +257,7 @@ Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany 
 ### PWA
 
 - `manifest.webmanifest` jest generowany z `MANIFEST` w `src/pwa.js` (test `tests/pwa.test.mjs` pilnuje zgodności), a `PWA_ASSETS` (67 pozycji: 66 wersjonowanych plików — wszystkie 39 modułów, style, fonty, ikony, manifest, favicon, `index.html` — oraz `./`) to jedyne źródło listy precache. `PWA_ASSET_VERSIONS` (67 kluczy) trzyma 10-znakowe hashe treści generowane przez `npm run pwa-versions`.
-- `sw.js` to **module worker** importujący `PWA_CACHE_NAME`, `PWA_ASSETS` i `PWA_ASSET_VERSIONS` z `./src/pwa.js`; nawigacje obsługuje network-first z fallbackiem do cache, a wersjonowane pliki (`path?v=<hash>`) trafiają do osobnego cache `neon-chomp-v1.3.0-files` i są serwowane cache-first. Zmiana jednego pliku zmienia tylko jego URL w cache, więc stare i nowe wersje nie kolidują; stare cache są usuwane przy aktywacji.
+- `sw.js` to **module worker** importujący `PWA_CACHE_NAME`, `PWA_ASSETS` i `PWA_ASSET_VERSIONS` z `./src/pwa.js`; nawigacje obsługuje network-first z fallbackiem do cache, a wersjonowane pliki (`path?v=<hash>`) trafiają do osobnego cache `neon-chomp-v1.4.0-files` i są serwowane cache-first. Zmiana jednego pliku zmienia tylko jego URL w cache, więc stare i nowe wersje nie kolidują; stare cache są usuwane przy aktywacji.
 - `main.js` woła `installPwaHead({ doc, loc })` (dodaje link manifestu i apple-touch-icon tylko na `http:`/`https:`) oraz rejestruje SW z `{ scope: './', type: 'module' }`. Na `file://` (w tym `neon-chomp-offline.html`) nic się nie rejestruje i nie ma żadnych linków PWA.
 
 ### Wydajność
@@ -257,18 +271,18 @@ Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany 
 ## Testy
 
 ```bash
-npm test         # 226 testów node:test w 13 plikach
+npm test         # 228 testów node:test w 13 plikach
 npm run e2e      # 15 kroków e2e w Chromium (headless, zero zależności) + zrzuty w e2e-shots/
 npm run visual   # testy wizualne CDP na 6 viewportach (1024×768–2560×1440) + zrzuty w e2e-shots/
 ```
 
-Testy jednostkowe i kontraktowe (`node --test`, **226 testów w 13 plikach** + `helpers.mjs`):
+Testy jednostkowe i kontraktowe (`node --test`, **228 testów w 13 plikach** + `helpers.mjs`):
 
 - `engine.test.mjs` (37) — start, pauza, kropki, kryty, kulki energii, Moc, Szał, combo, tarcze, śmierć, kryształy, życia, magnes, powrót duchów do bazy i augmenty,
 - `upgrades.test.mjs` (16) — katalog 140 + 8 Przeciążeń (170 kart), 56 synergii z realnym efektem, `computeStats`, limit kryta i magnesu, losowanie i ważenie ofert, boost kart dopełniających synergię, puste pule, `Szeroki Wybór`, limit `extraLife`,
 - `overhaul.test.mjs` (20) — rosnący labirynt (28×31 → 34×37 → 40×43), Zakłócenia, archetypy duchów (Shade, Dasher, Wraith), boss i elity (rotacja wariantów co falę bossową), pancerz, wszystkie 8 efektów kryształów, Druga Szansa, wielokrotne tarcze z regeneracją, złote kropki, aktywacja synergii w drafcie i karty Przeciążenia,
 - `maze.test.mjs` (9) — geometria i walidacja plansz, rotacja 6 światów i cykli, proceduralny generator labiryntów (determinizm, symetria, spójność, różnorodność),
-- `audio.test.mjs` (13) — struktura 8 utworów, sekcje, warstwy, limity gainów, 41 metod `sfx*`, brak `Math.random` w schedulerze, miękkie krzywe,
+- `audio.test.mjs` (15) — 6 stylów i mapowanie 8 utworów, walidacja `validateTracks`, unikalne tempa/progresje/swingi, kompilacja 12–16 taktów z eventami per krok (`at` w zakresie, humanizacja/swing), głosy instrumentów i limity gainów (`EVENT_GAIN_CAPS`), sekcje A/B z melodią, harmonią, basem, perkusją, wypełnieniami, teksturami i duckami, determinizm kompilacji, brak `Math.random`/`fetch`/URL-i i pojedyncze `new AC()`, 41 metod `sfx*` + metody transportu, graf miksera (limiter, kompresor, trim, pump, podwójny delay, konwolucyjny reverb, osobne szyny muzyki i SFX), Node-safe,
 - `v11-engine.test.mjs` (23) — tryby (classic/daily/bossrush/roguelite), seedy i ascension, kapsuły, 16 Zakłóceń (w tym brak inwersji sterowania), 4 nowe archetypy, 4 bossy i mini-bossy, hazardy, pakt i klątwy, kontrakty, sklep i żetony, zdolności, ewolucje, narzędzia draftu (reroll/recycle/double pick), eventy, powtórki i determinizm,
 - `v11-modules.test.mjs` (20) — `modes.js`, `meta.js` (save/export/import/osiągnięcia/statystyki), `pacts.js`, `contracts.js`, `shop.js`, `hazards.js`, `replay.js`, `abilities.js`, `gamepad.js`, `sharecard.js`, `i18n.js`, `pwa.js`,
 - `v12.test.mjs` (18) — zapis/wznowienie (`serialize`/`loadSnapshot`, odrzucanie uszkodzonych snapshotów, determinizm), wydarzenia między falami (`EVENTS`, `rollEventOffer`, dostępność opcji, `resolveEvent`), 24 nowe augmenty i 4 ewolucje, 6. świat i lasery, 9 klątw, Iskry i kosmetyki (`cosmeticSparksForRun`, zakup/ekwipunek/normalizacja), osiągnięcia i statystyki per tryb/kapsuła, czyste moduły `src/ui/*.js`, schemat zapisu v2,
@@ -283,7 +297,7 @@ Testy jednostkowe i kontraktowe (`node --test`, **226 testów w 13 plikach** + `
 `npm run e2e` (`node tools/e2e.mjs`) nie wymaga żadnych paczek npm ani Playwrighta: sam szuka Chrome/Edge (`CHROME_PATH` ma priorytet), uruchamia go headless z losowym profilem, podnosi `createStaticServer()` na efemerycznym porcie `127.0.0.1` i steruje stroną przez CDP (własny, minimalny klient WebSocket na `node:net`). 15 kroków:
 
 1. start po `http://` w menu, linki PWA, mieszczenie się menu na 1440×900, zrzut `e2e-01-menu.png`,
-2. rejestracja service workera, cache powłoki `neon-chomp-v1.3.0` (≥50 pozycji, `index.html`) i osobny cache 66 plików wersjonowanych (`?v=`),
+2. rejestracja service workera, cache powłoki `neon-chomp-v1.4.0` (≥50 pozycji, `index.html`) i osobny cache 66 plików wersjonowanych (`?v=`),
 3. tryby w menu, normalizacja seeda, ascension, zablokowane kapsuły,
 4. nakładki: ustawienia (suwaki, checkboxy, remap 8 akcji, język), osiągnięcia (20 kart), statystyki (także per tryb/kapsuła), samouczek, pomoc,
 5. start biegu roguelite z seeda `E2E42`, zrzut `e2e-02-run.png`,

@@ -12,7 +12,8 @@ Najpierw przeczytaj `AGENTS.md`, potem `ROADMAP.md` (aktualny plan i status), a 
 - Wersja `1.1.0` (wszystkie 29 funkcji + wymagania dodatkowe) jest na `main`, tag `v1.1.0` i release GitHub.
 - Wersja `1.1.1` (8 poprawek UI/UX z feedbacku, zamiana stron sterowania dotykowego, skalowanie UI na dużych monitorach) jest na `main`, tag `v1.1.1` i release GitHub.
 - Wersja `1.2.0` („Neonowe kombinacje”: zapis/wznowienie biegu, 24 augmenty, 4 ewolucje, 6. świat Reaktor z laserami, wydarzenia między falami, 3 nowe klątwy, Iskry + Szata Neonów, statystyki per tryb/kapsuła, moduły `src/ui/*.js`, testy wizualne CDP, per-plikowy cache SW, offline 38 modułów) jest na `main`, tag `v1.2.0` i release GitHub.
-- Wersja `1.3.0` („Fala Rozwoju”: progresywny Ascension 0–10 + ekran zwycięstwa i kontynuacja bez końca, proceduralne labirynty z seeda, remont 34 płaskich augmentów, 8 nowych augmentów z `src/augments/v13.js`, 12 nowych par i 6 nowych triów synergii, 12 nowych ewolucji, 3 elitarne klątwy, offline 39 modułów) jest na `main`, tag `v1.3.0` i release GitHub. Kolejne zmiany planuj jako `1.4.0` (najpierw zaktualizuj `ROADMAP.md`).
+- Wersja `1.3.0` („Fala Rozwoju”: progresywny Ascension 0–10 + ekran zwycięstwa i kontynuacja bez końca, proceduralne labirynty z seeda, remont 34 płaskich augmentów, 8 nowych augmentów z `src/augments/v13.js`, 12 nowych par i 6 nowych triów synergii, 12 nowych ewolucji, 3 elitarne klątwy, offline 39 modułów) jest na `main`, tag `v1.3.0` i release GitHub.
+- Wersja `1.4.0` („Oprawa dźwiękowa”: 6 stylów muzycznych A–F, nowy kompilator utworów `SongBuilder` z pętlami 12–16 taktów i sekcjami A/B, barwy EP/dzwonków/smyczków/dęciaków/rogów i basów, mikser z kompresorem per utwór, trimem, pumpem, konwolucyjnym reverbem, podwójnym delayem i limiterem, warstwa Szału, 41 SFX bez zmian, offline 39 modułów) jest na `main`, tag `v1.4.0` i release GitHub. Kolejne zmiany planuj jako `1.5.0` (najpierw zaktualizuj `ROADMAP.md`).
 
 ## 2. Komendy
 
@@ -28,7 +29,7 @@ npm run e2e            # 15 kroków e2e w Chromium (tools/e2e.mjs, zero zależno
 npm run visual         # testy wizualne CDP na 6 viewportach 1024–2560 (tools/visual.mjs)
 ```
 
-- Stan v1.3.0: **226 testów** w 13 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
+- Stan v1.4.0: **228 testów** w 13 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
 - Po zmianie plików w `src/`, `index.html` lub `assets/` odpal `npm run pwa-versions` (aktualizuje `PWA_ASSET_VERSIONS` w `src/pwa.js`), potem `npm run offline` i testy. `npm test` pilnuje spójności wersji z treścią plików.
 - Node 18+ (w praktyce testowane na Node 24), PowerShell na Windows.
 - **Po każdej zmianie w `src/`, `index.html`, `assets/` lub `index.html`-zależnych plikach: `npm run offline`**, inaczej test `offline.test.mjs` słusznie padnie.
@@ -91,11 +92,11 @@ src/pwa.js              MANIFEST, PWA_ASSETS (67), PWA_ASSET_VERSIONS (67), canU
 src/engine.js           deterministyczny silnik Game (tryby, fale, pakt, sklep, kontrakty, hazardy, zdolności, eventy, serialize/loadSnapshot)
 src/renderer.js         Renderer (cache warstw, świat/duchy/Pac-Man/hazardy/lasery/mgła/fałszywe cienie, w2s, toS)
 src/fx.js               cząstki, pierścienie, teksty, wstrząsy
-src/audio.js            Synth — 8 utworów (harbor/sunset/toxic/void/cathedral/reactor/boss/menu) + 41 SFX (Web Audio)
+src/audio.js            Synth — kompilator 8 utworów (SongBuilder, style A–F: harbor/sunset/toxic/void/cathedral/reactor/boss/menu) + mikser (kompresor, trim, pump, reverb, delay, limiter) + 41 SFX (Web Audio)
 src/ui/*.js             czyste moduły bez DOM: format.js, tutorial.js, event-view.js, cosmetics-view.js, stats-view.js
 src/main.js             HUD, overlaye (draft/sklep/pakt/wydarzenie/kosmetyki/ustawienia/osiągnięcia/statystyki/samouczek/pomoc/replay), input, zapis/wznowienie, PWA, pętla, debug window.__NEON_CHOMP__
 src/styles.css          cały styl (riso-arcade poster, responsive, a11y)
-tests/*.test.mjs        testy node:test: 226 testów w 13 plikach (silnik, v11, v12, v13, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
+tests/*.test.mjs        testy node:test: 228 testów w 13 plikach (silnik, v11, v12, v13, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
 AGENTS.md               ten plik
 ROADMAP.md              plan, checklista v1.2 i decyzje techniczne
 ```
@@ -129,16 +130,19 @@ ROADMAP.md              plan, checklista v1.2 i decyzje techniczne
 „Synth jest zbyt generyczny i boli w uszy” — audio ma być **porządne**, nie typowe piszczące bleepy:
 
 - **Miks:** master z limiterem/kompresorem, osobne szyny muzyki i SFX, ostrożne poziomy (muzyka ~0.38–0.45, SFX ~0.75), unikanie częstotliwości 2–5 kHz na wysokich gainach, łagodne filtry dolnoprzepustowe na wszystkich ostrych falach.
-- **Muzyka:** prawdziwe utwory z harmonią, melodią, basem, perkusją, teksturami i zmiennością — inne dla każdego biomu (harbor = neo-noir funk / synthwave, sunset = italo/disco, toxic = acid/electro, void = dark ambient/industrial), osobny motyw bossa, stan Szału (warstwa energii, nie tylko szybsze arpy), menu/pauza. Sekcje A/B, wypełnienia, humanizacja, delay/reverb, sidechain.
+- **Łańcuch miksera (od 1.4.0):** instrumenty i wysyłki → `musicMix` → `musicComp` (próg/proporcja per utwór) → `musicTrim` (`TRACK_TRIM`, kompensacja głośności) → `musicPump` (sidechain, podłoga `AUDIO_LIMITS.pumpFloor`) → `musicGain` → `master` → `limiter` → wyjście; SFX: `sfxBus` → `sfxGain` → `master`. Reverb to konwolucyjny impuls per utwór (`reverbIRs`, `_reverbFor`), delay to dwie linie (3 i 4,5 szesnastki) z filtrem LP i panem; oba można stroić w `track.mix`.
+- **Muzyka (od 1.4.0):** 6 kierunków A–F i aranżacje budowane w `SongBuilder` (`kick/snare/clap/hat/shaker/rim/tom/metal/epiano/bell/bass/pad/pluck/lead/stab/drone/swell/duck/crackle/air`), kompilowane do pętli 12–16 taktów z eventami per krok (16. nuta, `at` = offset w sekundach, swing i humanizacja z `hash01`). Mapowanie: `harbor` A, `sunset` B, `toxic` D, `void` E, `cathedral` B (świetlista), `reactor` D (napięta), `boss` F, `menu` C. Każdy utwór ma unikalne BPM, progresję, voicingi i sekcje A/B.
+- **Nowe utwory/barwy:** dodając instrument lub głos, rozszerz `EVENT_KINDS`/`EVENT_GAIN_CAPS`/listy `*_VOICES`, `SongBuilder` (metoda), `Synth._playEvent` i walidację `validateTracks`; trzymaj limity gainów z `EVENT_GAIN_CAPS` i `AUDIO_LIMITS`.
+- **Szał:** `setFrenzy(true)` nakłada warstwę energii na dowolny utwór (`_frenzyLayer`: haty, ghost clap/snare, oktawowe echa lead/bell/pluck, bas oktawowy, mocniejszy pump, boost feedback/wet delayów) — nie zmienia aranżacji ani BPM.
 - **SFX:** warstwowe, krótkie, miękkie ataki, bez bolesnych sinusoid 1,5–4 kHz solo. Chomp to rytmiczne „waka” (formant/bandpass), nie pisk. Kryształy = dzwonki FM/dzwonki rurowe, boss = niski ryk, itd.
 - Nie używaj zewnętrznych plików audio ani bibliotek; wszystko proceduralnie w `src/audio.js`.
-- Dodaj `tests/audio.test.mjs` (min. testy struktur danych utworów, ścieżek, limitów gainów, braku wywołań `Math.random` w schedulerze jeśli to możliwe).
+- `tests/audio.test.mjs` (15 testów) pilnuje struktur utworów, walidacji, kompilacji, limitów gainów, głosów, sekcji A/B, determinizmu, braku `Math.random`/`fetch`/URL-i, pojedynczego `new AC()`, grafu miksera, 41 SFX i Node-safe `Synth`.
 
 ## 7. QA w przeglądarce (poza repo)
 
 W `%TEMP%\opencode\neon-cdp\` jest pomocnik `cdp.mjs` (launchBrowser, setViewport, clickSelector, pressKey, evaluate, screenshot, getProblems). Serwer testowy zwykle działa na `http://localhost:4173` (jeśli nie — `npm start` w tle). Przed oddaniem większej zmiany:
 
-1. `npm test` — wszystko zielone (226/226).
+1. `npm test` — wszystko zielone (228/228).
 2. `npm run offline` — aktualny plik offline; `git diff --exit-code -- neon-chomp-offline.html` musi być czysty.
 3. `npm run e2e` — 15/15 kroków w Chromium (PWA z cache per plik, zapis/wznowienie po reloadzie, wydarzenie + draft, Szata Neonów, offline `file://` bez requestów, mobile 390×844, zrzuty w `e2e-shots/`).
 4. `npm run visual` — 6/6 viewportów (1024×768–2560×1440, zero overflow i błędów konsoli) + ręczny test nowych funkcji na Desktopie (1440×900, 1920×1080, 2560×1440) i mobile (390×844, 844×390) ze zrzutem; sprawdź `browser.getProblems()`.

@@ -1,7 +1,7 @@
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-export const PWA_CACHE_NAME = 'neon-chomp-v1.3.0';
+export const PWA_CACHE_NAME = 'neon-chomp-v1.4.0';
 
 export const PWA_ASSETS = Object.freeze([
   './',
@@ -81,7 +81,7 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
   './src/styles.css': '0aceb3c8ce',
   './src/engine.js': '31e5141f07',
   './src/renderer.js': '7c9581a369',
-  './src/audio.js': '7f78d0afcb',
+  './src/audio.js': 'b65c8c1117',
   './src/fx.js': '796cfffe2b',
   './src/constants.js': '5749a2464c',
   './src/maze.js': 'e0ef45064b',
@@ -110,7 +110,7 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
   './src/i18n.js': '284965f113',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': 'a618ae2887',
+  './src/pwa.js': '58864167f6',
   './src/abilities.js': 'a2d9232eab',
   './src/ui/format.js': '79b4d840c5',
   './src/ui/tutorial.js': '75632785ec',
