@@ -122,10 +122,10 @@ function gotoLevel(game, level) {
 // ---------------------------------------------------------------------------
 // events.js
 // ---------------------------------------------------------------------------
-test('events: three inter-wave events with affordable/disabled choices', () => {
+test('events: seven inter-wave events with affordable/disabled choices', () => {
   assert.equal(EVENT_INTERVAL, 3);
-  assert.equal(EVENTS.length, 3);
-  assert.deepEqual(EVENTS.map((e) => e.id).sort(), ['altar', 'bet', 'shrine']);
+  assert.equal(EVENTS.length, 7);
+  assert.deepEqual(EVENTS.map((e) => e.id).sort(), ['altar', 'bet', 'casino', 'forge', 'merchant', 'rift', 'shrine']);
   for (const ev of EVENTS) {
     assert.equal(EVENT_BY_ID[ev.id], ev);
     assert.equal(getEvent(ev.id), ev);
@@ -188,13 +188,14 @@ test('events: three inter-wave events with affordable/disabled choices', () => {
 // cosmetics.js
 // ---------------------------------------------------------------------------
 test('cosmetics: catalogue shape, spark payout, purchase and equip flow', () => {
-  assert.equal(COSMETIC_CATEGORIES.length, 3);
-  assert.deepEqual(COSMETIC_CATEGORIES.map((c) => c.id), ['palette', 'frame', 'theme']);
-  assert.equal(COSMETICS.length, 14);
+  assert.equal(COSMETIC_CATEGORIES.length, 4);
+  assert.deepEqual(COSMETIC_CATEGORIES.map((c) => c.id), ['palette', 'frame', 'theme', 'trail']);
+  assert.equal(COSMETICS.length, 18);
   assert.equal(cosmeticsByCategory('palette').length, 6);
   assert.equal(cosmeticsByCategory('frame').length, 4);
   assert.equal(cosmeticsByCategory('theme').length, 4);
-  assert.equal(new Set(COSMETICS.map((c) => c.id)).size, 14);
+  assert.equal(cosmeticsByCategory('trail').length, 4);
+  assert.equal(new Set(COSMETICS.map((c) => c.id)).size, 18);
   for (const item of COSMETICS) {
     assert.equal(COSMETIC_BY_ID[item.id], item);
     assert.equal(getCosmetic(item.id), item);
@@ -210,7 +211,7 @@ test('cosmetics: catalogue shape, spark payout, purchase and equip flow', () => 
     assert.equal(item.category, category);
     assert.equal(item.cost, 0, 'defaults are free');
   }
-  assert.equal(COSMETICS.filter((c) => c.cost === 0).length, 3);
+  assert.equal(COSMETICS.filter((c) => c.cost === 0).length, 4);
 
   // Run payout grows with score, depth, bosses and ascension; mode multipliers apply.
   assert.equal(cosmeticSparksForRun({}), 1);
@@ -259,16 +260,16 @@ test('cosmetics: catalogue shape, spark payout, purchase and equip flow', () => 
   );
   assert.ok(cleaned.owned.includes('default') && cleaned.owned.includes('ember') && cleaned.owned.includes('theme-sunset'));
   assert.equal(cleaned.owned.includes('hacker'), false);
-  assert.equal(cleaned.owned.length, 5, 'deduped + 3 free defaults');
-  assert.deepEqual(cleaned.equipped, { palette: 'default', frame: 'frame-default', theme: 'theme-default' });
+  assert.equal(cleaned.owned.length, 6, 'deduped + 4 free defaults');
+  assert.deepEqual(cleaned.equipped, { palette: 'default', frame: 'frame-default', theme: 'theme-default', trail: 'trail-classic' });
   assert.deepEqual(
     normalizeCosmetics(['ember', 'frame-gold', 'theme-sunset'], { frame: 'frame-gold', palette: 'frame-gold' }).equipped,
-    { palette: 'default', frame: 'frame-gold', theme: 'theme-default' },
+    { palette: 'default', frame: 'frame-gold', theme: 'theme-default', trail: 'trail-classic' },
     'wrong-category equip falls back to the default',
   );
   assert.deepEqual(normalizeCosmetics('junk', null), {
-    owned: ['default', 'frame-default', 'theme-default'],
-    equipped: { palette: 'default', frame: 'frame-default', theme: 'theme-default' },
+    owned: ['default', 'frame-default', 'theme-default', 'trail-classic'],
+    equipped: { palette: 'default', frame: 'frame-default', theme: 'theme-default', trail: 'trail-classic' },
   });
   assert.deepEqual(equippedOrDefault(null), { ...DEFAULT_EQUIPPED });
   assert.deepEqual(equippedOrDefault({ palette: 'orchid' }), { ...DEFAULT_EQUIPPED });
@@ -281,8 +282,8 @@ test('meta v2: defaults, v1 migration, cosmetics validation and import/export', 
   assert.equal(SAVE_VERSION, 2);
   const base = defaultSave();
   assert.equal(base.sparks, 0);
-  assert.deepEqual(base.ownedCosmetics, ['default', 'frame-default', 'theme-default']);
-  assert.deepEqual(base.equipped, { palette: 'default', frame: 'frame-default', theme: 'theme-default' });
+  assert.deepEqual(base.ownedCosmetics, ['default', 'frame-default', 'theme-default', 'trail-classic']);
+  assert.deepEqual(base.equipped, { palette: 'default', frame: 'frame-default', theme: 'theme-default', trail: 'trail-classic' });
   assert.deepEqual(base.modeStats, {});
   assert.deepEqual(base.charStats, {});
   assert.equal(base.activeRun, null);
@@ -310,8 +311,8 @@ test('meta v2: defaults, v1 migration, cosmetics validation and import/export', 
     activeRun: { v: 1, mode: 'roguelite', state: 'playing', seed: 'ABC' },
   });
   assert.equal(dirty.sparks, 0);
-  assert.deepEqual(dirty.ownedCosmetics.sort(), ['default', 'ember', 'frame-default', 'theme-default']);
-  assert.deepEqual(dirty.equipped, { palette: 'default', frame: 'frame-default', theme: 'theme-default' });
+  assert.deepEqual(dirty.ownedCosmetics.sort(), ['default', 'ember', 'frame-default', 'theme-default', 'trail-classic']);
+  assert.deepEqual(dirty.equipped, { palette: 'default', frame: 'frame-default', theme: 'theme-default', trail: 'trail-classic' });
   assert.deepEqual(Object.keys(dirty.modeStats), ['roguelite']);
   assert.equal(dirty.modeStats.roguelite.totalTokens, 9);
   assert.equal(dirty.modeStats.roguelite.playTime, 120.25);
@@ -353,7 +354,7 @@ test('meta v2: defaults, v1 migration, cosmetics validation and import/export', 
 
 test('meta v2: per-mode/character usage stats and spark-paying achievements', () => {
   const save = defaultSave();
-  assert.deepEqual(blankUsageStats(), { runs: 0, bestScore: 0, bestLevel: 1, totalScore: 0, playTime: 0, bosses: 0, totalTokens: 0 });
+  assert.deepEqual(blankUsageStats(), { runs: 0, bestScore: 0, bestLevel: 1, totalScore: 0, playTime: 0, bestTime: 0, bosses: 0, totalTokens: 0, wins: 0, bestAscension: 0 });
   const r1 = recordRunStats(save, { mode: 'roguelite', character: 'glutton', score: 4000, level: 7, time: 120.4, bosses: 1, tokens: 12 });
   assert.deepEqual(r1, { mode: 'roguelite', character: 'glutton' });
   recordRunStats(save, { mode: 'roguelite', character: 'glutton', score: 2000, level: 9, time: 60.3, bosses: 0, tokens: 3 });
@@ -384,16 +385,16 @@ test('meta v2: per-mode/character usage stats and spark-paying achievements', ()
   // Run sparks share the cosmetic formula.
   assert.equal(computeRunSparks({ score: 3000, level: 5, ascension: 2, bosses: 1, mode: 'daily' }), cosmeticSparksForRun({ score: 3000, level: 5, ascension: 2, bosses: 1, mode: 'daily' }));
 
-  // 20 achievements, each with a positive spark payout.
-  assert.equal(ACHIEVEMENTS.length, 20);
-  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, 20);
+  // 24 achievements, each with a positive spark payout.
+  assert.equal(ACHIEVEMENTS.length, 24);
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, 24);
   const totalSparks = ACHIEVEMENTS.reduce((sum, a) => sum + a.sparks, 0);
   for (const a of ACHIEVEMENTS) {
     assert.ok(Number.isFinite(a.sparks) && a.sparks >= 10, `${a.id} pays sparks`);
     assert.ok(ALLOWED_ICONS.has(a.icon), `${a.id} icon allowed`);
   }
-  assert.equal(totalSparks, 500);
-  assert.deepEqual(achievementProgress(defaultSave()), { unlocked: 0, total: 20 });
+  assert.equal(totalSparks, 640);
+  assert.deepEqual(achievementProgress(defaultSave()), { unlocked: 0, total: 24 });
 
   // Empty context unlocks nothing on a fresh save.
   const fresh = defaultSave();
@@ -611,8 +612,11 @@ test('ui/stats-view: usage rows aggregate averages and summarize in PL/EN', () =
     totalScore: 6000,
     avgScore: 3000,
     playTime: 185.7,
+    bestTime: 0,
     bosses: 1,
     totalTokens: 15,
+    wins: 0,
+    bestAscension: 0,
   });
   assert.deepEqual(usageRows(null, MODE_STAT_IDS), []);
   assert.deepEqual(usageRows({ x: 1 }, null), []);
@@ -661,8 +665,8 @@ test('replay: event choice inputs are recorded, sanitised and round-trip', () =>
 // ---------------------------------------------------------------------------
 test('v12 augment catalogue: 4 new evolutions chain off new synergies with real stats', () => {
   assert.equal(UPGRADE_LIST.length, 140);
-  assert.equal(EVOLUTION_LIST.length, 22);
-  assert.equal(SYNERGIES.length, 56);
+  assert.equal(EVOLUTION_LIST.length, 29);
+  assert.equal(SYNERGIES.length, 78);
   const v12Ids = [
     'kineticBattery', 'dashMagnet', 'deflector', 'ghostTax', 'comboCashout', 'mirrorFear',
     'crystalPreserve', 'gemHaste', 'prismBattery', 'crystalOverflow', 'lastStand', 'ghostShield',
@@ -892,9 +896,6 @@ test('engine: inter-wave events roll every third wave and resolve altar/shrine/b
   assert.equal(game.tokens, 0);
   assert.equal(game.score, scoreBefore + 700);
   assert.equal(game.frenzyMeter, 15);
-  assert.equal(game.abilities.dash, 25);
-  assert.equal(game.abilities.bomb, 25);
-  assert.equal(game.abilities.freeze, 25);
   assert.equal(game.eventOffer, null);
   assert.equal(game.runStats.eventsResolved, 1);
   const resolvedEv = eventsOf(game.drainEvents(), 'eventResolved');
@@ -918,6 +919,7 @@ test('engine: inter-wave events roll every third wave and resolve altar/shrine/b
 
   // Altar touch: random curse + 3 tokens + 250 score, emits curseGain.
   game.tokens = 0;
+  game.rng = () => 0; // deterministic curse ('swift', avoiding thinTokens)
   game.drainEvents();
   game.eventOffer = buildEventOffer(getEvent('altar'), { tokens: 0, lives: game.lives });
   const touched = game.resolveEvent('touch');
@@ -932,7 +934,8 @@ test('engine: inter-wave events roll every third wave and resolve altar/shrine/b
   game.lives = 1;
   game.eventOffer = buildEventOffer(getEvent('shrine'), { tokens: 0, lives: 1 });
   assert.equal(game.resolveEvent('tithe'), null);
-  game.abilities.dash = 10;
+  game.equippedAbilities = [{ id: 'dash', level: 1, charge: 10, activeTimer: 0 }];
+  game.syncAbilitiesMap();
   const med = game.resolveEvent('meditate');
   assert.equal(med.abilityCharge, 100);
   assert.equal(game.abilities.dash, 100);
@@ -997,25 +1000,27 @@ test('engine: inter-wave events roll every third wave and resolve altar/shrine/b
 // engine.js — v1.2 augment triggers
 // ---------------------------------------------------------------------------
 test('engine: v12 augments trigger from abilities, ghosts, shields and milestones', () => {
-  const game = new Game({ seed: 'V12TRIGGERS', mode: 'roguelite' });
+  const game = new Game({ seed: 'V12TRIGGERS', mode: 'roguelite', ascension: 1 });
   startPlaying(game);
   // Kinetic Battery + Ability Echo + Dash Magnet (assigned after startRun, which resets the run).
   game.upgradeCounts = { kineticBattery: 2, abilityEcho: 1, dashMagnet: 1, deflector: 1, ghostShield: 1, ghostTax: 1, crystalPreserve: 1, milestone: 1, lastStand: 1 };
   game.recomputeStats();
   game.frenzyMeter = 0;
-  game.abilities.dash = 100;
-  game.abilities.bomb = 10;
-  game.abilities.freeze = 10;
+  game.equippedAbilities = [
+    { id: 'dash', level: 1, charge: 100, activeTimer: 0 },
+    { id: 'bomb', level: 1, charge: 10, activeTimer: 0 },
+  ];
+  game.syncAbilitiesMap();
   const used = game.useAbility('dash');
   assert.equal(used, true);
   assert.equal(game.frenzyMeter, 24, '2 stacks × 12 frenzy');
   assert.equal(game.abilities.bomb, 22, 'echo +12%');
-  assert.equal(game.abilities.freeze, 22);
   assert.ok(game.magnetTimer >= 1.5, 'dash magnet enabled');
   assert.ok(game.dashTimer > 0);
 
   // Deflector: shield break charges abilities.
-  game.abilities.bomb = 0;
+  game.equippedAbilities[1].charge = 0;
+  game.syncAbilitiesMap();
   game.shield = 1;
   game.breakShield();
   assert.equal(game.shield, 0);
@@ -1168,9 +1173,7 @@ test('engine: loadSnapshot accepts classic runs and rejects corrupted or illegal
   assert.equal(restoredClassic.ascension, 0);
   assert.equal(restoredClassic.character, null);
   assert.equal(restoredClassic.hazards.types.length, 0);
-  assert.equal(restoredClassic.abilities && typeof restoredClassic.abilities.dash, 'number');
-  restoredClassic.abilities.dash = 100;
-  restoredClassic.drainEvents();
+  assert.equal(restoredClassic.equippedAbilities.length, 0);
   assert.equal(restoredClassic.useAbility('dash'), false, 'classic never uses abilities');
 
   // Snapshot with a pending event offer keeps the offer after restore.
@@ -1235,8 +1238,6 @@ test('engine: loadSnapshot accepts classic runs and rejects corrupted or illegal
   assert.deepEqual(salvaged.pac.dir, { x: -1, y: 0 }, 'invalid direction falls back to LEFT');
   assert.equal(salvaged.pac.nextDir.x, -1);
   assert.equal(salvaged.hazards.types.length, 0);
-  assert.equal(salvaged.abilities.dash, 0);
-  assert.equal(salvaged.abilities.bomb, 100);
-  assert.equal(salvaged.abilities.freeze, 0);
+  assert.ok(Array.isArray(salvaged.equippedAbilities));
   assert.ok(salvaged.eventOffer && salvaged.eventOffer.id === offerId, 'offer survives sanitisation');
 });

@@ -11,6 +11,13 @@ import { DEFENSE_AUGMENTS } from './augments/defense.js';
 import { UTILITY_AUGMENTS } from './augments/utility.js';
 import { V12_AUGMENTS } from './augments/v12.js';
 import { V13_AUGMENTS } from './augments/v13.js';
+import {
+  ABILITY_IDS,
+  ABILITY_DEFS,
+  MAX_ABILITY_LEVEL,
+  MAX_ABILITY_SLOTS,
+  abilityCardId,
+} from './abilities.js';
 
 export const RARITIES = Object.freeze({
   common: { label: 'ZWYCZAJNY', color: '#7fe9ff', weight: 10, order: 0 },
@@ -741,11 +748,169 @@ export const EVOLUTION_LIST = Object.freeze([
       stats.frenzyRateMult += 0.15;
     },
   },
+  // --- v1.5 evolutions (completing the remaining 7 trio capstones) -----------
+  {
+    id: 'evoUntouchable',
+    name: 'Widmo Prędkości',
+    icon: 'i-rocket',
+    rarity: 'evolution',
+    color: '#5ce1e6',
+    maxStacks: 1,
+    tags: ['evolution', 'speed', 'control'],
+    evolution: true,
+    requires: { synergy: 'untouchable' },
+    desc: '+8% prędkości, Dash trwa +0,1 s dłużej i +1,0 s nietykalności na starcie fali.',
+    flavor: 'Zanim zdążą Cię zauważyć, jesteś już na drugim końcu planszy.',
+    apply(stats) {
+      stats.speedMult += 0.08;
+      stats.dashDurationBonus += 0.1;
+      stats.startInvuln += 1.0;
+    },
+  },
+  {
+    id: 'evoPerfectVault',
+    name: 'Królewski Skarbiec',
+    icon: 'i-diamond',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'crystal', 'shield'],
+    evolution: true,
+    requires: { synergy: 'perfectVault' },
+    desc: 'Efekty kryształów +25%, kryształy zostają na planszy +2 s i dają +1 tarczę z efektów kryształów.',
+    flavor: 'Każda faseta chroni jak mur.',
+    apply(stats) {
+      stats.fruitEffectMult += 0.25;
+      stats.fruitDurationBonus += 2;
+      stats.crystalShieldBonus += 1;
+    },
+  },
+  {
+    id: 'evoShadowLegion',
+    name: 'Imperium Cieni',
+    icon: 'i-ghost',
+    rarity: 'evolution',
+    color: '#b58cff',
+    maxStacks: 1,
+    tags: ['evolution', 'ghost', 'ability'],
+    evolution: true,
+    requires: { synergy: 'shadowLegion' },
+    desc: 'Aura spowalnia duchy o dodatkowe 6%, fałszywe cienie trwają +1,2 s, a Zamrożenie trwa +1,0 s.',
+    flavor: 'Cienie nie uciekają przed światłem. One je pożerają.',
+    apply(stats) {
+      stats.slowAura += 0.06;
+      stats.shadowDurationBonus += 1.2;
+      stats.freezeDurationBonus += 1.0;
+    },
+  },
+  {
+    id: 'evoGoldenEconomy',
+    name: 'Złota Mennica',
+    icon: 'i-crown',
+    rarity: 'evolution',
+    color: '#ffd45c',
+    maxStacks: 1,
+    tags: ['evolution', 'token', 'gold'],
+    evolution: true,
+    requires: { synergy: 'goldenEconomy' },
+    desc: '+6% szans na złotą kropkę, +15% wszystkich punktów i +20% żetonów z nagród.',
+    flavor: 'Każdy krok wybija nową monetę.',
+    apply(stats) {
+      stats.goldenDotChance += 0.06;
+      stats.scoreMult += 0.15;
+      stats.tokensMult += 0.2;
+    },
+  },
+  {
+    id: 'evoUndyingGreed',
+    name: 'Wieczny Głód',
+    icon: 'i-flame',
+    rarity: 'evolution',
+    color: '#ff7a3d',
+    maxStacks: 1,
+    tags: ['evolution', 'risk', 'score'],
+    evolution: true,
+    requires: { synergy: 'undyingGreed' },
+    desc: '+15% wszystkich punktów, mnożnik Gorączki Złota +0,3 i +0,6 s nietykalności.',
+    flavor: 'Nawet śmierć nie zamyka rachunku.',
+    apply(stats) {
+      stats.scoreMult += 0.15;
+      stats.crystalFeverBonus += 0.3;
+      stats.invulnBonus += 0.6;
+    },
+  },
+  {
+    id: 'evoMirrorEmpire',
+    name: 'Pryzmatyczny Tron',
+    icon: 'i-eye',
+    rarity: 'evolution',
+    color: '#ff7be8',
+    maxStacks: 1,
+    tags: ['evolution', 'score', 'ghost'],
+    evolution: true,
+    requires: { synergy: 'mirrorEmpire' },
+    desc: 'Mnożnik łańcucha +0,3, duchy dają +30% punktów, a bonus za falę +25%.',
+    flavor: 'W każdym lustrze rośnie kolejny rekord.',
+    apply(stats) {
+      stats.comboStep += 0.3;
+      stats.ghostValueMult += 0.3;
+      stats.levelBonusMult += 0.25;
+    },
+  },
+  {
+    id: 'evoSingularity',
+    name: 'Horyzont Zdarzeń',
+    icon: 'i-orbit',
+    rarity: 'evolution',
+    color: '#3ff2ff',
+    maxStacks: 1,
+    tags: ['evolution', 'magnet', 'speed'],
+    evolution: true,
+    requires: { synergy: 'singularity' },
+    desc: 'Magnes +1,0 kratki, magnes kryształów +1,0 kratki i +20% do mocy zdolności.',
+    flavor: 'Wszystko wpada do środka. Nic nie wraca.',
+    apply(stats) {
+      stats.magnetRadius += 1.0;
+      stats.crystalMagnetRadius += 1.0;
+      stats.abilityPower += 0.2;
+    },
+  },
 ]);
+
+// ---------------------------------------------------------------------------
+// Active Power Cards — 14 draftable powers for the 2-slot active ability deck.
+// Stored outside UPGRADE_LIST so legacy draft pool counts & RNG stay intact.
+// ---------------------------------------------------------------------------
+const EPIC_POWERS = new Set(['bomb', 'freeze', 'aegis', 'fury', 'beam', 'gravity', 'midas']);
+export const POWER_CARDS = Object.freeze(
+  ABILITY_IDS.map((powerId) => {
+    const def = ABILITY_DEFS[powerId];
+    const rarity = EPIC_POWERS.has(powerId) ? 'epic' : 'rare';
+    return Object.freeze({
+      id: abilityCardId(powerId),
+      kind: 'power',
+      powerId,
+      name: def.name,
+      nameEn: def.nameEn,
+      icon: def.icon,
+      rarity,
+      color: def.color,
+      maxStacks: MAX_ABILITY_LEVEL,
+      tags: ['ability', def.category],
+      desc: def.desc,
+      descEn: def.descEn,
+      flavor: 'Aktywna moc do jednego z dwóch slotów.',
+      apply() {},
+    });
+  }),
+);
 
 export const UPGRADES = Object.freeze(
   Object.fromEntries(
-    [...UPGRADE_LIST, ...EVOLUTION_LIST, ...OVERDRIVE_LIST].map((upgrade) => [upgrade.id, upgrade]),
+    [...UPGRADE_LIST, ...EVOLUTION_LIST, ...OVERDRIVE_LIST, ...POWER_CARDS].map((upgrade) => [
+      upgrade.id,
+      upgrade,
+    ]),
   ),
 );
 
@@ -1344,6 +1509,228 @@ export const SYNERGIES = Object.freeze([
       stats.speedMult += 0.05;
     },
   },
+  // --- v1.5 pair synergies (folding top orphans into build archetypes) -------
+  {
+    id: 'titanVitality',
+    name: 'Witalność Tytana',
+    requires: ['bigHeart', 'secondChance'],
+    desc: '+1 tarcza na start fali i +0,5 s nietykalności po pęknięciu tarczy.',
+    apply(stats) {
+      stats.startShieldBonus += 1;
+      stats.invulnBonus += 0.5;
+    },
+  },
+  {
+    id: 'goldenWard',
+    name: 'Złoty Bastion',
+    requires: ['goldenSeal', 'shield'],
+    desc: '+4% szans na złotą kropkę i +1 tarcza z efektów kryształów.',
+    apply(stats) {
+      stats.goldenDotChance += 0.04;
+      stats.crystalShieldBonus += 1;
+    },
+  },
+  {
+    id: 'deflectEcho',
+    name: 'Rezonans Deflektora',
+    requires: ['deflector', 'abilityEcho'],
+    desc: 'Pęknięcie tarczy ładuje zdolności o dodatkowe +15%, a moc zdolności rośnie o +20%.',
+    apply(stats) {
+      stats.shieldBreakAbilityCharge += 15;
+      stats.abilityPower += 0.2;
+    },
+  },
+  {
+    id: 'ghostBarrier',
+    name: 'Bariera Widm',
+    requires: ['ghostShield', 'comboShield'],
+    desc: 'Duchy dają +20% punktów i +0,5 s nietykalności po pęknięciu tarczy.',
+    apply(stats) {
+      stats.ghostValueMult += 0.2;
+      stats.invulnBonus += 0.5;
+    },
+  },
+  {
+    id: 'mirrorSurge',
+    name: 'Przypływ Lęku',
+    requires: ['mirrorFear', 'surgeStart'],
+    desc: 'Szał trwa +15% dłużej i ładuje zdolności o dodatkowe +8% na starcie.',
+    apply(stats) {
+      stats.frenzyDurationMult += 0.15;
+      stats.frenzyStartAbilityCharge += 8;
+    },
+  },
+  {
+    id: 'prismSpeed',
+    name: 'Pryzmatyczny Sprint',
+    requires: ['gemHaste', 'prismBattery'],
+    desc: '+5% prędkości i +1,0 s do czasowych efektów kryształów.',
+    apply(stats) {
+      stats.speedMult += 0.05;
+      stats.crystalDurationBonus += 1.0;
+    },
+  },
+  {
+    id: 'powerLoop',
+    name: 'Pętla Energii',
+    requires: ['powerRepeat', 'powerFever'],
+    desc: 'Moc trwa +0,8 s dłużej, a kulki energii ładują +25% Pulsu Szału.',
+    apply(stats) {
+      stats.powerBonus += 0.8;
+      stats.powerFrenzyMult += 0.25;
+    },
+  },
+  {
+    id: 'kineticFreeze',
+    name: 'Kinetyczny Mróz',
+    requires: ['kineticBattery', 'freezingFrenzy'],
+    desc: 'Zamrożenie trwa +1,0 s dłużej, a promień Bomby rośnie o +0,6 kratki.',
+    apply(stats) {
+      stats.freezeDurationBonus += 1.0;
+      stats.bombRadiusBonus += 0.6;
+    },
+  },
+  // --- v1.6 thematic pair synergies (folding 28 orphans into archetypes) -----
+  {
+    id: 'crystalEclipse',
+    name: 'Kryształowe Zaćmienie',
+    requires: ['crystalPower', 'crystalWard'],
+    desc: 'Kryształy dają dodatkowe +0,6 s Mocy i +1 tarczę z efektów kryształów.',
+    apply(stats) {
+      stats.crystalPowerBonus += 0.6;
+      stats.crystalShieldBonus += 1;
+    },
+  },
+  {
+    id: 'prismHalo',
+    name: 'Pryzmatyczna Aureola',
+    requires: ['crystalHalo', 'crystalClock'],
+    desc: '+0,5 s nietykalności po kryształach i +1,5 s do ich efektów czasowych.',
+    apply(stats) {
+      stats.crystalInvuln += 0.5;
+      stats.crystalDurationBonus += 1.5;
+    },
+  },
+  {
+    id: 'crystalTorrent',
+    name: 'Kryształowa Ulewa',
+    requires: ['crystalStorm', 'crystalBait'],
+    desc: 'Kryształy ładują +10% więcej Pulsu i pojawiają się jeszcze wcześniej.',
+    apply(stats) {
+      stats.crystalFrenzyBonus += 10;
+      stats.fruitSpawnThresholdMult = Math.max(0.45, stats.fruitSpawnThresholdMult - 0.06);
+    },
+  },
+  {
+    id: 'crystalSyndicate',
+    name: 'Kryształowy Syndykat',
+    requires: ['crystalChain', 'thirdCrystal'],
+    desc: '+20% wartości kryształów i +10% szans na podwójny efekt.',
+    apply(stats) {
+      stats.fruitValueMult += 0.2;
+      stats.crystalDoubleChance += 0.1;
+    },
+  },
+  {
+    id: 'prismSurplus',
+    name: 'Nadmiar Pryzmatu',
+    requires: ['crystalOverflow', 'crystalVortex'],
+    desc: '+100 pkt za kryształ w Szałie/Gorączce i +0,6 kratki magnesu kryształów.',
+    apply(stats) {
+      stats.crystalFrenzyScore += 100;
+      stats.crystalMagnetRadius += 0.6;
+    },
+  },
+  {
+    id: 'ghostSurge',
+    name: 'Fala Pożeracza',
+    requires: ['ghostFrenzyCore', 'eatHaste'],
+    desc: 'Duchy w mocy ładują +4 Pulsu więcej, a po zjedzeniu ducha przyspieszenie trwa +0,8 s.',
+    apply(stats) {
+      stats.ghostFrenzyBonus += 4;
+      stats.eatHaste += 0.8;
+    },
+  },
+  {
+    id: 'royalHunt',
+    name: 'Królewskie Polowanie',
+    requires: ['eliteHunter', 'duelist'],
+    desc: 'Duchy dają +25% punktów i +4% szans na krytyczną kropkę.',
+    apply(stats) {
+      stats.ghostValueMult += 0.25;
+      stats.critChance = Math.min(0.65, stats.critChance + 0.04);
+    },
+  },
+  {
+    id: 'armorBreaker',
+    name: 'Łamacz Zbroi',
+    requires: ['wardenCrush', 'bossFeast'],
+    desc: 'Ukąszenia zdejmują bossom +1 pancerza więcej, a jego zerwanie daje +100 pkt.',
+    apply(stats) {
+      stats.bossDamage += 1;
+      stats.bossArmorBreakScore += 100;
+    },
+  },
+  {
+    id: 'spectralChain',
+    name: 'Widmowy Łańcuch',
+    requires: ['ghostChain', 'fearHarvest'],
+    desc: 'Zjedzony duch wydłuża Moc o dodatkowe +0,4 s, a łańcuch ma +15% szans przetrwać.',
+    apply(stats) {
+      stats.chainExtend += 0.4;
+      stats.comboKeep = Math.min(0.85, stats.comboKeep + 0.15);
+    },
+  },
+  {
+    id: 'blazeFrenzy',
+    name: 'Płonący Szał',
+    requires: ['frenzyScore', 'frenzyCrit'],
+    desc: 'Mnożnik punktów w Szałie +0,2 i dodatkowe +8% szans na kryt w Szałie.',
+    apply(stats) {
+      stats.frenzyScoreMult += 0.2;
+      stats.frenzyCritChance += 0.08;
+    },
+  },
+  {
+    id: 'emberStart',
+    name: 'Żar Startu',
+    requires: ['quickCharge', 'coldStart'],
+    desc: '+15% Pulsu na starcie fali i +10% szybsze ładowanie Pulsu.',
+    apply(stats) {
+      stats.startCharge += 0.15;
+      stats.frenzyRateMult += 0.1;
+    },
+  },
+  {
+    id: 'steelSkin',
+    name: 'Stalowa Skóra',
+    requires: ['invulnLong', 'thickSkin'],
+    desc: '+0,4 s nietykalności i dodatkowe +0,4 s po pęknięciu tarczy.',
+    apply(stats) {
+      stats.invulnBonus += 0.4;
+      stats.shieldBreakInvuln += 0.4;
+    },
+  },
+  {
+    id: 'ironStart',
+    name: 'Żelazny Start',
+    requires: ['startWard', 'startBarrier'],
+    desc: '+0,8 s nietykalności i +1 dodatkowa tarcza na starcie fali.',
+    apply(stats) {
+      stats.startInvuln += 0.8;
+      stats.startShieldBonus += 1;
+    },
+  },
+  {
+    id: 'goldenCollection',
+    name: 'Złota Kolekcja',
+    requires: ['dotValue', 'comboDots'],
+    desc: '+12% punktów ze zwykłych kropek i +8 pkt za kropkę przy kombo duchów.',
+    apply(stats) {
+      stats.dotValueMult += 0.12;
+      stats.dotComboBonus += 8;
+    },
+  },
 ]);
 
 export const SYNERGY_BY_ID = Object.freeze(
@@ -1381,6 +1768,46 @@ export function synergyHints(upgradeId, upgradeCounts = {}) {
       progress: ownedPartners.length > 0,
     };
   });
+}
+
+/**
+ * Pure draft-card preview helper for live UI callouts.
+ * Returns { completes, advances, unlocksEvolution }.
+ */
+export function getCardSynergyPreview(cardId, owned = {}) {
+  const hints = synergyHints(cardId, owned);
+  const completes = [];
+  const advances = [];
+  for (const h of hints) {
+    if (h.activeIfPicked) {
+      completes.push({
+        id: h.id,
+        name: h.name,
+        desc: h.desc,
+        tier: h.trio ? 'trio' : 'pair',
+      });
+    } else if (h.trio && h.progress) {
+      advances.push({
+        id: h.id,
+        name: h.name,
+        desc: h.desc,
+        have: h.ownedPartners.length + 1,
+        need: 3,
+      });
+    }
+  }
+  const completedIds = new Set(completes.map((c) => c.id));
+  const evo = EVOLUTION_LIST.find(
+    (e) =>
+      e.requires &&
+      completedIds.has(e.requires.synergy) &&
+      (owned[e.id] || 0) < e.maxStacks,
+  );
+  return {
+    completes,
+    advances,
+    unlocksEvolution: evo ? { id: evo.id, name: evo.name, desc: evo.desc } : null,
+  };
 }
 
 export function getMaxLives(upgradeCounts) {
@@ -1471,13 +1898,141 @@ export function rollUpgradeOffers(owned = {}, lives = 3, rng = Math.random, coun
     return false;
   };
 
+  const progressesTrio = (upgrade) => {
+    for (const synergy of synergiesFor(upgrade.id)) {
+      if (!synergy.trio) continue;
+      const partners = synergy.requires.filter((id) => id !== upgrade.id);
+      const ownedCount = partners.filter((id) => (owned[id] || 0) > 0).length;
+      if (ownedCount >= 1 && ownedCount < partners.length) return true;
+    }
+    return false;
+  };
+
+  // Top 2 owned tags (when player owns >= 2 regular augments) drive mild
+  // archetype coherence without choking out variety.
+  const tagCounts = new Map();
+  let ownedRegularCount = 0;
+  for (const [id, rawCount] of Object.entries(owned)) {
+    const cnt = Math.max(0, Math.floor(rawCount || 0));
+    if (cnt <= 0) continue;
+    const card = UPGRADES[id];
+    if (!card || card.overdrive || card.evolution || !Array.isArray(card.tags)) continue;
+    ownedRegularCount += cnt;
+    for (const tag of card.tags) {
+      if (tag === 'capstone' || tag === 'overdrive' || tag === 'evolution') continue;
+      tagCounts.set(tag, (tagCounts.get(tag) || 0) + cnt);
+    }
+  }
+  const topTags =
+    ownedRegularCount >= 2
+      ? [...tagCounts.entries()]
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .slice(0, 2)
+          .map(([tag]) => tag)
+      : [];
+
   const picks = [];
   const pool = [...eligible];
+
+  // Active Power Card slot (opt-in via options.equippedPowers; never displaces Evolutions).
+  if (Array.isArray(options.equippedPowers) && regularSlots >= 1) {
+    const equippedMap = new Map(
+      options.equippedPowers
+        .filter((s) => s && typeof s.id === 'string')
+        .map((s) => [s.id, Math.max(1, Math.min(MAX_ABILITY_LEVEL, Number(s.level) || 1))]),
+    );
+    const needGuarantee = options.wave === 1 && equippedMap.size === 0;
+    const slotChance = equippedMap.size < MAX_ABILITY_SLOTS ? 0.55 : 0.35;
+    if (needGuarantee || rng() < slotChance) {
+      const powerPool = POWER_CARDS.filter((card) => {
+        const curLv = equippedMap.get(card.powerId) || 0;
+        return curLv < MAX_ABILITY_LEVEL;
+      });
+      if (powerPool.length > 0) {
+        let total = 0;
+        const weights = powerPool.map((card) => {
+          const isOwned = equippedMap.has(card.powerId);
+          // Favor upgrading equipped powers when slots are full; favor new powers when empty.
+          const w = isOwned
+            ? equippedMap.size >= MAX_ABILITY_SLOTS
+              ? 2.2
+              : 1.4
+            : equippedMap.size < MAX_ABILITY_SLOTS
+              ? 2.0
+              : 1.0;
+          total += w;
+          return w;
+        });
+        let roll = rng() * total;
+        let chosen = powerPool[powerPool.length - 1];
+        for (let i = 0; i < powerPool.length; i++) {
+          roll -= weights[i];
+          if (roll < 0) {
+            chosen = powerPool[i];
+            break;
+          }
+        }
+        picks.push(chosen);
+      }
+    }
+  }
+
+  // Build-Focus Slot: when player owns >= 2 regular augments and at least 2
+  // regular slots are open, reserve 1 slot for a synergy-advancing card
+  // (priority: complete trio > complete pair > advance trio). Never displaces
+  // an eligible Evolution slot.
+  if (ownedRegularCount >= 2 && regularSlots - picks.length >= 2 && pool.length > 0) {
+    let bestTier = 0;
+    let focusPool = [];
+    for (let i = 0; i < pool.length; i++) {
+      const card = pool[i];
+      const hints = synergyHints(card.id, owned);
+      let tier = 0;
+      for (const h of hints) {
+        if (h.activeIfPicked && h.trio) tier = Math.max(tier, 3);
+        else if (h.activeIfPicked) tier = Math.max(tier, 2);
+        else if (h.trio && h.progress) tier = Math.max(tier, 1);
+      }
+      if (tier > bestTier) {
+        bestTier = tier;
+        focusPool = [{ index: i, card }];
+      } else if (tier > 0 && tier === bestTier) {
+        focusPool.push({ index: i, card });
+      }
+    }
+    if (focusPool.length > 0) {
+      let total = 0;
+      const weights = focusPool.map(({ card }) => {
+        let w = RARITIES[card.rarity]?.weight || 1;
+        if (topTags.length > 0 && Array.isArray(card.tags) && card.tags.some((t) => topTags.includes(t))) {
+          w *= 1.3;
+        }
+        total += w;
+        return w;
+      });
+      let roll = rng() * total;
+      let chosen = focusPool[focusPool.length - 1];
+      for (let i = 0; i < focusPool.length; i++) {
+        roll -= weights[i];
+        if (roll < 0) {
+          chosen = focusPool[i];
+          break;
+        }
+      }
+      picks.push(chosen.card);
+      pool.splice(chosen.index, 1);
+    }
+  }
+
   while (picks.length < regularSlots && pool.length > 0) {
     let total = 0;
     const weights = pool.map((upgrade) => {
       let w = RARITIES[upgrade.rarity]?.weight || 1;
-      if (makesSynergy(upgrade)) w *= 2.4;
+      if (makesSynergy(upgrade)) w *= 3.4;
+      else if (progressesTrio(upgrade)) w *= 1.7;
+      if (topTags.length > 0 && Array.isArray(upgrade.tags)) {
+        if (upgrade.tags.some((t) => topTags.includes(t))) w *= 1.3;
+      }
       total += w;
       return w;
     });

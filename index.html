@@ -285,13 +285,14 @@
             <div class="key-hint"><kbd id="uiFrenzyKey">SPACJA</kbd><span id="uiFrenzyCharges">aktywuj, gdy dial płonie</span></div>
           </section>
 
-          <section class="hud-card abilities-card" id="abilitiesCard">
-            <div class="card-head">
-              <h2 class="card-title">ZDOLNOŚCI</h2>
+          <!-- Active abilities directly under Frenzy gauge -->
+          <section class="hud-card abilities-card ability-dock" id="abilitiesCard">
+            <div class="ability-dock-head">
+              <h2 class="card-title">MOCE</h2>
               <span class="pill token-pill" title="Żetony zdobyte w tym biegu"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="uiTokens">0</b></span>
             </div>
-            <div id="abilityRow" class="ability-row"></div>
-            <p class="card-hint">Dash, Bomba i Zamrożenie ładują się z czasem, kryształami i kontraktami.</p>
+            <div id="abilityRow" class="ability-row ability-dock-row"></div>
+            <p id="uiAbilityEmpty" class="ability-empty-hint" data-i18n="power.emptyHint">0/2 moce — wybierz pierwszą w drafcie</p>
           </section>
 
           <section class="hud-card combo-card">
@@ -460,6 +461,7 @@
                       NAJLEPSZY WYNIK: <strong id="uiMenuBest">0</strong>
                       <span id="uiMenuProgress" class="menu-progress"></span>
                       <span id="uiMenuSparks" class="menu-sparks"></span>
+                      <span id="uiMenuStreak" class="menu-streak" hidden></span>
                     </div>
                   </div>
                 </div>
@@ -623,10 +625,14 @@
                       <small id="gameoverSparks" class="gameover-sparks"></small>
                     </div>
                     <div id="gameoverGrid" class="result-grid"></div>
+                    <div id="gameoverGoals" class="gameover-goals" hidden></div>
                     <div class="gameover-augments" id="gameoverAugments"></div>
                     <div class="dialog-actions gameover-actions">
                       <button id="btnPlayAgain" class="btn btn-primary btn-lg" type="button">
                         <svg class="icon"><use href="#i-restart"></use></svg> <span class="btn-label">ZAGRAJ PONOWNIE</span>
+                      </button>
+                      <button id="btnRetrySeed" class="btn btn-ghost" type="button" hidden>
+                        <svg class="icon icon-xs"><use href="#i-loop"></use></svg> <span data-i18n="gameover.retrySeed">POWTÓRZ TEN SEED</span>
                       </button>
                       <div class="gameover-extra-row">
                         <button id="btnShareCard" class="btn btn-ghost btn-sm" type="button">
@@ -749,6 +755,7 @@
                         <svg class="icon"><use href="#i-close"></use></svg>
                       </button>
                     </div>
+                    <div id="achievementsBounties" class="bounties-panel"></div>
                     <div id="achievementsList" class="achievements-list"></div>
                   </div>
                 </div>
@@ -776,7 +783,13 @@
                         <div id="statsClassic" class="stats-list"></div>
                         <h3 class="settings-head">DZIENNY BIEG</h3>
                         <div id="statsDaily" class="stats-list"></div>
+                        <h3 class="settings-head" data-i18n="stats.weekly">WYZWANIA TYGODNIA</h3>
+                        <div id="statsWeekly" class="stats-list"></div>
                       </div>
+                    </div>
+                    <div class="stats-codex-block">
+                      <h3 class="settings-head" data-i18n="stats.codex">KODEKS ODKRYĆ</h3>
+                      <div id="statsCodex" class="stats-codex"></div>
                     </div>
                     <div class="stats-columns stats-usage">
                       <div class="stats-col">
@@ -907,6 +920,7 @@
                   <button id="btnReplaySpeed" class="btn btn-chip" type="button" title="Zmień prędkość odtwarzania"><span data-i18n="replay.speed">PRĘDKOŚĆ</span> <b id="replaySpeedLabel">1×</b></button>
                   <button id="btnReplayExit" class="btn btn-chip" type="button"><span data-i18n="replay.exit">WYJDŹ Z POWTÓRKI</span></button>
                 </div>
+                <div id="uiWaveTip" class="wave-tip" role="status" aria-live="polite" hidden></div>
               </div>
             </div>
             <div class="cabinet-deck" aria-hidden="true">

@@ -89,6 +89,120 @@ export const EVENTS = Object.freeze([
       },
     ],
   },
+  {
+    id: 'forge',
+    name: 'Kuźnia Neonów',
+    icon: 'i-burst',
+    color: '#ff8a3d',
+    desc: 'W ciemnej hali pulsuje kowadło z plazmy. Możesz zahartować kartę albo przetopić złom na energię.',
+    choices: [
+      {
+        id: 'temper',
+        label: 'Zahartuj augment',
+        desc: 'Koszt: 2 żetony. +1 stos losowego posiadanego augmentu (poniżej maksimum).',
+        cost: { tokens: 2 },
+        effect: { temper: true },
+      },
+      {
+        id: 'reforge',
+        label: 'Przetop iskrę',
+        desc: 'Zyskujesz +3 żetony i +15 Pulsu Szału.',
+        effect: { tokens: 3, frenzy: 15 },
+      },
+      {
+        id: 'leave',
+        label: 'Odejdź',
+        desc: 'Bezpiecznie: +100 pkt.',
+        effect: { score: 100 },
+      },
+    ],
+  },
+  {
+    id: 'casino',
+    name: 'Kasyno Widm',
+    icon: 'i-dice',
+    color: '#ff7be8',
+    desc: 'Neony migoczą nad zielonym stołem. Krupier ma uśmiech z czystego ozonu.',
+    choices: [
+      {
+        id: 'gambleTokens',
+        label: 'Postaw 2 żetony',
+        desc: 'Koszt: 2 żetony. 55%: +5 żetonów i +400 pkt. 45%: tracisz stawkę.',
+        cost: { tokens: 2 },
+        effect: { gamble: 'tokens' },
+      },
+      {
+        id: 'safe',
+        label: 'Weź żeton z podłogi',
+        desc: '+1 żeton i +15% naładowania zdolności.',
+        effect: { tokens: 1, abilityCharge: 15 },
+      },
+      {
+        id: 'leave',
+        label: 'Omiń stół',
+        desc: 'Bezpiecznie: +100 pkt.',
+        effect: { score: 100 },
+      },
+    ],
+  },
+  {
+    id: 'rift',
+    name: 'Szczelina Czasu',
+    icon: 'i-loop',
+    color: '#9ff7ff',
+    desc: 'Powietrze faluje, a ściany labiryntu odbijają inne fale. Szczelina pochłonie jedną klątwę — za cenę.',
+    choices: [
+      {
+        id: 'purge',
+        label: 'Oczyść klątwę',
+        desc: 'Koszt: 3 żetony. Usuwa 1 aktywną klątwę z biegu.',
+        cost: { tokens: 3 },
+        effect: { purgeCurse: true },
+      },
+      {
+        id: 'flux',
+        label: 'Dotknij wiru',
+        desc: 'Koszt: 1 żeton. +40% naładowania zdolności i +1 darmowy przerzut draftu.',
+        cost: { tokens: 1 },
+        effect: { abilityCharge: 40, freeReroll: true },
+      },
+      {
+        id: 'leave',
+        label: 'Zamknij szczelinę',
+        desc: 'Bezpiecznie: +100 pkt.',
+        effect: { score: 100 },
+      },
+    ],
+  },
+  {
+    id: 'merchant',
+    name: 'Wędrowny Handlarz',
+    icon: 'i-shield',
+    color: '#4fe9ff',
+    desc: 'Pod ścianą stoi cichy wózek z tarczami, kryształami i garścią żetonów.',
+    choices: [
+      {
+        id: 'buyShield',
+        label: 'Kup tarczę',
+        desc: 'Koszt: 2 żetony. +1 tarcza i +200 pkt.',
+        cost: { tokens: 2 },
+        effect: { shield: 1, score: 200 },
+      },
+      {
+        id: 'sellShield',
+        label: 'Sprzedaj tarczę',
+        desc: 'Koszt: 1 tarcza. Zyskujesz +3 żetony i +20 Pulsu Szału.',
+        cost: { shield: 1 },
+        effect: { tokens: 3, frenzy: 20 },
+      },
+      {
+        id: 'leave',
+        label: 'Idź dalej',
+        desc: 'Bezpiecznie: +100 pkt.',
+        effect: { score: 100 },
+      },
+    ],
+  },
 ]);
 
 export const EVENT_BY_ID = Object.freeze(Object.fromEntries(EVENTS.map((event) => [event.id, event])));
@@ -107,10 +221,22 @@ export function shouldOfferEvent(level, mode = 'roguelite') {
 /** Is a choice affordable for the current run resources? */
 export function choiceAvailability(choice, resources = {}) {
   const cost = choice && choice.cost ? choice.cost : {};
+  const effect = choice && choice.effect ? choice.effect : {};
   const tokens = Math.max(0, Number(resources.tokens) || 0);
   const lives = Math.max(1, Number(resources.lives) || 1);
+  const shield = Math.max(0, Number(resources.shield) || 0);
   if (cost.tokens && tokens < cost.tokens) return { disabled: true, reason: 'tokens' };
   if (cost.life && lives <= cost.life) return { disabled: true, reason: 'life' };
+  if (cost.shield && shield < cost.shield) return { disabled: true, reason: 'shield' };
+  if (effect.purgeCurse) {
+    const hasNoCurses =
+      (Array.isArray(resources.curses) && resources.curses.length === 0) ||
+      resources.curses === 0;
+    if (hasNoCurses) return { disabled: true, reason: 'curses' };
+  }
+  if (effect.temper && resources.upgradableAugments === 0) {
+    return { disabled: true, reason: 'augments' };
+  }
   return { disabled: false, reason: null };
 }
 

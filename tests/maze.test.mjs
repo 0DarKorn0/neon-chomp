@@ -2,17 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAZE,
+  MAZE_ARCHETYPES,
+  pickMazeArchetype,
+  scoreProceduralMaze,
   createMaze,
   createMazeForLevel,
   createProceduralMaze,
   validateMaze,
   validateProceduralMaze,
   PROCEDURAL_PELLET_RANGES,
+  PROCEDURAL_STARTER_PELLET_RANGE,
   isPacWalkable,
   isGhostWalkable,
   wrapCol,
   HOUSE_EXIT,
 } from '../src/maze.js';
+import { generateHazards } from '../src/hazards.js';
 import { traceWallLoops } from '../src/maze-geometry.js';
 import { BIOMES, FRUIT_TIERS, getBiome, getCycle, getFruitTier } from '../src/biomes.js';
 import { COLS, ROWS, FRUIT_VALUES, GHOST_DEFS, GHOST_ORDER } from '../src/constants.js';
@@ -300,4 +305,195 @@ test('validateProceduralMaze rejects widened corridors, closed tunnels and broke
   // Blow the pellet budget by blanking most dots.
   const sparse = maze.rows.map((r) => r.replace(/\./g, ' '));
   assert.ok(validateProceduralMaze(sparse).some((i) => i.includes('Pellet count')), 'budget issue reported');
+});
+
+test('procedural mazes expose 5 deterministic archetypes and high arcade quality', () => {
+  const archIds = Object.keys(MAZE_ARCHETYPES);
+  assert.deepEqual(archIds.sort(), ['cathedral', 'classic', 'crossroads', 'loops', 'reactor']);
+
+  // Archetype selection is deterministic and covers all 5 archetypes across seeds/waves.
+  const seenArch = new Set();
+  for (let lv = 1; lv <= 12; lv++) {
+    for (const seed of ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL']) {
+      const a = pickMazeArchetype(lv, seed);
+      const b = pickMazeArchetype(lv, seed);
+      assert.equal(a, b, 'pickMazeArchetype is deterministic');
+      assert.ok(MAZE_ARCHETYPES[a], `valid archetype ${a}`);
+      seenArch.add(a);
+    }
+  }
+  assert.equal(seenArch.size, 5, 'all 5 archetypes appear across waves/seeds');
+
+  // Verify quality invariants on 28x31 boards across 12 seeds.
+  const seeds = ['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT', 'GOLF', 'HOTEL', 'INDIA', 'JULIET', 'KILO', 'LIMA'];
+  for (const seed of seeds) {
+    const maze = createProceduralMaze(1, seed);
+    assert.ok(MAZE_ARCHETYPES[maze.archetype], 'maze carries valid archetype');
+    assert.equal(typeof scoreProceduralMaze(maze.rows, { archetype: maze.archetype }), 'number');
+    assert.deepEqual(validateProceduralMaze(maze.rows), [], `${seed} strict-valid`);
+
+    const rows = maze.rows;
+    const H = rows.length;
+    const W = rows[0].length;
+    const walk = (c, r) => r >= 0 && r < H && rows[r][wrapCol(c, W)] !== '#' && rows[r][wrapCol(c, W)] !== '-';
+    const inInterior = (c, r) => c >= 11 && c <= 16 && r >= 13 && r <= 15;
+    const inMargin = (c, r) => c >= 8 && c <= 19 && r >= 10 && r <= 18;
+
+    let deadEnds = 0;
+    let strayPillars = 0;
+    let corners = 0;
+    for (let r = 1; r < H - 1; r++) {
+      for (let c = 1; c < W - 1; c++) {
+        if (walk(c, r) && !inInterior(c, r)) {
+          const l = walk(c - 1, r);
+          const ri = walk(c + 1, r);
+          const u = walk(c, r - 1);
+          const d = walk(c, r + 1);
+          const deg = (l ? 1 : 0) + (ri ? 1 : 0) + (u ? 1 : 0) + (d ? 1 : 0);
+          if (deg <= 1) deadEnds++;
+          else if (deg === 2 && !((l && ri) || (u && d))) corners++;
+        } else if (rows[r][c] === '#' && !inMargin(c, r)) {
+          if (walk(c - 1, r) && walk(c + 1, r) && walk(c, r - 1) && walk(c, r + 1)) strayPillars++;
+        }
+      }
+    }
+    assert.equal(deadEnds, 0, `${seed} L1 has zero dead ends`);
+    assert.equal(strayPillars, 0, `${seed} L1 has zero stray 1x1 pillars`);
+    assert.ok(corners >= 10, `${seed} L1 has dynamic corner rhythm (${corners})`);
+
+    // Count thin 1-tile strips and non-rectangular (L/T/U/Z) polyomino islands.
+    const vis = new Uint8Array(H * W);
+    const bq = [];
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        if ((r === 0 || r === H - 1 || c === 0 || c === W - 1) && rows[r][c] === '#') {
+          vis[r * W + c] = 1;
+          bq.push(c, r);
+        }
+      }
+    }
+    for (let i = 0; i < bq.length; i += 2) {
+      const c = bq[i];
+      const r = bq[i + 1];
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nc = c + dc;
+        const nr = r + dr;
+        if (nc >= 0 && nc < W && nr >= 0 && nr < H && !vis[nr * W + nc] && rows[nr][nc] === '#') {
+          vis[nr * W + nc] = 1;
+          bq.push(nc, nr);
+        }
+      }
+    }
+    let thinStrips = 0;
+    let polyIslands = 0;
+    for (let r = 1; r < H - 1; r++) {
+      for (let c = 1; c < W - 1; c++) {
+        if (rows[r][c] !== '#' || vis[r * W + c]) continue;
+        const q = [c, r];
+        vis[r * W + c] = 1;
+        let minC = c;
+        let maxC = c;
+        let minR = r;
+        let maxR = r;
+        let count = 0;
+        let house = false;
+        for (let i = 0; i < q.length; i += 2) {
+          const cc = q[i];
+          const rr = q[i + 1];
+          count++;
+          if (cc < minC) minC = cc;
+          if (cc > maxC) maxC = cc;
+          if (rr < minR) minR = rr;
+          if (rr > maxR) maxR = rr;
+          if (cc >= 9 && cc <= 18 && rr >= 11 && rr <= 17) house = true;
+          for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nc = cc + dc;
+            const nr = rr + dr;
+            if (nc >= 0 && nc < W && nr >= 0 && nr < H && !vis[nr * W + nc] && rows[nr][nc] === '#') {
+              vis[nr * W + nc] = 1;
+              q.push(nc, nr);
+            }
+          }
+        }
+        if (house) continue;
+        const w = maxC - minC + 1;
+        const h = maxR - minR + 1;
+        if (w === 1 || h === 1) thinStrips++;
+        else if (count / (w * h) < 0.9) polyIslands++;
+      }
+    }
+    assert.equal(thinStrips, 0, `${seed} L1 has zero thin 1-tile strips`);
+    assert.ok(polyIslands >= 2, `${seed} L1 has polyomino L/T/U/Z islands (${polyIslands})`);
+  }
+});
+
+test('topology-aware generateHazards avoids dead-end stubs and tunnel mouths', () => {
+  const maze = createProceduralMaze(5, 'NEON2026');
+  const hz = generateHazards(maze, 9); // lasers + belts
+  const rows = maze.rows;
+  const H = rows.length;
+  const W = rows[0].length;
+  const walk = (c, r) => r >= 0 && r < H && rows[r][wrapCol(c, W)] !== '#' && rows[r][wrapCol(c, W)] !== '-';
+  const deg = (c, r) =>
+    (walk(c - 1, r) ? 1 : 0) +
+    (walk(c + 1, r) ? 1 : 0) +
+    (walk(c, r - 1) ? 1 : 0) +
+    (walk(c, r + 1) ? 1 : 0);
+
+  const allCells = [
+    ...hz.belts.flatMap((b) => b.cells),
+    ...hz.lasers.flatMap((l) => l.cells),
+  ];
+  assert.ok(allCells.length > 0, 'hazards generated');
+  for (const cell of allCells) {
+    assert.ok(deg(cell.c, cell.r) >= 2, `hazard at (${cell.c},${cell.r}) not on dead-end stub`);
+    const nearMouth = cell.r === maze.tunnelRow && (cell.c <= 4 || cell.c >= W - 5);
+    assert.equal(nearMouth, false, `hazard at (${cell.c},${cell.r}) not on tunnel mouth`);
+  }
+});
+
+test('starter 24x25 arena: 50 seeds valid, 0 dead ends, 0 pillars/thin strips, 155-215 pellets', () => {
+  const seeds = Array.from({ length: 50 }, (_, i) => `STARTER_${i}`);
+  for (const seed of seeds) {
+    const maze = createProceduralMaze(1, seed, { starter: true });
+    assert.equal(maze.cols, 24, `${seed} cols=24`);
+    assert.equal(maze.rowCount, 25, `${seed} rows=25`);
+    assert.equal(maze.starter, true, `${seed} flagged starter`);
+    assert.ok(
+      maze.totalPellets >= PROCEDURAL_STARTER_PELLET_RANGE.min &&
+        maze.totalPellets <= PROCEDURAL_STARTER_PELLET_RANGE.max,
+      `${seed} pellets ${maze.totalPellets} within ${PROCEDURAL_STARTER_PELLET_RANGE.min}-${PROCEDURAL_STARTER_PELLET_RANGE.max}`
+    );
+    assert.deepEqual(validateProceduralMaze(maze.rows), [], `${seed} strict-valid`);
+
+    const rows = maze.rows;
+    const H = rows.length;
+    const W = rows[0].length;
+    const walk = (c, r) => r >= 0 && r < H && rows[r][wrapCol(c, W)] !== '#' && rows[r][wrapCol(c, W)] !== '-';
+    const inInterior = (c, r) => c >= 9 && c <= 14 && r >= 10 && r <= 12;
+    const inMargin = (c, r) => c >= 6 && c <= 17 && r >= 7 && r <= 15;
+    let deadEnds = 0;
+    let strayPillars = 0;
+    for (let r = 1; r < H - 1; r++) {
+      for (let c = 1; c < W - 1; c++) {
+        if (walk(c, r) && !inInterior(c, r)) {
+          const deg =
+            (walk(c - 1, r) ? 1 : 0) +
+            (walk(c + 1, r) ? 1 : 0) +
+            (walk(c, r - 1) ? 1 : 0) +
+            (walk(c, r + 1) ? 1 : 0);
+          if (deg <= 1) deadEnds++;
+        } else if (rows[r][c] === '#' && !inMargin(c, r)) {
+          if (walk(c - 1, r) && walk(c + 1, r) && walk(c, r - 1) && walk(c, r + 1)) strayPillars++;
+        }
+      }
+    }
+    assert.equal(deadEnds, 0, `${seed} starter has 0 dead ends`);
+    assert.equal(strayPillars, 0, `${seed} starter has 0 stray 1x1 pillars`);
+  }
+
+  // Deterministic for same (level, seed, starter).
+  const a = createProceduralMaze(1, 'NEON2026', { starter: true });
+  const b = createProceduralMaze(1, 'NEON2026', { starter: true });
+  assert.deepEqual(a.rows, b.rows);
 });

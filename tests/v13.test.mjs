@@ -301,7 +301,7 @@ test('v13 engine: seeded roguelite/daily runs use procedural boards and restore 
   const game = new Game({ seed: 'PROC-1', mode: 'roguelite' });
   startPlaying(game);
   assert.equal(game.seed, 'PROC1');
-  assert.deepEqual(game.maze.rows, createProceduralMaze(1, game.seed).rows);
+  assert.deepEqual(game.maze.rows, createProceduralMaze(1, game.seed, { starter: true }).rows);
   assert.notDeepEqual(game.maze.rows, MAZE);
 
   const snap = JSON.parse(JSON.stringify(game.serialize()));
@@ -443,12 +443,12 @@ function synergyDelta(counts, field) {
   return computeStats(counts)[field] - additive;
 }
 
-test('v13 catalogue: 8 v13 augments, 56 synergies and 12 v13 evolutions are wired', () => {
+test('v13 catalogue: 8 v13 augments, 78 synergies and 12 v13 evolutions are wired', () => {
   assert.equal(UPGRADE_LIST.length, 140);
-  assert.equal(EVOLUTION_LIST.length, 22);
-  assert.equal(SYNERGIES.length, 56);
+  assert.equal(EVOLUTION_LIST.length, 29);
+  assert.equal(SYNERGIES.length, 78);
   assert.equal(SYNERGIES.filter((s) => s.trio).length, 12);
-  assert.equal(SYNERGIES.filter((s) => !s.trio).length, 44);
+  assert.equal(SYNERGIES.filter((s) => !s.trio).length, 66);
 
   const baseStats = computeStats({});
   for (const id of V13_IDS) {
@@ -622,7 +622,8 @@ test('v13 fakeShadow: every third Dash spawns a 2 s lure for the two nearest gho
   boss.y = 2;
 
   const useDash = () => {
-    game.abilities.dash = 100;
+    game.equippedAbilities = [{ id: 'dash', level: 1, charge: 100, activeTimer: 0 }];
+    game.syncAbilitiesMap();
     return game.useAbility('dash');
   };
 
@@ -680,8 +681,11 @@ test('v13 fakeShadow: every third Dash spawns a 2 s lure for the two nearest gho
 
   // Phantom Trap synergy extends the lure to 2.8 s.
   const syn = makeGame('SHADOW2', { fakeShadow: 1, blast: 1 });
+  syn.equippedAbilities = [{ id: 'dash', level: 1, charge: 100, activeTimer: 0 }];
+  syn.syncAbilitiesMap();
   for (let i = 0; i < 3; i++) {
-    syn.abilities.dash = 100;
+    syn.equippedAbilities[0].charge = 100;
+    syn.syncAbilitiesMap();
     syn.useAbility('dash');
   }
   assert.equal(syn.fakeShadows.length, 1);
@@ -796,6 +800,7 @@ test('v13 tokenInterest: wave-end interest, stash bonus, shop spending and doubl
   // The next wave without spending pays +1 again.
   assert.ok(game.chooseUpgrade(0));
   advanceUntil(game, () => game.state === 'playing');
+  game.contract = null;
   assert.equal(game.tokensAtWaveStart, 1);
   game.completeLevel();
   clear = eventsOf(game.drainEvents(), 'levelClear').at(-1);
@@ -858,6 +863,7 @@ test('v13 spiritLoan: borrow 2 tokens once per run and repay 1 token across the 
   // Wave 2: 4 tokens - 1 debt = 3.
   assert.ok(game.chooseUpgrade(0));
   advanceUntil(game, () => game.state === 'playing');
+  game.contract = null;
   assert.equal(game.level, 2);
   game.completeLevel();
   let events = game.drainEvents();
@@ -872,6 +878,7 @@ test('v13 spiritLoan: borrow 2 tokens once per run and repay 1 token across the 
   // Wave 3: 3 - 1 = 2.
   assert.ok(game.chooseUpgrade(0));
   advanceUntil(game, () => game.state === 'playing');
+  game.contract = null;
   assert.equal(game.level, 3);
   game.completeLevel();
   events = game.drainEvents();
@@ -883,6 +890,7 @@ test('v13 spiritLoan: borrow 2 tokens once per run and repay 1 token across the 
   // Wave 4 (boss): +2 boss tokens first, then the final -1 debt.
   assert.ok(game.chooseUpgrade(0));
   advanceUntil(game, () => game.state === 'playing');
+  game.contract = null;
   assert.equal(game.level, 4);
   game.completeLevel();
   events = game.drainEvents();
@@ -1069,6 +1077,7 @@ test('v13 vendingContract: free shop item once per run and a worse curse on the 
   assert.equal(game.vendingWorsePactPending, true);
   advanceUntil(game, () => game.state === 'playing');
   assert.equal(game.level, 2);
+  game.contract = null;
   assert.equal(game.tokens, 0);
   game.completeLevel();
   game.drainEvents();
@@ -1200,7 +1209,8 @@ test('v13 mirrorReward: Lustrzany Labirynt scores +25% and pays +1 token for a d
   // Using Dash during the wave forfeits the mirror token.
   gotoLevel(game, 10);
   assert.equal(game.dashUsedThisWave, false);
-  game.abilities.dash = 100;
+  game.equippedAbilities = [{ id: 'dash', level: 1, charge: 100, activeTimer: 0 }];
+  game.syncAbilitiesMap();
   assert.equal(game.useAbility('dash'), true);
   assert.equal(game.dashUsedThisWave, true);
   game.completeLevel();
@@ -1212,7 +1222,8 @@ test('v13 mirrorReward: Lustrzany Labirynt scores +25% and pays +1 token for a d
 
   // The next wave resets the dash flag.
   const dashAfter = makeGame('MIRROR_DASH', { mirrorReward: 1 }, 10);
-  dashAfter.abilities.dash = 100;
+  dashAfter.equippedAbilities = [{ id: 'dash', level: 1, charge: 100, activeTimer: 0 }];
+  dashAfter.syncAbilitiesMap();
   dashAfter.useAbility('dash');
   assert.equal(dashAfter.dashUsedThisWave, true);
   dashAfter.completeLevel();
@@ -1389,7 +1400,8 @@ test('v13 reworked crystals: pulse gain, halo extension, fever charge and storm 
 
   const prism = makeGame('CRY_PRISM', { prismDash: 1 });
   prism.rng = () => 0.99;
-  prism.abilities.dash = 100;
+  prism.equippedAbilities = [{ id: 'dash', level: 1, charge: 100, activeTimer: 0 }];
+  prism.syncAbilitiesMap();
   prism.frenzyMeter = 0;
   prism.drainEvents();
   assert.equal(prism.useAbility('dash'), true);

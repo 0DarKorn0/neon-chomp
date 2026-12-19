@@ -10,7 +10,7 @@ const COSMETIC_LABELS = Object.freeze({
     sparksTotal: (n) => `${n} ISKIER`,
     buy: (cost) => `KUP • ${cost} ✦`,
     missing: (n) => `BRAKUJE ${n} ✦`,
-    category: { palette: 'Palety', frame: 'Ramki planszy', theme: 'Motywy gabinetu' },
+    category: { palette: 'Palety', frame: 'Ramki planszy', theme: 'Motywy gabinetu', trail: 'Ślady' },
   },
   en: {
     equipped: 'EQUIPPED',
@@ -21,7 +21,7 @@ const COSMETIC_LABELS = Object.freeze({
     sparksTotal: (n) => `${n} SPARKS`,
     buy: (cost) => `BUY • ${cost} ✦`,
     missing: (n) => `${n} ✦ SHORT`,
-    category: { palette: 'Palettes', frame: 'Board frames', theme: 'Cabinet themes' },
+    category: { palette: 'Palettes', frame: 'Board frames', theme: 'Cabinet themes', trail: 'Trails' },
   },
 });
 

@@ -26,6 +26,7 @@ export class FX {
     this.shake = 0;
     this.time = 0;
     this.sprites = new Map();
+    this._dragFactorCache = new Map();
   }
 
   clear() {
@@ -160,7 +161,8 @@ export class FX {
       if (this.flash.alpha <= 0) this.flash = null;
     }
 
-    const dragFactorCache = new Map();
+    const dragFactorCache = this._dragFactorCache;
+    if (this.particles.length > 0) dragFactorCache.clear();
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
@@ -295,26 +297,33 @@ export class FX {
 
     // --- Floating texts ----------------------------------------------------
     ctx.globalCompositeOperation = 'source-over';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(5, 3, 18, 0.9)';
     for (const t of this.texts) {
       const k = clamp01(t.life / t.maxLife);
       const age = 1 - k;
       const pop = t.pop ? 1 + 0.35 * Math.max(0, 1 - age / 0.18) : 1;
       const alpha = k < 0.32 ? k / 0.32 : 1;
+      const fontStr = `400 ${t.size}px Bungee, "Saira Condensed", sans-serif`;
+      if (t._cachedFont !== fontStr) {
+        ctx.font = fontStr;
+        t._cachedFont = fontStr;
+        t._cachedWidth = ctx.measureText(t.text).width;
+      } else {
+        ctx.font = fontStr;
+      }
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.font = `400 ${t.size}px Bungee, "Saira Condensed", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
       // Keep floating labels inside the canvas even when Pac-Man hugs an edge
       // (e.g. eating a power pellet in the outer corridor).
-      const halfW = (ctx.measureText(t.text).width * pop) / 2 + 6;
+      const halfW = (t._cachedWidth * pop) / 2 + 6;
       const tx = halfW * 2 >= VIEW_W ? VIEW_W / 2 : Math.max(halfW, Math.min(VIEW_W - halfW, t.x));
       const ty = Math.max(t.size * pop + 4, Math.min(VIEW_H - 8, t.y));
       ctx.translate(tx, ty);
       ctx.scale(pop, pop);
-      ctx.lineJoin = 'round';
       ctx.lineWidth = Math.max(3, t.size * 0.22);
-      ctx.strokeStyle = 'rgba(5, 3, 18, 0.9)';
       // Crisp ink outline + flat colour fill (no shadowBlur pass per label).
       ctx.strokeText(t.text, 0, 0);
       ctx.fillStyle = t.color;

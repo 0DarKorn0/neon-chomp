@@ -22,9 +22,9 @@ export const KEY_ACTIONS = Object.freeze([
   { id: 'left', label: 'Lewo' },
   { id: 'right', label: 'Prawo' },
   { id: 'frenzy', label: 'Neonowy Szał' },
-  { id: 'dash', label: 'Dash' },
-  { id: 'bomb', label: 'Bomba' },
-  { id: 'freeze', label: 'Zamrożenie' },
+  { id: 'dash', label: 'Slot mocy 1' },
+  { id: 'bomb', label: 'Slot mocy 2' },
+  { id: 'freeze', label: 'Rezerwowy' },
 ]);
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -53,6 +53,7 @@ export function defaultSave() {
     bestAscension: 0,
     ascensionUnlocked: 0,
     daily: {},
+    weekly: {},
     history: [],
     classicTop: [],
     tutorialDone: false,
@@ -69,10 +70,13 @@ export function defaultSave() {
     },
     // v1.2: cosmetic currency, wardrobe, per-mode/character stats, mid-run save
     sparks: 0,
-    ownedCosmetics: ['default', 'frame-default', 'theme-default'],
-    equipped: { palette: 'default', frame: 'frame-default', theme: 'theme-default' },
+    ownedCosmetics: ['default', 'frame-default', 'theme-default', 'trail-classic'],
+    equipped: { palette: 'default', frame: 'frame-default', theme: 'theme-default', trail: 'trail-classic' },
     modeStats: {},
     charStats: {},
+    codex: { augments: [], evolutions: [], synergies: [], bosses: [], curses: [] },
+    bounties: defaultBounties(0),
+    bountyIndex: 0,
     activeRun: null,
   };
 }
@@ -132,9 +136,92 @@ function sanitizeDaily(raw) {
       score: toInt(entry.score, 0, 0),
       level: toInt(entry.level, 1, 1),
       mode: MODE_IDS.includes(entry.mode) ? entry.mode : 'daily',
+      time: toNum(entry.time, 0, 0, 1e7),
+      character: typeof entry.character === 'string' && entry.character.length > 0 ? entry.character.slice(0, 24) : 'classic',
     };
   }
   return out;
+}
+
+function sanitizeWeekly(raw) {
+  const out = {};
+  if (!isPlainObject(raw)) return out;
+  const keys = Object.keys(raw).slice(-40);
+  for (const key of keys) {
+    if (!/^W\d{6}$/.test(key)) continue;
+    const entry = raw[key];
+    if (!isPlainObject(entry)) continue;
+    out[key] = {
+      score: toInt(entry.score, 0, 0),
+      level: toInt(entry.level, 1, 1),
+      time: toNum(entry.time, 0, 0, 1e7),
+      character: typeof entry.character === 'string' && entry.character.length > 0 ? entry.character.slice(0, 24) : 'classic',
+      runs: toInt(entry.runs, 1, 1),
+    };
+  }
+  return out;
+}
+
+export function computeDailyStreak(dailyMap, todayKey) {
+  const map = isPlainObject(dailyMap) ? dailyMap : {};
+  const dates = Object.keys(map).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+  if (!dates.length) return { current: 0, best: 0, playedToday: false };
+  const parseDay = (k) => {
+    const [y, m, d] = k.split('-').map(Number);
+    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  };
+  let best = 0;
+  let run = 0;
+  let prevDay = null;
+  for (const k of dates) {
+    const day = parseDay(k);
+    run = prevDay !== null && day === prevDay + 1 ? run + 1 : 1;
+    if (run > best) best = run;
+    prevDay = day;
+  }
+  const today = typeof todayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(todayKey)
+    ? todayKey
+    : dates[dates.length - 1];
+  const playedToday = !!map[today];
+  const dateSet = new Set(dates);
+  let cursor = parseDay(today);
+  if (!playedToday) cursor -= 1;
+  let current = 0;
+  while (true) {
+    const dt = new Date(cursor * 86400000);
+    const key = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    if (!dateSet.has(key)) break;
+    current += 1;
+    cursor -= 1;
+  }
+  return { current, best, playedToday };
+}
+
+export function recordWeeklyRun(save, weekKey, entry = {}) {
+  if (!save || typeof weekKey !== 'string' || !/^W\d{6}$/.test(weekKey)) return null;
+  if (!isPlainObject(save.weekly)) save.weekly = {};
+  const score = toInt(entry.score, 0, 0);
+  const level = toInt(entry.level, 1, 1);
+  const time = toNum(entry.time, 0, 0, 1e7);
+  const character = typeof entry.character === 'string' && entry.character.length > 0 ? entry.character.slice(0, 24) : 'classic';
+  const prev = isPlainObject(save.weekly[weekKey]) ? save.weekly[weekKey] : null;
+  if (!prev) {
+    save.weekly[weekKey] = { score, level, time, character, runs: 1 };
+  } else {
+    const isBetter = score > (prev.score || 0);
+    save.weekly[weekKey] = {
+      score: isBetter ? score : (prev.score || 0),
+      level: Math.max(prev.level || 1, level),
+      time: isBetter ? time : (prev.time || 0),
+      character: isBetter ? character : (prev.character || 'classic'),
+      runs: (prev.runs || 1) + 1,
+    };
+  }
+  const keys = Object.keys(save.weekly).sort();
+  while (keys.length > 40) {
+    delete save.weekly[keys.shift()];
+  }
+  return save.weekly[weekKey];
 }
 
 function sanitizeHistory(raw) {
@@ -190,10 +277,113 @@ function sanitizeStats(raw) {
 }
 
 export const MODE_STAT_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
-export const CHAR_STAT_IDS = Object.freeze(['classic', 'glutton', 'engineer', 'wraith', 'none']);
+export const CHAR_STAT_IDS = Object.freeze(['classic', 'glutton', 'engineer', 'wraith', 'collector', 'alchemist', 'none']);
+
+export const CODEX_CATEGORIES = Object.freeze(['augments', 'evolutions', 'synergies', 'bosses', 'curses']);
+
+export function blankCodex() {
+  return { augments: [], evolutions: [], synergies: [], bosses: [], curses: [] };
+}
+
+function sanitizeIdList(raw, maxLen = 400) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const id of raw) {
+    if (typeof id !== 'string') continue;
+    const clean = id.trim().slice(0, 48);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= maxLen) break;
+  }
+  return out;
+}
+
+export function sanitizeCodex(raw, history = []) {
+  const out = blankCodex();
+  if (isPlainObject(raw)) {
+    for (const cat of CODEX_CATEGORIES) {
+      out[cat] = sanitizeIdList(raw[cat], 400);
+    }
+    return out;
+  }
+  // Retroactively seed discovered augments from existing run history for old v2 saves.
+  if (Array.isArray(history) && history.length) {
+    const seen = new Set();
+    for (const entry of history) {
+      if (!entry || !Array.isArray(entry.augments)) continue;
+      for (const id of entry.augments) {
+        if (typeof id !== 'string') continue;
+        const clean = id.trim().slice(0, 48);
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          out.augments.push(clean);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+export function recordCodexProgress(save, discovery = {}) {
+  if (!save) return { added: blankCodex(), totalAdded: 0 };
+  if (!isPlainObject(save.codex)) save.codex = sanitizeCodex(null, save.history);
+  const added = blankCodex();
+  let totalAdded = 0;
+  for (const cat of CODEX_CATEGORIES) {
+    const existing = new Set(Array.isArray(save.codex[cat]) ? save.codex[cat] : []);
+    const incoming = sanitizeIdList(discovery[cat], 400);
+    for (const id of incoming) {
+      if (!existing.has(id)) {
+        existing.add(id);
+        added[cat].push(id);
+        totalAdded += 1;
+      }
+    }
+    save.codex[cat] = [...existing].slice(0, 400);
+  }
+  return { added, totalAdded };
+}
+
+export function getCodexCount(save) {
+  const codex = save && isPlainObject(save.codex) ? save.codex : blankCodex();
+  let total = 0;
+  for (const cat of CODEX_CATEGORIES) {
+    if (Array.isArray(codex[cat])) total += codex[cat].length;
+  }
+  return total;
+}
+
+export function getCodexSummary(save, totals = {}) {
+  const codex = save && isPlainObject(save.codex) ? save.codex : blankCodex();
+  const safeTotals = {
+    augments: Math.max(0, toInt(totals.augments, 140, 0)),
+    evolutions: Math.max(0, toInt(totals.evolutions, 22, 0)),
+    synergies: Math.max(0, toInt(totals.synergies, 56, 0)),
+    bosses: Math.max(0, toInt(totals.bosses, 4, 0)),
+    curses: Math.max(0, toInt(totals.curses, 12, 0)),
+  };
+  const categories = {};
+  let discovered = 0;
+  let total = 0;
+  for (const cat of CODEX_CATEGORIES) {
+    const count = Array.isArray(codex[cat]) ? codex[cat].length : 0;
+    const cap = safeTotals[cat];
+    categories[cat] = { count, total: cap, pct: cap > 0 ? Math.min(100, Math.round((count / cap) * 100)) : 0 };
+    discovered += count;
+    total += cap;
+  }
+  return {
+    categories,
+    discovered,
+    total,
+    pct: total > 0 ? Math.min(100, Math.round((discovered / total) * 100)) : 0,
+  };
+}
 
 export function blankUsageStats() {
-  return { runs: 0, bestScore: 0, bestLevel: 1, totalScore: 0, playTime: 0, bosses: 0, totalTokens: 0 };
+  return { runs: 0, bestScore: 0, bestLevel: 1, totalScore: 0, playTime: 0, bestTime: 0, bosses: 0, totalTokens: 0, wins: 0, bestAscension: 0 };
 }
 
 function sanitizeUsageMap(raw, allowed) {
@@ -208,11 +398,139 @@ function sanitizeUsageMap(raw, allowed) {
     clean.bestLevel = toInt(entry.bestLevel, 1, 1);
     clean.totalScore = toInt(entry.totalScore, 0, 0);
     clean.playTime = toNum(entry.playTime, 0, 0, 1e9);
+    clean.bestTime = toNum(entry.bestTime, 0, 0, 1e7);
     clean.bosses = toInt(entry.bosses, 0, 0);
     clean.totalTokens = toInt(entry.totalTokens, 0, 0);
+    clean.wins = toInt(entry.wins, 0, 0);
+    clean.bestAscension = toInt(entry.bestAscension, 0, 0, ASCENSION_MAX);
     if (clean.runs > 0 || clean.bestScore > 0 || clean.totalScore > 0) out[id] = clean;
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Rotating Run Bounties (3 active missions)
+// ---------------------------------------------------------------------------
+export const BOUNTY_DEFS = Object.freeze([
+  { id: 'ghosts8', name: 'Pogromca Duchów', desc: 'Zjedz 8 duchów w jednym biegu.', icon: 'i-ghost', target: 8, reward: 25, metric: 'ghosts' },
+  { id: 'synergies2', name: 'Tkacz Synergii', desc: 'Aktywuj 2 synergie w jednym biegu.', icon: 'i-spark', target: 2, reward: 30, metric: 'synergies' },
+  { id: 'bossSlay', name: 'Polowanie na Bossa', desc: 'Pokonaj bossa w jednym biegu.', icon: 'i-crown', target: 1, reward: 30, metric: 'bosses' },
+  { id: 'wave6', name: 'Pełny Cykl', desc: 'Dotrzyj do 6. fali w jednym biegu.', icon: 'i-rocket', target: 6, reward: 35, metric: 'level' },
+  { id: 'events2', name: 'Poszukiwacz Znaków', desc: 'Rozstrzygnij 2 wydarzenia między falami.', icon: 'i-dice', target: 2, reward: 25, metric: 'events' },
+  { id: 'nearMiss3', name: 'Na Włosku', desc: 'Zalicz 3 bliskie minięcia duchów.', icon: 'i-speed', target: 3, reward: 25, metric: 'nearMisses' },
+  { id: 'crystals4', name: 'Kolekcjoner Kryształów', desc: 'Zbierz 4 kryształy w jednym biegu.', icon: 'i-gem', target: 4, reward: 25, metric: 'fruits' },
+  { id: 'abilities6', name: 'Mistrz Mocy', desc: 'Użyj zdolności 6 razy w jednym biegu.', icon: 'i-bolt', target: 6, reward: 25, metric: 'abilitiesUsed' },
+  { id: 'score12k', name: 'Wielki Wynik', desc: 'Zdobądź 12 000 punktów w jednym biegu.', icon: 'i-trophy', target: 12000, reward: 35, metric: 'score' },
+  { id: 'tokens10', name: 'Pełna Sakiewka', desc: 'Zdobądź 10 żetonów w jednym biegu.', icon: 'i-diamond', target: 10, reward: 30, metric: 'tokens' },
+  { id: 'curseSurvive', name: 'Próba Klątwy', desc: 'Ukończ bieg z aktywną klątwą paktu.', icon: 'i-flame', target: 1, reward: 35, metric: 'curses' },
+  { id: 'wave4Clean', name: 'Głęboki Start', desc: 'Dotrzyj do 4. fali w jednym biegu.', icon: 'i-shield', target: 4, reward: 40, metric: 'level' },
+]);
+
+export const BOUNTY_BY_ID = Object.freeze(Object.fromEntries(BOUNTY_DEFS.map((b) => [b.id, b])));
+
+function toBountySlot(def) {
+  return { id: def.id, target: def.target, reward: def.reward };
+}
+
+export function defaultBounties(startIndex = 0) {
+  const out = [];
+  const base = Math.max(0, Math.floor(Number(startIndex) || 0));
+  for (let i = 0; i < 3; i++) {
+    out.push(toBountySlot(BOUNTY_DEFS[(base + i) % BOUNTY_DEFS.length]));
+  }
+  return out;
+}
+
+export function normalizeBounties(raw, rawIndex = 0) {
+  const startIdx = toInt(rawIndex, 0, 0, 1e9);
+  const out = [];
+  const seen = new Set();
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (!isPlainObject(item) || typeof item.id !== 'string') continue;
+      const def = BOUNTY_BY_ID[item.id];
+      if (!def || seen.has(def.id)) continue;
+      seen.add(def.id);
+      out.push(toBountySlot(def));
+      if (out.length === 3) break;
+    }
+  }
+  let cursor = startIdx;
+  let guard = 0;
+  while (out.length < 3 && guard < BOUNTY_DEFS.length * 2) {
+    const def = BOUNTY_DEFS[cursor % BOUNTY_DEFS.length];
+    cursor += 1;
+    guard += 1;
+    if (!seen.has(def.id)) {
+      seen.add(def.id);
+      out.push(toBountySlot(def));
+    }
+  }
+  return { bounties: out, bountyIndex: startIdx };
+}
+
+function readBountyMetric(def, runCtx) {
+  const st = (runCtx && runCtx.stats) || {};
+  switch (def.metric) {
+    case 'ghosts': return Number(st.ghosts) || 0;
+    case 'synergies': return Number(runCtx && runCtx.synergyCount) || Number(st.synergies) || 0;
+    case 'bosses': return Number(st.bossKills) || 0;
+    case 'level': return Number(runCtx && runCtx.level) || 1;
+    case 'events': return Number(st.eventsResolved) || 0;
+    case 'nearMisses': return Number(st.nearMisses) || 0;
+    case 'fruits': return Number(st.fruits) || 0;
+    case 'abilitiesUsed': return Number(st.abilitiesUsed) || 0;
+    case 'score': return Number(runCtx && runCtx.score) || 0;
+    case 'tokens': return Number(st.tokens) || 0;
+    case 'curses': return Number(runCtx && runCtx.cursesCount) || 0;
+    default: return 0;
+  }
+}
+
+export function evaluateBounties(save, runCtx = {}) {
+  if (!save) return { completed: [], sparksEarned: 0, nextBounties: [] };
+  const norm = normalizeBounties(save.bounties, save.bountyIndex);
+  let cursor = norm.bountyIndex + 3;
+  const active = [...norm.bounties];
+  const completed = [];
+  let sparksEarned = 0;
+  const remaining = [];
+  const used = new Set(active.map((b) => b.id));
+  for (const slot of active) {
+    const def = BOUNTY_BY_ID[slot.id];
+    if (!def) continue;
+    const val = readBountyMetric(def, runCtx);
+    if (val >= def.target) {
+      completed.push(def);
+      sparksEarned += def.reward;
+      used.delete(def.id);
+    } else {
+      remaining.push(slot);
+    }
+  }
+  while (remaining.length < 3) {
+    const candidate = BOUNTY_DEFS[cursor % BOUNTY_DEFS.length];
+    cursor += 1;
+    if (used.has(candidate.id)) continue;
+    used.add(candidate.id);
+    remaining.push(toBountySlot(candidate));
+    if (cursor - norm.bountyIndex > BOUNTY_DEFS.length * 4) break;
+  }
+  save.bounties = remaining.slice(0, 3);
+  save.bountyIndex = cursor % BOUNTY_DEFS.length;
+  if (sparksEarned > 0) {
+    save.sparks = toInt(save.sparks, 0, 0, 1e9) + sparksEarned;
+  }
+  return { completed, sparksEarned, nextBounties: save.bounties };
+}
+
+export function getCapsuleMasteryCount(save) {
+  const chars = (save && isPlainObject(save.charStats)) ? save.charStats : {};
+  let mastered = 0;
+  for (const id of CHARACTER_IDS) {
+    if (chars[id] && Number(chars[id].wins) > 0) mastered += 1;
+  }
+  return { mastered, total: CHARACTER_IDS.length };
 }
 
 function sanitizeActiveRun(raw) {
@@ -260,6 +578,7 @@ export function normalizeSave(raw) {
     ASCENSION_MAX,
   );
   base.daily = sanitizeDaily(raw.daily);
+  base.weekly = sanitizeWeekly(raw.weekly);
   base.history = sanitizeHistory(raw.history);
   base.classicTop = sanitizeClassicTop(raw.classicTop);
   base.tutorialDone = !!raw.tutorialDone;
@@ -271,6 +590,10 @@ export function normalizeSave(raw) {
   base.equipped = cosmetics.equipped;
   base.modeStats = sanitizeUsageMap(raw.modeStats, MODE_STAT_IDS);
   base.charStats = sanitizeUsageMap(raw.charStats, CHAR_STAT_IDS);
+  base.codex = sanitizeCodex(raw.codex, base.history);
+  const bNorm = normalizeBounties(raw.bounties, raw.bountyIndex);
+  base.bounties = bNorm.bounties;
+  base.bountyIndex = bNorm.bountyIndex;
   base.activeRun = sanitizeActiveRun(raw.activeRun);
   return base;
 }
@@ -287,6 +610,7 @@ const KNOWN_SAVE_KEYS = [
   'bestAscension',
   'ascensionUnlocked',
   'daily',
+  'weekly',
   'history',
   'classicTop',
   'tutorialDone',
@@ -297,6 +621,9 @@ const KNOWN_SAVE_KEYS = [
   'equipped',
   'modeStats',
   'charStats',
+  'codex',
+  'bounties',
+  'bountyIndex',
   'activeRun',
 ];
 
@@ -362,7 +689,7 @@ export const CHARACTERS = Object.freeze({
     title: 'Kapsuła Majstra',
     color: '#3ff2ff',
     icon: 'i-bolt',
-    desc: 'Ceny w automacie −25%, a na start dostajesz +1 żeton.',
+    desc: 'Ceny w automacie −25%, startujesz z +1 żetonem i 1 losową mocą aktywną.',
     flavor: 'Wszystko da się naprawić... albo przekręcić.',
     unlock: 'tinkerer',
     apply(stats) {
@@ -381,6 +708,35 @@ export const CHARACTERS = Object.freeze({
     unlock: 'bossHunter',
     apply(stats) {
       stats.mutatorResist += 0.5;
+    },
+  },
+  collector: {
+    id: 'collector',
+    name: 'Kolekcjoner',
+    title: 'Kapsuła Archiwisty',
+    color: '#ff7be8',
+    icon: 'i-diamond',
+    desc: '+1 karta do wyboru w drafcie (4 karty) oraz darmowy przerzut co 3 fale.',
+    flavor: 'Im więcej kart, tym lepsza kombinacja.',
+    unlock: 'synergySeeker',
+    apply(stats) {
+      stats.draftOptionsBonus = (stats.draftOptionsBonus || 0) + 1;
+      stats.periodicFreeReroll = 3;
+    },
+  },
+  alchemist: {
+    id: 'alchemist',
+    name: 'Alchemik',
+    title: 'Kapsuła Pryzmatu',
+    color: '#8dffdc',
+    icon: 'i-gem',
+    desc: 'Kryształy zostają na planszy +40% dłużej, pojawia się +1 kryształ na falę i każdy ładuje zdolności o +15%.',
+    flavor: 'Z każdego błysku wyciąga czystą energię.',
+    unlock: 'codexScholar',
+    apply(stats) {
+      stats.fruitDurationMult = (stats.fruitDurationMult || 1) + 0.4;
+      stats.fruitCount = (stats.fruitCount || 0) + 1;
+      stats.crystalAbilityCharge = (stats.crystalAbilityCharge || 0) + 15;
     },
   },
 });
@@ -408,7 +764,7 @@ export function refreshUnlockedCharacters(save) {
 }
 
 // ---------------------------------------------------------------------------
-// Achievements (16)
+// Achievements (24)
 // ---------------------------------------------------------------------------
 function rs(ctx) {
   return (ctx && ctx.game && ctx.game.runStats) || {};
@@ -604,7 +960,82 @@ export const ACHIEVEMENTS = Object.freeze([
     sparks: 15,
     check: (ctx) => !!(ctx && ctx.extra && ctx.extra.resumed),
   },
+  {
+    id: 'synergySeeker',
+    name: 'Architekt Synergii',
+    desc: 'Aktywuj 3 synergie w jednym biegu. Odblokowuje kapsułę Kolekcjoner.',
+    icon: 'i-spark',
+    color: '#ff7be8',
+    reward: 'collector',
+    sparks: 35,
+    check: (ctx) => Math.max(Number(ctx && ctx.extra && ctx.extra.synergyCount) || 0, Number(rs(ctx).synergies) || 0) >= 3,
+  },
+  {
+    id: 'codexScholar',
+    name: 'Badacz Kodeksu',
+    desc: 'Odkryj 35 unikalnych wpisów w Kodeksie. Odblokowuje kapsułę Alchemik.',
+    icon: 'i-eye',
+    color: '#8dffdc',
+    reward: 'alchemist',
+    sparks: 40,
+    check: (ctx, save) => Math.max(Number(ctx && ctx.extra && ctx.extra.codexTotal) || 0, getCodexCount(save)) >= 35,
+  },
+  {
+    id: 'dailyStreak3',
+    name: 'Seria Dnia',
+    desc: 'Utrzymaj serię 3 kolejnych dni z Biegiem Dziennym.',
+    icon: 'i-flame',
+    color: '#ffb347',
+    sparks: 35,
+    check: (ctx, save) => {
+      const passed = Number(ctx && ctx.extra && ctx.extra.dailyStreak) || 0;
+      const computed = computeDailyStreak(save && save.daily).best;
+      return Math.max(passed, computed) >= 3;
+    },
+  },
+  {
+    id: 'eventExplorer',
+    name: 'Kronikarz Zdarzeń',
+    desc: 'Rozstrzygnij 4 wydarzenia w jednym biegu albo 10 łącznie.',
+    icon: 'i-dice',
+    color: '#c79bff',
+    sparks: 30,
+    check: (ctx, save) => (rs(ctx).eventsResolved || 0) >= 4 || (save && save.stats && save.stats.totalEvents >= 10),
+  },
 ]);
+
+export function getAchievementProgress(achId, save) {
+  if (!save) return null;
+  const st = save.stats || {};
+  switch (achId) {
+    case 'deepDiver': {
+      const current = Math.min(20, Math.max(1, Number(save.bestWave) || 1));
+      return { current, target: 20, ratio: current / 20 };
+    }
+    case 'reactorWalker': {
+      const current = Math.min(6, Math.max(1, Number(save.bestWave) || 1));
+      return { current, target: 6, ratio: current / 6 };
+    }
+    case 'tinkerer': {
+      const current = Math.min(20, Math.max(0, Math.floor(Number(st.tokensSpent) || 0)));
+      return { current, target: 20, ratio: current / 20 };
+    }
+    case 'codexScholar': {
+      const current = Math.min(35, getCodexCount(save));
+      return { current, target: 35, ratio: current / 35 };
+    }
+    case 'dailyStreak3': {
+      const current = Math.min(3, computeDailyStreak(save.daily).best);
+      return { current, target: 3, ratio: current / 3 };
+    }
+    case 'eventExplorer': {
+      const current = Math.min(10, Math.max(0, Math.floor(Number(st.totalEvents) || 0)));
+      return { current, target: 10, ratio: current / 10 };
+    }
+    default:
+      return null;
+  }
+}
 
 export function isAchievementUnlocked(save, id) {
   return !!(save && save.achievements && save.achievements[id]);
@@ -659,6 +1090,8 @@ export function recordRunStats(save, summary = {}) {
   const time = toNum(summary.time, 0, 0, 1e7);
   const bosses = toInt(summary.bosses, 0, 0);
   const tokens = toInt(summary.tokens, 0, 0);
+  const victory = !!summary.victory;
+  const ascension = toInt(summary.ascension, 0, 0, ASCENSION_MAX);
   const modes = sanitizeUsageMap(save.modeStats, MODE_STAT_IDS);
   const chars = sanitizeUsageMap(save.charStats, CHAR_STAT_IDS);
   const bump = (entry) => {
@@ -667,8 +1100,15 @@ export function recordRunStats(save, summary = {}) {
     entry.bestLevel = Math.max(entry.bestLevel, level);
     entry.totalScore += score;
     entry.playTime = Math.round((entry.playTime + time) * 10) / 10;
+    if (time > 0 && (entry.bestTime <= 0 || time < entry.bestTime)) {
+      entry.bestTime = Math.round(time * 10) / 10;
+    }
     entry.bosses += bosses;
     entry.totalTokens += tokens;
+    if (victory) {
+      entry.wins = (entry.wins || 0) + 1;
+      entry.bestAscension = Math.max(entry.bestAscension || 0, ascension);
+    }
   };
   modes[mode] = modes[mode] || blankUsageStats();
   bump(modes[mode]);
@@ -737,6 +1177,10 @@ export function computeHistoryStats(save) {
   const dailyHistory = Object.entries(save.daily || {})
     .map(([date, entry]) => ({ date, ...entry }))
     .sort((a, b) => (a.date < b.date ? 1 : -1));
+  const weeklyHistory = Object.entries(save.weekly || {})
+    .map(([week, entry]) => ({ week, ...entry }))
+    .sort((a, b) => (a.week < b.week ? 1 : -1));
+  const dailyStreak = computeDailyStreak(save.daily);
   return {
     total,
     topRuns,
@@ -745,6 +1189,9 @@ export function computeHistoryStats(save) {
     favoriteAugments,
     modes,
     dailyHistory,
+    weeklyHistory,
+    dailyStreak,
+    codexTotal: getCodexCount(save),
     bestScore: save.bestScore || 0,
     bestWave: save.bestWave || 1,
   };

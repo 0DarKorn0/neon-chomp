@@ -572,10 +572,13 @@ test('hazards: generation is deterministic, respects reserved cells, and builds 
 // abilities.js
 // ---------------------------------------------------------------------------
 test('abilities: definitions, charge state and augment-scaled values', () => {
-  assert.deepEqual([...ABILITY_IDS], ['dash', 'bomb', 'freeze']);
+  assert.equal(ABILITY_IDS.length, 14);
+  for (const req of ['dash', 'bomb', 'freeze']) assert.ok(ABILITY_IDS.includes(req));
   const blank = blankAbilityState();
-  for (const id of ABILITY_IDS) {
+  for (const id of ['dash', 'bomb', 'freeze']) {
     assert.ok(blank[id] > 0 && blank[id] <= ABILITY_MAX_CHARGE);
+  }
+  for (const id of ABILITY_IDS) {
     const def = abilityDef(id);
     assert.equal(def.id, id);
     assert.ok(def.desc.length >= 10);

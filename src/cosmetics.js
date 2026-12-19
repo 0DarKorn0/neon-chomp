@@ -5,6 +5,7 @@ export const COSMETIC_CATEGORIES = Object.freeze([
   { id: 'palette', name: 'Palety', icon: 'i-spark', desc: 'Kolory interfejsu i akcentów HUD.' },
   { id: 'frame', name: 'Ramki planszy', icon: 'i-diamond', desc: 'Oprawa ekranu w gabinecie.' },
   { id: 'theme', name: 'Motywy gabinetu', icon: 'i-crown', desc: 'Dekoracje wokół automatu.' },
+  { id: 'trail', name: 'Ślady', icon: 'i-wave', desc: 'Smuga świetlna za Pac-Manem na planszy.' },
 ]);
 
 export const COSMETICS = Object.freeze([
@@ -25,7 +26,28 @@ export const COSMETICS = Object.freeze([
   { id: 'theme-sunset', category: 'theme', name: 'Zachód', desc: 'Ciepłe światło i różowo-pomarańczowe tło.', cost: 90, swatch: ['#2a0f3d', '#ffb347'] },
   { id: 'theme-toxic', category: 'theme', name: 'Szklarnia', desc: 'Kwaśna zieleń i morski chłód.', cost: 110, swatch: ['#0c2a25', '#a8ff4f'] },
   { id: 'theme-reactor', category: 'theme', name: 'Reaktor', desc: 'Rozżarzona rdza i ogniste iskry.', cost: 160, swatch: ['#2a0c0c', '#ff6b3d'] },
+  // In-game Pac-Man trails (4)
+  { id: 'trail-classic', category: 'trail', name: 'Klasyczny Ślad', desc: 'Subtelna poświata dopasowana do palety.', cost: 0, swatch: ['#ffe14a', '#ff9f2e'] },
+  { id: 'trail-comet', category: 'trail', name: 'Kometa', desc: 'Gęsta, wydłużona smuga jak ogon komety.', cost: 70, swatch: ['#3ff2ff', '#ffffff'] },
+  { id: 'trail-spark', category: 'trail', name: 'Iskry', desc: 'Rozsypujące się pikselowe iskierki za ruchem.', cost: 95, swatch: ['#ff8a3d', '#ffd45c'] },
+  { id: 'trail-prism', category: 'trail', name: 'Pryzmat', desc: 'Tęczowa, zmienna smuga neonowych barw.', cost: 130, swatch: ['#ff4fd8', '#3ff2ff', '#ffe14a'] },
 ]);
+
+export const COSMETIC_PALETTE_COLORS = Object.freeze({
+  default: Object.freeze({ pac: '#ffe14a', pacGlow: '#ff9f2e', trail: '#ffe14a', accent: '#3ff2ff' }),
+  ember: Object.freeze({ pac: '#ffb347', pacGlow: '#ff5d5d', trail: '#ff8a3d', accent: '#ffd45c' }),
+  mint: Object.freeze({ pac: '#8dffdc', pacGlow: '#24f5c8', trail: '#24f5c8', accent: '#3ff2ff' }),
+  orchid: Object.freeze({ pac: '#ff9be8', pacGlow: '#ff4fd8', trail: '#c79bff', accent: '#ff7be8' }),
+  solar: Object.freeze({ pac: '#fff0a8', pacGlow: '#ffd45c', trail: '#ffd45c', accent: '#ff9f4a' }),
+  abyss: Object.freeze({ pac: '#9ff7ff', pacGlow: '#5fa8ff', trail: '#5fa8ff', accent: '#9ff7ff' }),
+});
+
+export const TRAIL_STYLES = Object.freeze({
+  'trail-classic': Object.freeze({ kind: 'glow', interval: 0.045, life: 0.28, size: 10.8, count: 1 }),
+  'trail-comet': Object.freeze({ kind: 'comet', interval: 0.026, life: 0.42, size: 11.4, count: 1 }),
+  'trail-spark': Object.freeze({ kind: 'spark', interval: 0.038, life: 0.34, size: 2.6, count: 2 }),
+  'trail-prism': Object.freeze({ kind: 'prism', interval: 0.03, life: 0.38, size: 11.0, count: 1, colors: Object.freeze(['#ffe14a', '#3ff2ff', '#ff4fd8', '#8dffdc']) }),
+});
 
 export const COSMETIC_BY_ID = Object.freeze(Object.fromEntries(COSMETICS.map((item) => [item.id, item])));
 
@@ -33,6 +55,7 @@ export const DEFAULT_EQUIPPED = Object.freeze({
   palette: 'default',
   frame: 'frame-default',
   theme: 'theme-default',
+  trail: 'trail-classic',
 });
 
 export function getCosmetic(id) {
@@ -58,7 +81,7 @@ export function normalizeCosmetics(rawOwned, rawEquipped) {
   for (const item of COSMETICS) if (item.cost === 0) owned.add(item.id);
   const equipped = { ...DEFAULT_EQUIPPED };
   if (rawEquipped && typeof rawEquipped === 'object') {
-    for (const category of ['palette', 'frame', 'theme']) {
+    for (const category of ['palette', 'frame', 'theme', 'trail']) {
       const id = rawEquipped[category];
       const item = COSMETIC_BY_ID[id];
       if (item && item.category === category && owned.has(id)) equipped[category] = id;
@@ -76,7 +99,11 @@ export function cosmeticSparksForRun(summary = {}) {
   const mode = summary.mode || 'roguelite';
   const modeMult = mode === 'daily' ? 1.25 : mode === 'bossrush' ? 1.1 : mode === 'classic' ? 0.75 : 1;
   const base = Math.floor(score / 500) + level + bosses * 4 + ascension * 5;
-  return Math.max(1, Math.round(base * modeMult));
+  let milestone = 0;
+  if (level >= 24) milestone = 40;
+  else if (level >= 20) milestone = 25;
+  else if (level >= 16) milestone = 15;
+  return Math.max(1, Math.round(base * modeMult) + milestone);
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   activeSynergies,
   synergiesFor,
   synergyHints,
+  getCardSynergyPreview,
   getMaxLives,
   computeStats,
   eligibleEvolutions,
@@ -37,11 +38,11 @@ function statsWithoutSynergy(requiredIds) {
 // ---------------------------------------------------------------------------
 // Catalogue shape
 // ---------------------------------------------------------------------------
-test('augment catalogue: 140 regular cards + 8 overdrive fallbacks + 22 evolutions', () => {
+test('augment catalogue: 140 regular cards + 8 overdrive fallbacks + 29 evolutions + 14 power cards', () => {
   assert.equal(UPGRADE_LIST.length, 140);
   assert.equal(OVERDRIVE_LIST.length, 8);
-  assert.equal(EVOLUTION_LIST.length, 22);
-  assert.equal(Object.keys(UPGRADES).length, 170);
+  assert.equal(EVOLUTION_LIST.length, 29);
+  assert.equal(Object.keys(UPGRADES).length, 191);
 
   const byRarity = {};
   for (const u of UPGRADE_LIST) byRarity[u.rarity] = (byRarity[u.rarity] || 0) + 1;
@@ -89,11 +90,11 @@ test('augment catalogue: 140 regular cards + 8 overdrive fallbacks + 22 evolutio
   }
 });
 
-test('synergy catalogue: 44 pairs + 12 trios, every one has a real effect', () => {
+test('synergy catalogue: 66 pairs + 12 trios, every one has a real effect', () => {
   const pairs = SYNERGIES.filter((s) => !s.trio);
   const trios = SYNERGIES.filter((s) => s.trio);
-  assert.equal(SYNERGIES.length, 56);
-  assert.equal(pairs.length, 44);
+  assert.equal(SYNERGIES.length, 78);
+  assert.equal(pairs.length, 66);
   assert.equal(trios.length, 12);
 
   const ids = new Set();
@@ -384,4 +385,72 @@ test('upgradeDescription appends stack counters for stackable cards', () => {
   // Single-copy cards and overdrives never show a stack counter.
   assert.equal(upgradeDescription(UPGRADES.offerMore, 0), UPGRADES.offerMore.desc);
   assert.equal(upgradeDescription(UPGRADES.odSpeed, 0), UPGRADES.odSpeed.desc);
+});
+
+test('v1.5: all 6 ability stats are wired, all 12 trios have evolutions, and tags are unique', () => {
+  const abilityKeys = [
+    'abilityPower',
+    'dashDurationBonus',
+    'dashSpeedBonus',
+    'bombRadiusBonus',
+    'bombArmorBonus',
+    'freezeDurationBonus',
+  ];
+  for (const key of abilityKeys) {
+    const base = BASE_STATS[key];
+    const touched = UPGRADE_LIST.some((u) => computeStats({ [u.id]: 1 })[key] !== base);
+    assert.ok(touched, `expected at least one augment to modify ${key}`);
+  }
+  const evoSyns = new Set(EVOLUTION_LIST.map((e) => e.requires?.synergy));
+  for (const s of SYNERGIES.filter((syn) => syn.trio)) {
+    assert.ok(evoSyns.has(s.id), `trio synergy ${s.id} should have an evolution`);
+  }
+  for (const u of UPGRADE_LIST) {
+    assert.equal(new Set(u.tags).size, u.tags.length, `duplicate tag on ${u.id}`);
+  }
+});
+
+test('v1.5: partial trio progress and tag affinity boost draft frequency', () => {
+  const freq = (owned, target, seeds = 1500) => {
+    let count = 0;
+    for (let seed = 1; seed <= seeds; seed++) {
+      if (rollUpgradeOffers(owned, 3, seededRng(seed)).some((u) => u.id === target)) count++;
+    }
+    return count;
+  };
+  // Owning 1/3 of untouchable (turbo) boosts slalom (another member of untouchable).
+  const slalomBase = freq({}, 'slalom');
+  const slalomTrio = freq({ turbo: 1 }, 'slalom');
+  assert.ok(
+    slalomTrio > slalomBase * 1.25,
+    `expected partial trio boost for slalom (${slalomBase} → ${slalomTrio})`,
+  );
+  // Owning 2 speed augments with no open synergy boosts another speed card via tag affinity.
+  const momBase = freq({}, 'momentum');
+  const momAffinity = freq({ cornerCut: 1, fastStart: 1 }, 'momentum');
+  assert.ok(
+    momAffinity > momBase * 1.1,
+    `expected tag-affinity boost for momentum (${momBase} → ${momAffinity})`,
+  );
+});
+
+test('v1.6: getCardSynergyPreview reports completes, trio advances, and evolution unlocks', () => {
+  // Completing goldenFever trio unlocks evoSolarDynasty.
+  const preview = getCardSynergyPreview('crit', { goldenTouch: 1, midas: 1 });
+  assert.ok(preview.completes.some((c) => c.id === 'goldenFever' && c.tier === 'trio'));
+  assert.ok(preview.unlocksEvolution && preview.unlocksEvolution.id === 'evoSolarDynasty');
+
+  // Advancing untouchable from 1/3 -> 2/3 reports advances entry.
+  const adv = getCardSynergyPreview('slalom', { turbo: 1 });
+  assert.ok(adv.advances.some((a) => a.id === 'untouchable' && a.have === 2 && a.need === 3));
+
+  // Build-Focus Slot guarantees at least 1 synergy-advancing card when >=2 regular cards owned.
+  for (let seed = 1; seed <= 40; seed++) {
+    const offers = rollUpgradeOffers({ goldenTouch: 1, midas: 1 }, 3, seededRng(seed));
+    assert.equal(offers.length, 3);
+    assert.ok(
+      offers.some((u) => getCardSynergyPreview(u.id, { goldenTouch: 1, midas: 1 }).completes.some((c) => c.id === 'goldenFever')),
+      `seed ${seed}: expected Build-Focus Slot to offer crit completing goldenFever`,
+    );
+  }
 });

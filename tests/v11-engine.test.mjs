@@ -518,16 +518,23 @@ test('pacts: offered after boss waves, taking grants legendary augment + permane
 test('abilities: charge, dash, bomb and freeze work during play; cooldown blocks reuse', () => {
   const game = new Game({ rng: seededRng(160) });
   startPlaying(game);
+  game.equippedAbilities = [
+    { id: 'dash', level: 1, charge: 0, activeTimer: 0 },
+    { id: 'freeze', level: 1, charge: 0, activeTimer: 0 },
+  ];
+  game.syncAbilitiesMap();
   game.drainEvents();
 
   // Invalid / uncharged.
   assert.equal(game.useAbility('nuke'), false);
-  game.abilities.dash = 50;
+  game.equippedAbilities[0].charge = 50;
+  game.syncAbilitiesMap();
   assert.equal(game.useAbility('dash'), false, 'not fully charged');
 
   // Dash: speed burst + invulnerability.
   const baseSpeed = game.getPacSpeed();
-  game.abilities.dash = 100;
+  game.equippedAbilities[0].charge = 100;
+  game.syncAbilitiesMap();
   assert.equal(game.useAbility('dash'), true);
   let ev = game.drainEvents();
   assert.equal(eventsOf(ev, 'abilityUsed')[0].id, 'dash');
@@ -547,7 +554,8 @@ test('abilities: charge, dash, bomb and freeze work during play; cooldown blocks
   game.pac.x = 1; // keep collision math irrelevant; speed query uses maze position
   game.pac.y = 1;
   const normalSpeed = game.getGhostSpeed(target);
-  game.abilities.freeze = 100;
+  game.equippedAbilities[1].charge = 100;
+  game.syncAbilitiesMap();
   assert.equal(game.useAbility('freeze'), true);
   ev = game.drainEvents();
   assert.equal(eventsOf(ev, 'abilityUsed')[0].id, 'freeze');
@@ -560,6 +568,8 @@ test('abilities: charge, dash, bomb and freeze work during play; cooldown blocks
   // Bomb: banishes unarmoured ghosts and breaks armor of armoured ones.
   const g2 = new Game({ rng: seededRng(161) });
   startPlaying(g2);
+  g2.equippedAbilities = [{ id: 'bomb', level: 1, charge: 100, activeTimer: 0 }];
+  g2.syncAbilitiesMap();
   const [plain, armored] = g2.ghosts;
   placeGhostOnPac(g2, plain);
   armored.state = 'normal';
@@ -567,7 +577,6 @@ test('abilities: charge, dash, bomb and freeze work during play; cooldown blocks
   armored.y = g2.pac.y;
   armored.armor = 2;
   armored.maxArmor = 2;
-  g2.abilities.bomb = 100;
   g2.drainEvents();
   assert.equal(g2.useAbility('bomb'), true);
   ev = g2.drainEvents();
@@ -583,31 +592,39 @@ test('abilities: charge, dash, bomb and freeze work during play; cooldown blocks
   // Passive charge while playing.
   const g3 = new Game({ rng: seededRng(162) });
   startPlaying(g3);
-  g3.abilities.dash = 0;
+  g3.equippedAbilities = [
+    { id: 'dash', level: 1, charge: 0, activeTimer: 0 },
+    { id: 'bomb', level: 1, charge: 0, activeTimer: 0 },
+  ];
+  g3.syncAbilitiesMap();
   g3.updateAbilities(1);
   assert.ok(g3.abilities.dash > 0 && g3.abilities.dash <= 100);
-  g3.abilities.dash = 99.9;
-  g3.abilities.bomb = 99.9;
-  g3.abilities.freeze = 99.9;
+  g3.equippedAbilities[0].charge = 99.9;
+  g3.equippedAbilities[1].charge = 99.9;
+  g3.syncAbilitiesMap();
   g3.drainEvents();
   g3.updateAbilities(1);
   assert.ok(Math.abs(g3.abilities.dash - 100) < 1e-9);
-  assert.equal(eventsOf(g3.drainEvents(), 'abilityCharged').length, 3);
+  assert.equal(eventsOf(g3.drainEvents(), 'abilityCharged').length, 2);
   assert.equal(g3.useAbility('dash'), true);
 });
 
 test('abilities: addAbilityCharge emits abilityCharged once at full charge', () => {
   const game = new Game({ rng: seededRng(163) });
   startPlaying(game);
-  for (const id of ['dash', 'bomb', 'freeze']) game.abilities[id] = 0;
+  game.equippedAbilities = [
+    { id: 'dash', level: 1, charge: 0, activeTimer: 0 },
+    { id: 'bomb', level: 1, charge: 0, activeTimer: 0 },
+  ];
+  game.syncAbilitiesMap();
   game.addAbilityCharge(40, 'test');
   assert.equal(game.abilities.dash, 40);
   assert.equal(eventsOf(game.drainEvents(), 'abilityCharged').length, 0);
   game.addAbilityCharge(100, 'test');
   const ev = game.drainEvents();
   const charged = eventsOf(ev, 'abilityCharged');
-  assert.equal(charged.length, 3);
-  assert.deepEqual(charged.map((e) => e.id).sort(), ['bomb', 'dash', 'freeze']);
+  assert.equal(charged.length, 2);
+  assert.deepEqual(charged.map((e) => e.id).sort(), ['bomb', 'dash']);
   assert.ok(charged.every((e) => e.source === 'test'));
   game.addAbilityCharge(10, 'test');
   assert.equal(eventsOf(game.drainEvents(), 'abilityCharged').length, 0);

@@ -17,6 +17,8 @@ import {
 import { getFruitTier, FRUIT_TIERS } from './biomes.js';
 import { traceWallLoops } from './maze-geometry.js';
 import { isLaserActive, LASER_PERIOD, LASER_ON } from './hazards.js';
+import { ABILITY_DEFS } from './abilities.js';
+import { COSMETIC_PALETTE_COLORS, TRAIL_STYLES, DEFAULT_EQUIPPED } from './cosmetics.js';
 
 const TAU = Math.PI * 2;
 const DOT_SPRITE_SIZE = 48;
@@ -136,8 +138,14 @@ export class Renderer {
     this.bgBaseCache = new Map();
     this.glowSpriteCache = new Map();
     this.orbSpriteCache = new Map();
+    this._pacGradCache = new Map();
+    this._ghostGradCache = new Map();
+    this._doorGradCache = new Map();
+    this._fogGradCache = new Map();
     this.pelletLayer = null;
     this.trailAcc = 0;
+    this.cosmeticPalette = COSMETIC_PALETTE_COLORS[DEFAULT_EQUIPPED.palette];
+    this.trailStyle = TRAIL_STYLES[DEFAULT_EQUIPPED.trail];
     this.stars = [];
     this.motes = [];
     this.cols = 28;
@@ -149,6 +157,12 @@ export class Renderer {
     this.geometryKey = '';
     this.resize();
     this.initBackground();
+  }
+
+  setCosmetics(equipped) {
+    const eq = equipped && typeof equipped === 'object' ? equipped : DEFAULT_EQUIPPED;
+    this.cosmeticPalette = COSMETIC_PALETTE_COLORS[eq.palette] || COSMETIC_PALETTE_COLORS.default;
+    this.trailStyle = TRAIL_STYLES[eq.trail] || TRAIL_STYLES['trail-classic'];
   }
 
   updateGeometry(maze) {
@@ -188,6 +202,10 @@ export class Renderer {
     this.wallLayerCache.clear();
     this.bgLayerCache.clear();
     this.bgBaseCache.clear();
+    this._pacGradCache.clear();
+    this._ghostGradCache.clear();
+    this._doorGradCache.clear();
+    this._fogGradCache.clear();
     this.pelletLayer = null;
   }
 
@@ -334,13 +352,17 @@ export class Renderer {
   }
 
   getWallLayer(biome, mazeRows) {
+    // The cache key must include the exact maze rows: procedural boards of
+    // the same biome and size differ per seed/wave, and reusing a stale wall
+    // layer would draw the previous board's walls under the current pellets
+    // and actors (everything looks shifted into the walls).
     const layerKey = `${biome.id}:${this.cols}x${this.rowCount}:${this.dpr}`;
-    if (this.wallLayerCache.has(layerKey)) {
-      const cached = this.wallLayerCache.get(layerKey);
+    const cached = this.wallLayerCache.get(layerKey);
+    if (cached && cached.rows === mazeRows) {
       // Refresh LRU order.
       this.wallLayerCache.delete(layerKey);
       this.wallLayerCache.set(layerKey, cached);
-      return cached;
+      return cached.canvas;
     }
     const dpr = this.dpr;
     const tile = this.tile;
@@ -425,7 +447,7 @@ export class Renderer {
     g.stroke(path);
     g.restore();
 
-    cacheSetLimited(this.wallLayerCache, layerKey, layer, 4);
+    cacheSetLimited(this.wallLayerCache, layerKey, { rows: mazeRows, canvas: layer }, 4);
     return layer;
   }
 
@@ -611,15 +633,23 @@ export class Renderer {
         key,
         pelletsRef: pellets,
         canvas: c,
+        ctx: g,
         drawn,
         clearSize: size * 0.42,
+        lastRemaining: game.pelletsRemaining,
       };
       this.pelletLayer = layer;
       return layer;
     }
 
+    // Fast path: skip context lookup and pellet scan when no dot was eaten.
+    if (layer.lastRemaining === game.pelletsRemaining) {
+      return layer;
+    }
+    layer.lastRemaining = game.pelletsRemaining;
+
     // Remove any dots eaten since the last frame.
-    const g = layer.canvas.getContext('2d');
+    const g = layer.ctx;
     const half = layer.clearSize / 2;
     for (let i = 0; i < pellets.length; i++) {
       const p = pellets[i];
@@ -710,13 +740,19 @@ export class Renderer {
     const pulse = 0.75 + 0.25 * Math.sin(this.time * 4);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
-    g.addColorStop(0, 'rgba(255, 95, 220, 0.25)');
-    g.addColorStop(0.5, '#ffe6fb');
-    g.addColorStop(1, 'rgba(255, 95, 220, 0.25)');
+    ctx.translate(x, y);
+    const doorKey = Math.round(w);
+    let g = this._doorGradCache.get(doorKey);
+    if (!g) {
+      g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+      g.addColorStop(0, 'rgba(255, 95, 220, 0.25)');
+      g.addColorStop(0.5, '#ffe6fb');
+      g.addColorStop(1, 'rgba(255, 95, 220, 0.25)');
+      cacheSetLimited(this._doorGradCache, doorKey, g, 8);
+    }
     ctx.fillStyle = g;
     ctx.globalAlpha = pulse;
-    roundedRectPath(ctx, x - w / 2, y - h / 2, w, h, h / 2);
+    roundedRectPath(ctx, -w / 2, -h / 2, w, h, h / 2);
     ctx.fill();
     ctx.strokeStyle = withAlpha('#ff8fe6', 0.55);
     ctx.lineWidth = 1;
@@ -998,13 +1034,19 @@ export class Renderer {
     const y = pos.y;
     const inner = radius * this.tile * 0.55;
     const outer = radius * this.tile * 1.18;
-    const g = ctx.createRadialGradient(x, y, inner, x, y, outer);
-    g.addColorStop(0, 'rgba(4, 3, 17, 0)');
-    g.addColorStop(0.55, 'rgba(4, 3, 17, 0.55)');
-    g.addColorStop(1, 'rgba(4, 3, 17, 0.94)');
+    const fogKey = `${Math.round(inner)}:${Math.round(outer)}`;
+    let g = this._fogGradCache.get(fogKey);
+    if (!g) {
+      g = ctx.createRadialGradient(0, 0, inner, 0, 0, outer);
+      g.addColorStop(0, 'rgba(4, 3, 17, 0)');
+      g.addColorStop(0.55, 'rgba(4, 3, 17, 0.55)');
+      g.addColorStop(1, 'rgba(4, 3, 17, 0.94)');
+      cacheSetLimited(this._fogGradCache, fogKey, g, 8);
+    }
     ctx.save();
+    ctx.translate(x, y);
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillRect(-x, -y, VIEW_W, VIEW_H);
     ctx.restore();
   }
 
@@ -1396,72 +1438,66 @@ export class Renderer {
       glowColor = ghost.glow;
     }
 
-    const baseY = y + R * 0.8;
     const footW = (2 * R) / 3;
-    const bodyPath = new Path2D();
-    bodyPath.moveTo(x - R, baseY);
-    bodyPath.lineTo(x - R, y - R * 0.08);
-    bodyPath.arc(x, y - R * 0.08, R, Math.PI, 0, false);
-    bodyPath.lineTo(x + R, baseY);
-    for (let i = 0; i < 3; i++) {
-      const xStart = x + R - i * footW;
-      const xEnd = xStart - footW;
-      const wobble = Math.sin(t * 8 + ghost.index * 1.9 + i * 1.3) * R * 0.07;
-      const dip = R * 0.28 + wobble;
-      bodyPath.quadraticCurveTo(
-        xStart - footW * 0.22,
-        baseY + dip,
-        xStart - footW * 0.5,
-        baseY + dip,
-      );
-      bodyPath.quadraticCurveTo(
-        xEnd + footW * 0.22,
-        baseY + dip,
-        xEnd,
-        baseY,
-      );
-    }
-    bodyPath.closePath();
+    const localBaseY = R * 0.8;
+    const traceBodyLocal = () => {
+      ctx.beginPath();
+      ctx.moveTo(-R, localBaseY);
+      ctx.lineTo(-R, -R * 0.08);
+      ctx.arc(0, -R * 0.08, R, Math.PI, 0, false);
+      ctx.lineTo(R, localBaseY);
+      for (let i = 0; i < 3; i++) {
+        const xStart = R - i * footW;
+        const xEnd = xStart - footW;
+        const wobble = Math.sin(t * 8 + ghost.index * 1.9 + i * 1.3) * R * 0.07;
+        const dip = R * 0.28 + wobble;
+        ctx.quadraticCurveTo(xStart - footW * 0.22, localBaseY + dip, xStart - footW * 0.5, localBaseY + dip);
+        ctx.quadraticCurveTo(xEnd + footW * 0.22, localBaseY + dip, xEnd, localBaseY);
+      }
+      ctx.closePath();
+    };
 
     const glow = this.getGlowSprite(glowColor);
 
-    // Aura + body bloom, both from the cached glow sprite (replaces shadowBlur).
-    // Radii stay close to the body so the halo fits inside the corridor tile
-    // instead of painting over the walls around it.
-    const auraR = R * 1.55;
+    // Single tuned additive glow blit (replaces double aura+bloom pass & shadowBlur).
+    // Radius stays close to the body so the halo fits inside the corridor tile.
+    const auraR = R * 1.5;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = frenzy ? 0.38 : 0.24;
+    ctx.globalAlpha = frenzy ? 0.52 : 0.36;
     ctx.drawImage(glow, x - auraR, y - auraR, auraR * 2, auraR * 2);
     ctx.restore();
 
-    // Body.
+    // Body (local-coordinate gradient cached on topColor|bottomColor|R, zero Path2D alloc).
     ctx.save();
-    const bloomR = R * 1.35;
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = frenzy ? 0.5 : 0.36;
-    ctx.drawImage(glow, x - bloomR, y - bloomR, bloomR * 2, bloomR * 2);
-    ctx.globalCompositeOperation = 'source-over';
+    ctx.translate(x, y);
     ctx.globalAlpha = 1;
-    const bodyGrad = ctx.createLinearGradient(x, y - R, x, baseY + R * 0.3);
-    bodyGrad.addColorStop(0, topColor);
-    bodyGrad.addColorStop(0.58, topColor);
-    bodyGrad.addColorStop(1, bottomColor);
+    const gradKey = `${topColor}|${bottomColor}|${Math.round(R * 2)}`;
+    let bodyGrad = this._ghostGradCache.get(gradKey);
+    if (!bodyGrad) {
+      bodyGrad = ctx.createLinearGradient(0, -R, 0, R * 1.1);
+      bodyGrad.addColorStop(0, topColor);
+      bodyGrad.addColorStop(0.58, topColor);
+      bodyGrad.addColorStop(1, bottomColor);
+      cacheSetLimited(this._ghostGradCache, gradKey, bodyGrad, 48);
+    }
+    traceBodyLocal();
     ctx.fillStyle = bodyGrad;
-    ctx.fill(bodyPath);
+    ctx.fill();
 
     // Glossy top highlight (crisp print highlight instead of a gradient pass).
     ctx.save();
-    ctx.clip(bodyPath);
+    ctx.clip();
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
     ctx.beginPath();
-    ctx.ellipse(x - R * 0.26, y - R * 0.46, R * 0.62, R * 0.34, -0.52, 0, TAU);
+    ctx.ellipse(-R * 0.26, -R * 0.46, R * 0.62, R * 0.34, -0.52, 0, TAU);
     ctx.fill();
     ctx.restore();
 
+    traceBodyLocal();
     ctx.strokeStyle = 'rgba(255,255,255,0.3)';
     ctx.lineWidth = 1.2;
-    ctx.stroke(bodyPath);
+    ctx.stroke();
     ctx.restore();
 
     // --- Archetype & elite ornaments ----------------------------------------
@@ -1511,11 +1547,13 @@ export class Renderer {
       // Shade hood: a dark cowl over the top half.
       if (ghost.ai === 'shade') {
         ctx.save();
-        ctx.clip(bodyPath);
+        ctx.translate(x, y);
+        traceBodyLocal();
+        ctx.clip();
         ctx.fillStyle = 'rgba(10, 5, 30, 0.84)';
         ctx.beginPath();
-        ctx.ellipse(x, y + R * 0.36, R * 0.98, R * 0.72, 0, Math.PI, TAU);
-        ctx.lineTo(x + R, y + R * 0.36);
+        ctx.ellipse(0, R * 0.36, R * 0.98, R * 0.72, 0, Math.PI, TAU);
+        ctx.lineTo(R, R * 0.36);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
@@ -1582,11 +1620,15 @@ export class Renderer {
     if (frozen && !edible) {
       const pulse = 0.3 + 0.12 * Math.sin(t * 6 + ghost.index);
       ctx.save();
+      ctx.translate(x, y);
+      traceBodyLocal();
       ctx.fillStyle = withAlpha('#9ff7ff', pulse);
-      ctx.fill(bodyPath);
+      ctx.fill();
       ctx.strokeStyle = withAlpha('#e8fdff', 0.85);
       ctx.lineWidth = Math.max(1, 1.4 * k);
-      ctx.stroke(bodyPath);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
       ctx.strokeStyle = withAlpha('#ffffff', 0.7);
       ctx.lineWidth = Math.max(0.9, 1.1 * k);
       ctx.lineCap = 'round';
@@ -1915,9 +1957,10 @@ export class Renderer {
     ctx.translate(x, y);
     ctx.rotate(angle);
     // Warm bloom behind the body (cached glow instead of shadowBlur).
+    const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
     this.drawGlow(
       ctx,
-      frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : '#ffe14a',
+      frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : pal.pacGlow,
       0,
       0,
       R * 1.5,
@@ -1926,11 +1969,23 @@ export class Renderer {
     );
     ctx.globalAlpha = blink;
 
-    const bodyGrad = ctx.createRadialGradient(-R * 0.32, -R * 0.38, 0, 0, 0, R * 1.06);
-    bodyGrad.addColorStop(0, '#fffde2');
-    bodyGrad.addColorStop(0.42, '#ffe64f');
-    bodyGrad.addColorStop(0.85, '#ffc21f');
-    bodyGrad.addColorStop(1, '#ff9f0a');
+    const pacGradKey = `${pal === COSMETIC_PALETTE_COLORS.default ? 'default' : pal.pac}|${Math.round(R * 2)}`;
+    let bodyGrad = this._pacGradCache.get(pacGradKey);
+    if (!bodyGrad) {
+      bodyGrad = ctx.createRadialGradient(-R * 0.32, -R * 0.38, 0, 0, 0, R * 1.06);
+      if (pal === COSMETIC_PALETTE_COLORS.default) {
+        bodyGrad.addColorStop(0, '#fffde2');
+        bodyGrad.addColorStop(0.42, '#ffe64f');
+        bodyGrad.addColorStop(0.85, '#ffc21f');
+        bodyGrad.addColorStop(1, '#ff9f0a');
+      } else {
+        bodyGrad.addColorStop(0, '#fffef2');
+        bodyGrad.addColorStop(0.42, pal.pac);
+        bodyGrad.addColorStop(0.85, pal.trail);
+        bodyGrad.addColorStop(1, pal.pacGlow);
+      }
+      cacheSetLimited(this._pacGradCache, pacGradKey, bodyGrad, 16);
+    }
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -1975,6 +2030,53 @@ export class Renderer {
 
     // Shield bubble on top.
     this.drawShield(ctx, x, y, game);
+
+    // Aegis golden-cyan reflective shield ring when active.
+    if ((game.aegisTimer || 0) > 0) {
+      const aegisR = R + (game.shield > 0 ? 11.5 : 7.5) * k;
+      ctx.save();
+      ctx.strokeStyle = withAlpha('#ffd45c', 0.72 + 0.2 * Math.sin(t * 14));
+      ctx.lineWidth = Math.max(2, 2.6 * k);
+      ctx.beginPath();
+      ctx.arc(x, y, aegisR, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = withAlpha('#3ff2ff', 0.55);
+      ctx.lineWidth = Math.max(1, 1.3 * k);
+      ctx.beginPath();
+      ctx.arc(x, y, aegisR + 2.5 * k, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Diegetic readiness ticks around Pac-Man for equipped active power slots (0-2, zero shadowBlur).
+    if (game.mode !== 'classic' && game.state === 'playing') {
+      const equipped = Array.isArray(game.equippedAbilities) ? game.equippedAbilities : [];
+      const readyList = [];
+      for (let idx = 0; idx < equipped.length && idx < 2; idx++) {
+        const slot = equipped[idx];
+        if (!slot || (slot.charge || 0) < 100) continue;
+        const def = ABILITY_DEFS[slot.id];
+        readyList.push({
+          color: (def && def.color) || (idx === 0 ? '#3ff2ff' : '#ff8a3d'),
+          start: idx === 0 ? -Math.PI * 0.82 : -Math.PI * 0.18,
+        });
+      }
+      if (readyList.length) {
+        const arcR = R + (game.shield > 0 ? 9.5 : 5.8) * k;
+        const pulse = 0.55 + 0.3 * Math.sin(t * 7);
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(1.5, 2.1 * k);
+        for (const item of readyList) {
+          ctx.strokeStyle = item.color;
+          ctx.beginPath();
+          ctx.arc(x, y, arcR, item.start, item.start + 0.65);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
 
     // Frenzy: orbiting sparks.
     if (frenzy) {
@@ -2070,28 +2172,51 @@ export class Renderer {
 
   updateTrail(dt, game, fx) {
     if (game.paused || game.state !== 'playing') return;
-    if (game.frenzyTimer <= 0 || !game.pac.moving) {
+    const style = this.trailStyle || TRAIL_STYLES['trail-classic'];
+    const isCustomTrail = style.kind !== 'glow';
+    const active = game.frenzyTimer > 0 || (isCustomTrail && game.pac.moving);
+    if (!active || !game.pac.moving) {
       this.trailAcc = 0;
       return;
     }
     this.trailAcc += dt;
-    const colors = ['#ffe14a', '#ff8a3d', '#ff5fe0', '#7c6bff', '#3ff2ff'];
+    const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
+    const colors = style.colors
+      ? style.colors
+      : game.frenzyTimer > 0
+        ? ['#ffe14a', '#ff8a3d', '#ff5fe0', '#7c6bff', '#3ff2ff']
+        : [pal.trail, pal.pacGlow, pal.accent];
+    const step = game.frenzyTimer > 0 ? Math.min(style.interval, 0.04) : Math.max(style.interval, 0.028);
     const k = this.scale;
-    while (this.trailAcc >= 0.045) {
-      this.trailAcc -= 0.045;
+    while (this.trailAcc >= step) {
+      this.trailAcc -= step;
       const pos = this.w2s(game.pac.x, game.pac.y);
-      const color = colors[Math.floor(this.time * 9) % colors.length];
-      fx.afterimage(pos.x, pos.y, 10.8 * k, color, 0.28);
-      if (Math.random() < 0.6) {
+      const color = colors[Math.floor(this.time * 10 + this.trailAcc * 100) % colors.length];
+      if (style.kind === 'spark') {
         fx.burst(pos.x, pos.y, {
-          count: 1,
+          count: style.count || 2,
           color,
           colors,
-          speed: [12 * k, 46 * k],
-          size: [1.4 * k, 2.8 * k],
-          life: [0.22, 0.5],
-          drag: 2.6,
+          speed: [18 * k, 64 * k],
+          size: [1.5 * k, (style.size || 2.6) * k],
+          life: [0.22, style.life || 0.36],
+          drag: 2.8,
         });
+      } else {
+        fx.afterimage(pos.x, pos.y, (style.size || 10.8) * k, color, style.life || 0.28);
+        if (style.kind === 'comet' || game.frenzyTimer > 0) {
+          if (Math.random() < (style.kind === 'comet' ? 0.75 : 0.6)) {
+            fx.burst(pos.x, pos.y, {
+              count: 1,
+              color,
+              colors,
+              speed: [12 * k, 46 * k],
+              size: [1.4 * k, 2.8 * k],
+              life: [0.22, 0.48],
+              drag: 2.6,
+            });
+          }
+        }
       }
     }
   }
@@ -2099,6 +2224,86 @@ export class Renderer {
   // -------------------------------------------------------------------------
   // In-canvas announcements (transient: ready banner, level clear, START!)
   // -------------------------------------------------------------------------
+  drawPowerZones(ctx, game) {
+    const zones = game && Array.isArray(game.powerZones) ? game.powerZones : [];
+    if (!zones.length) return;
+    const t = this.time;
+    const k = this.scale;
+    ctx.save();
+    for (const z of zones) {
+      if (!z) continue;
+      const p = this.w2s(z.x, z.y);
+      const radiusPx = Math.max(14, (z.r || 2) * this.tile);
+      const ratio = z.maxTimer > 0 ? clamp01(z.timer / z.maxTimer) : 1;
+      if (z.kind === 'decoy') {
+        const pulse = 0.88 + 0.12 * Math.sin(t * 9);
+        ctx.globalAlpha = 0.35 + 0.35 * ratio;
+        ctx.strokeStyle = '#3ff2ff';
+        ctx.lineWidth = 2 * k;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radiusPx * 0.65 * pulse, 0, TAU);
+        ctx.stroke();
+        // Hologram Pac-Man silhouette outline
+        ctx.fillStyle = withAlpha('#3ff2ff', 0.24 * ratio);
+        ctx.strokeStyle = withAlpha('#9ff7ff', 0.85 * ratio);
+        ctx.lineWidth = 1.6 * k;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.arc(p.x, p.y, 9.5 * k, 0.35, TAU - 0.35);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (z.kind === 'gravity') {
+        ctx.globalAlpha = 0.25 + 0.4 * ratio;
+        ctx.strokeStyle = '#b58cff';
+        ctx.lineWidth = 2 * k;
+        ctx.setLineDash([7 * k, 6 * k]);
+        ctx.lineDashOffset = -t * 42;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radiusPx, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = '#ff4fd8';
+        ctx.lineWidth = 1.6 * k;
+        ctx.lineDashOffset = t * 56;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radiusPx * 0.58, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+  }
+
+  drawActiveBeam(ctx, game) {
+    const beam = game && game.activeBeam;
+    if (!beam || (beam.timer || 0) <= 0) return;
+    const ratio = beam.maxTimer > 0 ? clamp01(beam.timer / beam.maxTimer) : 1;
+    const p0 = this.w2s(beam.x0, beam.y0);
+    const p1 = this.w2s(beam.x1, beam.y1);
+    const col = beam.color || '#ff6b3d';
+    const k = this.scale;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    // Outer translucent glow stroke (flat, zero shadowBlur)
+    ctx.globalAlpha = ratio * 0.42;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = (14 + ratio * 6) * k;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    // Crisp hot core
+    ctx.globalAlpha = ratio * 0.92;
+    ctx.strokeStyle = '#fff9d6';
+    ctx.lineWidth = (4 + ratio * 3) * k;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   drawBanner(ctx, game, biome) {
     const t = this.time;
     const mode = game.mode || 'roguelite';
@@ -2412,6 +2617,8 @@ export class Renderer {
     this.drawPellets(ctx, game, biome);
     this.drawFruit(ctx, game);
     this.drawFakeShadows(ctx, game);
+    this.drawPowerZones(ctx, game);
+    this.drawActiveBeam(ctx, game);
 
     for (const ghost of game.ghosts) {
       this.drawGhost(ctx, ghost, game);

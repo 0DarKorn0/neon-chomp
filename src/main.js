@@ -6,16 +6,18 @@ import { FX } from './fx.js';
 import { Synth } from './audio.js';
 import {
   UPGRADES,
+  EVOLUTION_LIST,
   RARITIES,
   activeSynergies,
   synergyHints,
+  getCardSynergyPreview,
   SYNERGIES,
   upgradeDescription,
 } from './upgrades.js';
 import { FRUIT_TIERS, getBiome, getCycle } from './biomes.js';
 import { getMutator } from './mutators.js';
 import { getMazeRings } from './maze.js';
-import { FRUIT_DURATION, VICTORY_LEVEL, isBossLevel, isMiniBossLevel, getBossInfo } from './constants.js';
+import { FRUIT_DURATION, VICTORY_LEVEL, GHOST_DEFS, isBossLevel, isMiniBossLevel, getBossInfo } from './constants.js';
 import { HAZARD_TYPES } from './hazards.js';
 import {
   normalizeSave,
@@ -29,9 +31,17 @@ import {
   ACHIEVEMENTS,
   isAchievementUnlocked,
   achievementProgress,
+  getAchievementProgress,
   evaluateAchievements,
   addHistoryEntry,
   recordClassicScore,
+  computeDailyStreak,
+  recordWeeklyRun,
+  recordCodexProgress,
+  getCodexSummary,
+  getCodexCount,
+  evaluateBounties,
+  getCapsuleMasteryCount,
   computeHistoryStats,
   recordRunStats,
   computeRunSparks,
@@ -73,7 +83,8 @@ import {
   cosmeticSparksLine,
   cosmeticStateText,
 } from './ui/cosmetics-view.js';
-import { usageRows, usageSummaryText } from './ui/stats-view.js';
+import { usageRows, usageSummaryText, weeklyHistoryRows, dailyStreakSummary, codexSummaryRows, codexGridItems } from './ui/stats-view.js';
+import { hasAffordableCosmetic, buildPostRunGoals, bountyCardViews } from './ui/retention-view.js';
 import {
   MODE_IDS,
   MODE_DEFS,
@@ -97,7 +108,7 @@ import {
 import { SHOP_ITEMS, getShopItem, shopCost } from './shop.js';
 import { contractProgressLabel } from './contracts.js';
 import { ABILITY_IDS, ABILITY_DEFS, abilityDef, chargeLabel } from './abilities.js';
-import { getCurse } from './pacts.js';
+import { CURSES, ELITE_CURSES, getCurse } from './pacts.js';
 import {
   createRecording,
   sanitizeInput,
@@ -151,6 +162,7 @@ const E = {
   uiMenuBest: $('uiMenuBest'),
   uiMenuProgress: $('uiMenuProgress'),
   uiMenuSparks: $('uiMenuSparks'),
+  uiMenuStreak: $('uiMenuStreak'),
 
   btnSound: $('btnSound'),
   soundIconUse: $('soundIconUse'),
@@ -172,6 +184,7 @@ const E = {
   abilitiesCard: $('abilitiesCard'),
   uiTokens: $('uiTokens'),
   abilityRow: $('abilityRow'),
+  uiAbilityEmpty: $('uiAbilityEmpty'),
   touchAbilities: $('touchAbilities'),
 
   uiComboPips: $('uiComboPips'),
@@ -183,6 +196,7 @@ const E = {
   uiComboHint: $('uiComboHint'),
   uiEffects: $('uiEffects'),
 
+  uiWaveTip: $('uiWaveTip'),
   mWave: $('mWave'),
   mFrenzy: $('mFrenzy'),
   mCombo: $('mCombo'),
@@ -217,6 +231,7 @@ const E = {
   btnRestartPause: $('btnRestartPause'),
   btnMenuPause: $('btnMenuPause'),
   btnPlayAgain: $('btnPlayAgain'),
+  btnRetrySeed: $('btnRetrySeed'),
   btnMenuGameover: $('btnMenuGameover'),
   btnShareCard: $('btnShareCard'),
   btnSaveReplay: $('btnSaveReplay'),
@@ -264,6 +279,7 @@ const E = {
   gameoverRecord: $('gameoverRecord'),
   gameoverMeta: $('gameoverMeta'),
   gameoverGrid: $('gameoverGrid'),
+  gameoverGoals: $('gameoverGoals'),
   gameoverSparks: $('gameoverSparks'),
   gameoverAugments: $('gameoverAugments'),
 
@@ -302,6 +318,7 @@ const E = {
   achievementsProgress: $('achievementsProgress'),
   achievementsSparks: $('achievementsSparks'),
   btnCloseAchievements: $('btnCloseAchievements'),
+  achievementsBounties: $('achievementsBounties'),
   achievementsList: $('achievementsList'),
 
   statsTitle: $('statsTitle'),
@@ -310,6 +327,8 @@ const E = {
   statsHistory: $('statsHistory'),
   statsClassic: $('statsClassic'),
   statsDaily: $('statsDaily'),
+  statsWeekly: $('statsWeekly'),
+  statsCodex: $('statsCodex'),
   statsModes: $('statsModes'),
   statsChars: $('statsChars'),
 
@@ -472,6 +491,12 @@ const ui = {
   cycleClearedThisRun: false,
   replayJustFinished: false,
   menuMessageText: '',
+  hitstopTimer: 0,
+  lastCodexAdded: 0,
+  pendingPowerSwap: null,
+  _equippedKey: null,
+  waveTipTimer: 0,
+  waveTipShown: { start: false, frenzy: false },
 };
 
 function toS(x, y) {
@@ -547,8 +572,11 @@ function setText(node, value) {
 
 function setWidth(node, pct) {
   if (!node) return;
-  const value = `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`;
-  if (node.style.width !== value) node.style.width = value;
+  const clamped = Math.max(0, Math.min(100, pct));
+  const scale = Math.round((clamped / 100) * 200) / 200;
+  if (node._lastScaleX === scale) return;
+  node._lastScaleX = scale;
+  node.style.transform = `scaleX(${scale})`;
 }
 
 function setVar(node, name, value) {
@@ -796,6 +824,9 @@ function applyCosmetics() {
   document.body.dataset.cosmeticPalette = palette ? palette.id : 'default';
   document.body.dataset.cosmeticFrame = frame ? frame.id : 'frame-default';
   document.body.dataset.cosmeticTheme = theme ? theme.id : 'theme-default';
+  if (typeof renderer !== 'undefined' && renderer && typeof renderer.setCosmetics === 'function') {
+    renderer.setCosmetics(clean.equipped);
+  }
 }
 
 function applyBiome(biome, force = false) {
@@ -999,6 +1030,10 @@ function refreshMenu() {
       const lockNote = lockText
         ? `<span class="char-lock">${escapeHtml(lockText)}</span>`
         : '';
+      const charStat = save.charStats && save.charStats[id];
+      const masteryBadge = isUnlocked && charStat && charStat.wins > 0
+        ? `<span class="char-mastery">★${charStat.bestAscension > 0 ? ` A${charStat.bestAscension}` : ''}</span>`
+        : '';
       const aria = `${c.name} — ${c.title}: ${c.desc}${lockText ? ` (${lockText})` : ''}`;
       return `
         <span class="character-slot${isUnlocked ? '' : ' is-locked'}" data-character="${escapeAttr(id)}">
@@ -1007,7 +1042,7 @@ function refreshMenu() {
             style="--char-color:${c.color}" ${isUnlocked ? '' : 'disabled'}
             aria-label="${escapeAttr(aria)}">
             <span class="character-ico"><svg class="icon" aria-hidden="true"><use href="#${c.icon}"></use></svg></span>
-            <span class="character-text"><strong>${escapeHtml(c.name)}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
+            <span class="character-text"><strong>${escapeHtml(c.name)}${masteryBadge}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
           </button>
         </span>`;
     }).join('');
@@ -1071,6 +1106,24 @@ function refreshMenu() {
   }
   if (E.uiMenuSparks) {
     setText(E.uiMenuSparks, `✦ ${formatNumber(save.sparks || 0)} ${tr('menu.sparks', 'ISKIER')}`);
+  }
+  if (E.btnCosmetics) {
+    E.btnCosmetics.classList.toggle('has-badge', hasAffordableCosmetic(save));
+  }
+  if (E.uiMenuStreak) {
+    const streak = computeDailyStreak(save.daily, dateKeyUTC());
+    if (streak.current > 0 || !streak.playedToday) {
+      E.uiMenuStreak.hidden = false;
+      E.uiMenuStreak.classList.toggle('is-ready', !streak.playedToday);
+      setText(
+        E.uiMenuStreak,
+        streak.current > 0
+          ? (lang() === 'en' ? `🔥 ${streak.current}d${streak.playedToday ? '' : ' • DAILY READY'}` : `🔥 ${streak.current} d.${streak.playedToday ? '' : ' • DAILY GOTOWY'}`)
+          : (lang() === 'en' ? 'DAILY READY' : 'DAILY GOTOWY'),
+      );
+    } else {
+      E.uiMenuStreak.hidden = true;
+    }
   }
   if (E.btnReplay) E.btnReplay.disabled = !save.lastReplay;
   if (E.btnContinue) {
@@ -1540,13 +1593,15 @@ function triggerFrenzy() {
   return fired;
 }
 
-function useAbilityFromUI(id) {
+function useAbilityFromUI(slotOrId) {
   if (game.state !== 'playing' || game.paused || ui.overlay || ui.helpOpen || ui.replay.active) return false;
   if (game.mode === 'classic') return false;
   synth.ensure();
-  const used = game.useAbility(id);
+  const used = typeof slotOrId === 'number' && typeof game.useAbilitySlot === 'function'
+    ? game.useAbilitySlot(slotOrId)
+    : game.useAbility(slotOrId);
   if (used) {
-    recordInput('ability', { ability: id });
+    recordInput('ability', { ability: typeof slotOrId === 'number' ? (game.equippedAbilities?.[slotOrId]?.id || 'dash') : slotOrId });
     processEvents(game.drainEvents());
     updateHUD();
     blurActive();
@@ -1603,8 +1658,21 @@ function renderUpgradeCard(id, index) {
   const owned = game.upgradeCounts[id] || 0;
   const isOverdrive = upgrade.rarity === 'overdrive' || upgrade.overdrive;
   const isEvolution = upgrade.rarity === 'evolution';
+  const isPower = upgrade.kind === 'power' && !!upgrade.powerId;
+  const equippedList = Array.isArray(game.equippedAbilities) ? game.equippedAbilities : [];
+  const equippedMatch = isPower ? equippedList.find((s) => s && s.id === upgrade.powerId) : null;
+  const isPowerFull = isPower && !equippedMatch && equippedList.length >= 2;
   let stackText;
-  if (isEvolution) {
+  if (isPower) {
+    if (equippedMatch) {
+      const nextLv = Math.min(3, (equippedMatch.level || 1) + 1);
+      stackText = tr('power.upgradeBadge', 'ULEPSZ MOC: POZ. {lv}').replace('{lv}', nextLv === 3 ? 'III' : 'II');
+    } else if (isPowerFull) {
+      stackText = tr('power.swapBadge', 'PODMIEŃ MOC');
+    } else {
+      stackText = `${tr('power.newBadge', 'NOWA MOC')} • ${equippedList.length + 1}/2`;
+    }
+  } else if (isEvolution) {
     stackText = 'EWOLUCJA • NOWA FORMA';
   } else if (isOverdrive) {
     stackText = owned > 0 ? `PRZECIĄŻENIE • POSIADASZ ×${owned} • ∞` : 'PRZECIĄŻENIE • ∞';
@@ -1623,6 +1691,7 @@ function renderUpgradeCard(id, index) {
   const classes = [
     'upgrade-card',
     `rarity-${upgrade.rarity}`,
+    isPower ? 'is-power-card' : '',
     isEvolution ? 'is-evolution' : '',
     isOverdrive ? 'is-overdrive' : '',
     hints.length ? 'has-synergy' : '',
@@ -1631,8 +1700,30 @@ function renderUpgradeCard(id, index) {
   ]
     .filter(Boolean)
     .join(' ');
-  const flavor = upgrade.flavor || (isOverdrive ? 'Moc nie zna granic.' : isEvolution ? 'Nowa forma została odblokowana.' : '');
-  const badge = isEvolution ? '<span class="card-special">EWOLUCJA</span>' : isOverdrive ? '<span class="card-special">PRZECIĄŻENIE</span>' : '';
+  const flavor = upgrade.flavor || (isPower ? 'Aktywna moc do paska 0/2.' : isOverdrive ? 'Moc nie zna granic.' : isEvolution ? 'Nowa forma została odblokowana.' : '');
+  const badge = isPower
+    ? `<span class="card-special card-special-power">${escapeHtml(equippedMatch ? `POZ. ${equippedMatch.level === 2 ? 'III' : 'II'}` : isPowerFull ? tr('power.swapBadge', 'PODMIEŃ MOC') : tr('power.newBadge', 'NOWA MOC'))}</span>`
+    : isEvolution
+      ? '<span class="card-special">EWOLUCJA</span>'
+      : isOverdrive
+        ? '<span class="card-special">PRZECIĄŻENIE</span>'
+        : '';
+  let previewHtml = '';
+  if (typeof getCardSynergyPreview === 'function') {
+    const prev = getCardSynergyPreview(id, game.upgradeCounts || {});
+    const parts = [];
+    if (prev.completes && prev.completes.length) {
+      const s = prev.completes[0];
+      parts.push(`<span class="draft-syn-badge is-complete">⚡ ${escapeHtml(tr('draft.completes', 'DOMYKA'))}: ${escapeHtml(s.name)}</span>`);
+    }
+    if (prev.unlocksEvolution) {
+      parts.push(`<span class="draft-syn-badge is-evo">★ ${escapeHtml(tr('draft.unlocksEvo', 'ODBLOKUJE'))}: ${escapeHtml(prev.unlocksEvolution.name)}</span>`);
+    } else if (prev.advances && prev.advances.length) {
+      const a = prev.advances[0];
+      parts.push(`<span class="draft-syn-badge is-advance">◆ ${a.have}/${a.need} ${escapeHtml(tr('draft.advances', 'TRIO'))}: ${escapeHtml(a.name)}</span>`);
+    }
+    if (parts.length) previewHtml = `<span class="draft-syn-preview">${parts.join('')}</span>`;
+  }
   return `
     <button type="button" class="${classes}" data-upgrade-index="${index}" data-upgrade-id="${escapeAttr(id)}"
       style="--card-color:${upgrade.color};--rarity-color:${rarity.color};--card-delay:${index}" aria-label="${escapeAttr(aria)}">
@@ -1643,6 +1734,7 @@ function renderUpgradeCard(id, index) {
       ${badge}
       <span class="upgrade-name">${escapeHtml(upgrade.name)}</span>
       <span class="upgrade-desc">${escapeHtml(desc)}</span>
+      ${previewHtml}
       ${synergyHtml}
       <span class="upgrade-flavor">„${escapeHtml(flavor)}”</span>
       <span class="upgrade-foot"><span class="stack">${escapeHtml(stackText)}</span><kbd>${index + 1}</kbd></span>
@@ -1765,6 +1857,30 @@ function buildUpgradeCards(info) {
   E.btnDoublePickTokens.disabled = doubleMode || discardMode || recycleMode || offers.length <= 1 || game.tokens < 3;
 
   let foot = 'KLIKNIJ KARTĘ LUB UŻYJ <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • KARTY Z SYNERGIĄ SĄ WYRÓŻNIONE';
+  if (ui.pendingPowerSwap && E.upgradeFootBar) {
+    const sw = ui.pendingPowerSwap;
+    const eq = Array.isArray(game.equippedAbilities) ? game.equippedAbilities : [];
+    const s0 = eq[0] ? abilityShortName(eq[0].id) : '—';
+    const s1 = eq[1] ? abilityShortName(eq[1].id) : '—';
+    E.upgradeFootBar.innerHTML = `<div class="power-swap-bar">
+      <button type="button" class="btn btn-sm btn-primary" data-swap-slot="0">${escapeHtml(tr('power.replaceSlot', 'Zastąp Slot {slot}: {name}').replace('{slot}', '1').replace('{name}', s0))}</button>
+      <button type="button" class="btn btn-sm btn-primary" data-swap-slot="1">${escapeHtml(tr('power.replaceSlot', 'Zastąp Slot {slot}: {name}').replace('{slot}', '2').replace('{name}', s1))}</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-swap-cancel="1">${escapeHtml(tr('power.cancelSwap', 'Anuluj'))}</button>
+    </div>`;
+    E.upgradeFootBar.querySelectorAll('[data-swap-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slot = Number(btn.dataset.swapSlot);
+        ui.pendingPowerSwap = null;
+        pickUpgrade(sw.index, { replaceSlot: slot });
+      });
+    });
+    const cancelBtn = E.upgradeFootBar.querySelector('[data-swap-cancel]');
+    if (cancelBtn) cancelBtn.addEventListener('click', () => {
+      ui.pendingPowerSwap = null;
+      if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+    });
+    return;
+  }
   if (discardMode) foot = '<b>WYRZUĆ KARTĘ:</b> KLIKNIJ OFERTĘ, KTÓRĄ CHCESZ USUNĄĆ Z DRAFTU.';
   else if (recycleMode) foot = '<b>RECYKLING:</b> KLIKNIJ KARTĘ, KTÓRĄ CHCESZ USUNĄĆ (1 RAZ NA FALĘ). <kbd>ESC</kbd> ANULUJE.';
   else if (doubleMode) foot = '<b>PODWÓJNY WYBÓR:</b> WYBIERZ JESZCZE JEDNĄ KARTĘ Z POZOSTAŁYCH OFERT.';
@@ -1859,7 +1975,7 @@ function showUpgradeOverlay() {
   setOverlay('upgrade');
 }
 
-function pickUpgrade(index) {
+function pickUpgrade(index, opts = {}) {
   if (ui.picking || game.state !== 'levelclear' || !game.isRogueliteLike() || !game.offers[index]) return;
   if (ui.overlay !== 'upgrade') return;
   synth.ensure();
@@ -1879,9 +1995,28 @@ function pickUpgrade(index) {
   }
 
   const offerId = game.offers[index];
+  const card = UPGRADES[offerId];
   const wasDiscard = !!game.discardPending;
+  const eq = Array.isArray(game.equippedAbilities) ? game.equippedAbilities : [];
+  if (
+    !wasDiscard &&
+    card &&
+    card.kind === 'power' &&
+    card.powerId &&
+    !eq.some((s) => s && s.id === card.powerId) &&
+    eq.length >= 2 &&
+    opts.replaceSlot === undefined
+  ) {
+    ui.pendingPowerSwap = { index, id: offerId };
+    ui.picking = false;
+    if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
+    return;
+  }
+  ui.pendingPowerSwap = null;
   recordInput('upgrade', { index, id: offerId });
-  const chosen = game.chooseUpgrade(index);
+  const chosen = opts.replaceSlot !== undefined
+    ? game.chooseUpgrade(index, { replaceSlot: opts.replaceSlot })
+    : game.chooseUpgrade(index);
   if (!chosen && !(wasDiscard && !game.discardPending)) {
     ui.picking = false;
     return;
@@ -2217,6 +2352,8 @@ function finalizeRunOnGameOver(e) {
     time: stats.time || 0,
     bosses: stats.bossKills || 0,
     tokens: stats.tokens || 0,
+    victory: !!e.victory,
+    ascension: e.ascension || 0,
   });
   const sparksEarned = computeRunSparks({
     mode: e.mode || game.mode,
@@ -2252,9 +2389,33 @@ function finalizeRunOnGameOver(e) {
       character: game.character || 'classic',
     };
   }
+  if (game.seed && /^W\d{6}$/.test(game.seed)) {
+    recordWeeklyRun(save, game.seed, {
+      score: e.score,
+      level: e.level,
+      time: stats.time || 0,
+      character: game.character || 'classic',
+    });
+  }
+  const activeSynList = activeSynergies(game.upgradeCounts || {});
+  const discovery = typeof game.getCodexDiscovery === 'function'
+    ? game.getCodexDiscovery()
+    : {
+        augments: Object.keys(game.upgradeCounts || {}).filter((id) => (game.upgradeCounts[id] || 0) > 0),
+        evolutions: Object.keys(game.upgradeCounts || {}).filter((id) => (game.upgradeCounts[id] || 0) > 0 && UPGRADES[id]?.rarity === 'evolution'),
+        synergies: activeSynList.map((s) => s.id),
+        bosses: Array.isArray(stats.bossIds) ? stats.bossIds : [],
+        curses: Array.isArray(game.curses) ? game.curses : [],
+      };
+  const codexResult = recordCodexProgress(save, discovery);
+  ui.lastCodexAdded = codexResult.totalAdded || 0;
+  const streak = computeDailyStreak(save.daily, dateKeyUTC());
   const extra = {
     cycleCleared: !!ui.cycleClearedThisRun,
     finishedDaily: e.mode === 'daily',
+    synergyCount: activeSynList.length,
+    dailyStreak: streak.best,
+    codexTotal: getCodexCount(save),
   };
   const fresh = evaluateAchievements(save, {
     game,
@@ -2262,12 +2423,20 @@ function finalizeRunOnGameOver(e) {
     ascension: e.ascension || 0,
     extra,
   });
+  const bountyResult = evaluateBounties(save, {
+    score: e.score,
+    level: e.level,
+    stats,
+    synergyCount: activeSynList.length,
+    cursesCount: Array.isArray(game.curses) ? game.curses.length : 0,
+  });
+  const totalSparksEarned = sparksEarned + (bountyResult.sparksEarned || 0);
   refreshUnlockedCharacters(save);
   persistSave();
-  return { prevBest, fresh, extra, sparksEarned };
+  return { prevBest, fresh, extra, sparksEarned: totalSparksEarned, codexAdded: codexResult.totalAdded || 0, bountiesCompleted: bountyResult.completed || [] };
 }
 
-function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0) {
+function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0, prevBestScore = 0, codexAdded = 0, bountiesCompleted = []) {
   const stats = e.stats || {};
   const biome = game.getBiome();
   const mode = e.mode || game.mode;
@@ -2356,6 +2525,38 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0) {
           return `<span class="recap-chip" style="--aug-color:${u.color}" title="${escapeAttr(u.desc)}"><svg class="icon" aria-hidden="true"><use href="#${u.icon}"></use></svg>${escapeHtml(u.name)}${count > 1 ? ` <b>×${count}</b>` : ''}</span>`;
         })
         .join('');
+  }
+  if (E.gameoverGoals) {
+    const goals = buildPostRunGoals({
+      save,
+      runScore: e.score || 0,
+      runWave: e.level || 1,
+      prevBestScore,
+      prevBestWave: save.bestWave || 1,
+      codexAdded,
+      bountiesCompleted,
+      lang: lang(),
+    });
+    if (goals.length) {
+      E.gameoverGoals.hidden = false;
+      E.gameoverGoals.innerHTML = `<div class="gameover-goals-head">${escapeHtml(tr('gameover.nextGoals', 'NASTĘPNE CELE'))}</div>` +
+        goals.map((g) => `
+          <div class="goal-chip${g.highlight ? ' is-highlight' : ''}">
+            <svg class="icon icon-xs" aria-hidden="true"><use href="#${g.icon}"></use></svg>
+            <div class="goal-chip-body">
+              <div class="goal-chip-top"><strong>${escapeHtml(g.label)}</strong><span>${escapeHtml(g.text)}</span></div>
+              <div class="goal-chip-bar"><i style="width:${Math.round((g.ratio || 0) * 100)}%"></i></div>
+            </div>
+          </div>`).join('');
+    } else {
+      E.gameoverGoals.hidden = true;
+      E.gameoverGoals.innerHTML = '';
+    }
+  }
+  if (E.btnRetrySeed) {
+    const canRetrySeed = mode === 'roguelite' && !!game.seed;
+    E.btnRetrySeed.hidden = !canRetrySeed;
+    E.btnRetrySeed.disabled = !canRetrySeed;
   }
   if (E.btnSaveReplay) E.btnSaveReplay.disabled = !save.lastReplay;
   if (E.btnShareCard) E.btnShareCard.disabled = false;
@@ -2547,6 +2748,23 @@ function renderAchievements() {
   if (E.achievementsSparks) {
     setText(E.achievementsSparks, `✦ ${formatNumber(save.sparks || 0)} ${lang() === 'en' ? 'SPARKS' : 'ISKIER'}`);
   }
+  if (E.achievementsBounties) {
+    const bViews = bountyCardViews(save);
+    if (bViews.length) {
+      E.achievementsBounties.innerHTML =
+        `<div class="bounties-head">${escapeHtml(tr('bounties.title', 'AKTYWNE MISJE'))}</div>` +
+        `<div class="bounties-grid">${bViews.map((b) => `
+          <div class="bounty-card">
+            <span class="bounty-ico" aria-hidden="true"><svg class="icon icon-xs"><use href="#${b.icon}"></use></svg></span>
+            <div class="bounty-body">
+              <strong>${escapeHtml(b.name)} <span>+${b.reward} ✦</span></strong>
+              <small>${escapeHtml(b.desc)}</small>
+            </div>
+          </div>`).join('')}</div>`;
+    } else {
+      E.achievementsBounties.innerHTML = '';
+    }
+  }
   E.achievementsList.innerHTML = ACHIEVEMENTS.map((def) => {
     const unlocked = isAchievementUnlocked(save, def.id);
     const reward = def.reward && CHARACTERS[def.reward]
@@ -2556,6 +2774,10 @@ function renderAchievements() {
     const sparksTag = sparks > 0
       ? `<span class="achievement-sparks">+${formatNumber(sparks)} ✦</span>`
       : '';
+    const progInfo = !unlocked ? getAchievementProgress(def.id, save) : null;
+    const progBar = progInfo
+      ? `<div class="achievement-prog"><div class="achievement-prog-bar"><i style="width:${Math.round(progInfo.ratio * 100)}%"></i></div><span>${progInfo.current} / ${progInfo.target}</span></div>`
+      : '';
     return `
       <div class="achievement-card${unlocked ? ' is-unlocked' : ' is-locked'}" style="--ach-color:${def.color || '#ffe14a'};--ach-rgb:${hexToRgb(def.color || '#ffe14a')}">
         <span class="achievement-ico" aria-hidden="true"><svg class="icon"><use href="#${def.icon}"></use></svg></span>
@@ -2563,6 +2785,7 @@ function renderAchievements() {
           <strong>${escapeHtml(def.name)} ${sparksTag}</strong>
           <span>${escapeHtml(def.desc)}</span>
           ${reward}
+          ${progBar}
         </span>
         <span class="achievement-state" aria-label="${unlocked ? 'Zdobyte' : 'Zablokowane'}">${unlocked ? '✓' : '—'}</span>
       </div>`;
@@ -2633,12 +2856,56 @@ function renderStats() {
       .join('');
   }
   const daily = hs.dailyHistory || [];
+  const streakInfo = dailyStreakSummary(computeDailyStreak(save.daily, dateKeyUTC()), lang());
   if (!daily.length) {
-    E.statsDaily.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No daily runs yet.' : 'Brak rozegranych biegów dziennych.'}</p>`;
+    E.statsDaily.innerHTML = `<p class="empty-note">${escapeHtml(streakInfo.text)}<br>${lang() === 'en' ? 'No daily runs yet.' : 'Brak rozegranych biegów dziennych.'}</p>`;
   } else {
-    E.statsDaily.innerHTML = daily
-      .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.date)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div></div>`)
-      .join('');
+    E.statsDaily.innerHTML =
+      `<p class="stats-streak-note">${escapeHtml(streakInfo.text)}</p>` +
+      daily
+        .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.date)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div></div>`)
+        .join('');
+  }
+  if (E.statsWeekly) {
+    const weekly = weeklyHistoryRows(save);
+    if (!weekly.length) {
+      E.statsWeekly.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No weekly challenge runs yet.' : 'Brak rozegranych wyzwań tygodnia.'}</p>`;
+    } else {
+      E.statsWeekly.innerHTML = weekly
+        .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.week)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div><div class="stats-row-side"><span>×${entry.runs}</span></div></div>`)
+        .join('');
+    }
+  }
+  if (E.statsCodex) {
+    const mastery = getCapsuleMasteryCount(save);
+    const codexSum = getCodexSummary(save, {
+      augments: Object.values(UPGRADES).filter((u) => u.rarity !== 'evolution' && u.rarity !== 'overdrive').length,
+      evolutions: EVOLUTION_LIST.length,
+      synergies: SYNERGIES.length,
+      bosses: 4,
+      curses: CURSES.length + ELITE_CURSES.length,
+    });
+    const rows = codexSummaryRows(codexSum, lang());
+    const bossDefs = ['overlord', 'harbinger', 'ashlord', 'architect'].map((id) => GHOST_DEFS[id]).filter(Boolean);
+    const bossGrid = codexGridItems(save, bossDefs, 'bosses');
+    const curseGrid = codexGridItems(save, [...CURSES, ...ELITE_CURSES], 'curses');
+    const evoGrid = codexGridItems(save, EVOLUTION_LIST, 'evolutions');
+    const renderGrid = (title, items) => `
+      <div class="codex-grid-block">
+        <div class="codex-grid-title">${escapeHtml(title)}</div>
+        <div class="codex-grid">${items.map((it) => `<span class="codex-chip${it.discovered ? ' is-found' : ' is-hidden'}" title="${escapeAttr(it.discovered ? `${it.name}: ${it.desc}` : '???')}">${escapeHtml(it.name)}</span>`).join('')}</div>
+      </div>`;
+    E.statsCodex.innerHTML =
+      `<div class="codex-overall"><strong>${codexSum.discovered} / ${codexSum.total}</strong><span>${escapeHtml(tr('stats.masteredCapsules', 'Zdobyte kapsuły'))}: ${mastery.mastered}/${mastery.total} • ${codexSum.pct}%</span></div>` +
+      rows.map((r) => `
+        <div class="codex-row">
+          <span class="codex-row-label">${escapeHtml(r.label)}</span>
+          <div class="codex-row-bar"><i style="width:${r.pct}%"></i></div>
+          <span class="codex-row-val">${r.count}/${r.total}</span>
+        </div>`).join('') +
+      renderGrid(lang() === 'en' ? 'Bosses' : 'Bossy', bossGrid) +
+      renderGrid(lang() === 'en' ? 'Curses' : 'Klątwy', curseGrid) +
+      renderGrid(lang() === 'en' ? 'Evolutions' : 'Ewolucje', evoGrid);
   }
 
   // Per-mode and per-character usage breakdown (v1.2).
@@ -2977,36 +3244,85 @@ function musicTrackForGame() {
   return game.getBiome().id;
 }
 
-function abilityKeyLabel(id) {
+function isBeginnerWave1() {
+  return game && game.mode === 'roguelite' && game.level === 1 && (game.ascension || 0) === 0;
+}
+
+function showWaveTip(text, duration = 4.5) {
+  if (!E.uiWaveTip || !text) return;
+  E.uiWaveTip.textContent = text;
+  E.uiWaveTip.hidden = false;
+  ui.waveTipTimer = Math.max(1.5, Number(duration) || 4.5);
+}
+
+function hideWaveTip() {
+  ui.waveTipTimer = 0;
+  if (E.uiWaveTip) E.uiWaveTip.hidden = true;
+}
+
+function abilityShortName(id) {
+  const def = abilityDef(id);
+  if (!def) return String(id || '').toUpperCase();
+  if (lang() === 'en') return def.shortEn || def.nameEn || def.name || id.toUpperCase();
+  return def.short || def.name || id.toUpperCase();
+}
+
+function abilityRomanLevel(level) {
+  return level >= 3 ? 'III' : level === 2 ? 'II' : 'I';
+}
+
+function abilityKeyLabel(idOrSlot) {
   const keys = (save.settings && save.settings.keys) || DEFAULT_KEYS;
-  return formatKeyCode(keys[id] || DEFAULT_KEYS[id] || '');
+  if (idOrSlot === 0) return formatKeyCode(keys.dash || DEFAULT_KEYS.dash || 'KeyQ');
+  if (idOrSlot === 1) return formatKeyCode(keys.bomb || DEFAULT_KEYS.bomb || 'KeyE');
+  return formatKeyCode(keys[idOrSlot] || DEFAULT_KEYS[idOrSlot] || '');
+}
+
+function abilityKeyHint(idOrSlot) {
+  if (idOrSlot === 0 || idOrSlot === 'dash') return `${abilityKeyLabel(0)}/⇧`;
+  if (idOrSlot === 1 || idOrSlot === 'bomb') return `${abilityKeyLabel(1)}/2`;
+  return abilityKeyLabel(idOrSlot);
 }
 
 function buildAbilityChips() {
   if (!E.abilityRow) return;
+  const equipped = Array.isArray(game.equippedAbilities) ? game.equippedAbilities.slice(0, 2) : [];
+  const equippedKey = equipped.map((s) => `${s.id}:${s.level || 1}`).join('|');
+  ui._equippedKey = equippedKey;
+  if (E.uiAbilityEmpty) {
+    E.uiAbilityEmpty.hidden = equipped.length > 0 || game.mode === 'classic';
+  }
   const nodes = [];
-  E.abilityRow.innerHTML = ABILITY_IDS.map((id) => {
-    const def = abilityDef(id);
+  E.abilityRow.innerHTML = equipped.map((slot, slotIdx) => {
+    const def = abilityDef(slot.id) || ABILITY_DEFS.dash;
+    const shortName = abilityShortName(slot.id);
+    const lv = abilityRomanLevel(slot.level || 1);
     return `
-      <button type="button" class="ability-chip" data-ability="${escapeAttr(id)}" style="--ab-color:${def.color};--ab-rgb:${hexToRgb(def.color)}" aria-label="${escapeAttr(def.name)}" disabled>
+      <button type="button" class="ability-chip" data-ability="${escapeAttr(slot.id)}" data-slot="${slotIdx}" style="--ab-color:${def.color};--ab-rgb:${hexToRgb(def.color)}" aria-label="${escapeAttr(def.name)}" disabled>
         <span class="ability-ico"><svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg></span>
         <span class="ability-info">
-          <strong class="ability-name">${escapeHtml(def.name)}</strong>
+          <span class="ability-top">
+            <strong class="ability-name">${escapeHtml(shortName)} <em class="ability-lv">${lv}</em></strong>
+            <kbd class="ability-key" data-role="key">${escapeHtml(abilityKeyHint(slotIdx))}</kbd>
+          </span>
           <span class="ability-bar"><i class="ability-fill" data-role="fill"></i></span>
-          <span class="ability-meta"><b data-role="pct">0%</b><kbd data-role="key">${escapeHtml(abilityKeyLabel(id))}</kbd></span>
+          <span class="ability-meta"><b data-role="pct">0%</b></span>
         </span>
       </button>`;
   }).join('');
   const touchFrag = document.createDocumentFragment();
   for (const btn of E.abilityRow.querySelectorAll('.ability-chip')) {
     const id = btn.dataset.ability;
-    const def = abilityDef(id);
+    const slotIdx = Number(btn.dataset.slot) || 0;
+    const slot = equipped[slotIdx] || { id, level: 1, charge: 0 };
+    const def = abilityDef(id) || ABILITY_DEFS.dash;
     btn.addEventListener('click', () => {
-      useAbilityFromUI(id);
+      useAbilityFromUI(slotIdx);
       btn.blur();
     });
     nodes.push({
       id,
+      slotIdx,
       def,
       btn,
       fill: btn.querySelector('[data-role="fill"]'),
@@ -3019,11 +3335,12 @@ function buildAbilityChips() {
     tbtn.type = 'button';
     tbtn.className = 'touch-ability';
     tbtn.dataset.ability = id;
+    tbtn.dataset.slot = String(slotIdx);
     tbtn.style.setProperty('--ab-color', def.color);
     tbtn.setAttribute('aria-label', def.name);
-    tbtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg><b>${Math.floor((game.abilities && game.abilities[id]) || 0)}%</b>`;
+    tbtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg><b>${Math.floor(slot.charge || 0)}%</b>`;
     tbtn.addEventListener('click', () => {
-      useAbilityFromUI(id);
+      useAbilityFromUI(slotIdx);
       tbtn.blur();
     });
     touchFrag.appendChild(tbtn);
@@ -3040,40 +3357,66 @@ function buildAbilityChips() {
 }
 
 function syncAbilityChips(playingState) {
+  const equipped = Array.isArray(game.equippedAbilities) ? game.equippedAbilities.slice(0, 2) : [];
+  const equippedKey = equipped.map((s) => `${s.id}:${s.level || 1}`).join('|');
+  if (ui._equippedKey !== equippedKey) buildAbilityChips();
   if (!ui.abilityNodes) return;
   const classic = game.mode === 'classic';
+  if (E.uiAbilityEmpty) {
+    E.uiAbilityEmpty.hidden = equipped.length > 0 || classic;
+  }
   const blocked = classic || !playingState || game.paused || !!ui.overlay || ui.helpOpen || ui.replay.active;
-  if (E.abilitiesCard) E.abilitiesCard.classList.toggle('is-disabled', classic);
+  const resetCache = ui.abilitiesSig === '';
+  if (E.abilitiesCard && E.abilitiesCard.classList.contains('is-disabled') !== classic) {
+    E.abilitiesCard.classList.toggle('is-disabled', classic);
+  }
+  const keyHintsDirty = ui._abilityLang !== lang();
+  if (keyHintsDirty) ui._abilityLang = lang();
   for (const node of ui.abilityNodes) {
-    const charge = Math.max(0, Math.min(100, Number(game.abilities && game.abilities[node.id]) || 0));
+    const slot = equipped[node.slotIdx];
+    const charge = Math.max(0, Math.min(100, Number(slot && slot.charge) || 0));
+    const pctInt = Math.floor(charge);
     const ready = charge >= 100;
-    const active = (node.id === 'dash' && game.dashTimer > 0) || (node.id === 'freeze' && game.freezeTimer > 0);
+    const active = !!(slot && slot.activeTimer > 0) || (node.id === 'dash' && game.dashTimer > 0) || (node.id === 'freeze' && game.freezeTimer > 0);
     const usable = ready && !blocked;
-    const sig = `${node.id}:${Math.floor(charge)}:${ready}:${active}:${usable}:${classic}`;
-    if (ui.abilitiesSig.includes(sig + '|')) continue;
-    const pctLabel = `${Math.floor(charge)}%`;
+    const sig = `${pctInt}:${ready ? 1 : 0}:${active ? 1 : 0}:${usable ? 1 : 0}:${classic ? 1 : 0}`;
+    if (!resetCache && !keyHintsDirty && node._lastSig === sig) continue;
+    node._lastSig = sig;
+    const pctLabel = ready && !classic ? tr('ability.ready', 'GOTOWE!') : `${pctInt}%`;
+    const touchLabel = `${pctInt}%`;
+    const scale = Math.round((charge / 100) * 200) / 200;
     setText(node.pct, pctLabel);
-    if (node.touchPct) setText(node.touchPct, pctLabel);
-    if (node.fill) node.fill.style.width = pctLabel;
-    node.btn.classList.toggle('is-ready', ready && !classic);
-    node.btn.classList.toggle('is-active', active);
-    node.btn.disabled = !usable;
-    node.btn.setAttribute('aria-label', `${node.def.name} (${abilityKeyLabel(node.id)}) — ${pctLabel}`);
-    node.btn.title = `${node.def.name} — ${node.def.desc}`;
+    if (node.touchPct) setText(node.touchPct, touchLabel);
+    if (node.fill && node.fill._lastScaleX !== scale) {
+      node.fill._lastScaleX = scale;
+      node.fill.style.transform = `scaleX(${scale})`;
+    }
+    const hint = abilityKeyHint(node.slotIdx);
+    if (node.key && node._lastKey !== hint) {
+      node._lastKey = hint;
+      setText(node.key, hint);
+    }
+    const showReady = ready && !classic;
+    if (node.btn.classList.contains('is-ready') !== showReady) node.btn.classList.toggle('is-ready', showReady);
+    if (node.btn.classList.contains('is-active') !== active) node.btn.classList.toggle('is-active', active);
+    if (node.btn.disabled !== !usable) node.btn.disabled = !usable;
+    const aria = `${node.def.name} (${hint}) — ${touchLabel}`;
+    if (node._lastAria !== aria) {
+      node._lastAria = aria;
+      node.btn.setAttribute('aria-label', aria);
+    }
+    const title = `${node.def.name} — ${node.def.desc}`;
+    if (node._lastTitle !== title) {
+      node._lastTitle = title;
+      node.btn.title = title;
+    }
     if (node.touchBtn) {
-      node.touchBtn.disabled = !usable;
-      node.touchBtn.classList.toggle('is-ready', ready && !classic);
-      node.touchBtn.classList.toggle('is-active', active);
+      if (node.touchBtn.disabled !== !usable) node.touchBtn.disabled = !usable;
+      if (node.touchBtn.classList.contains('is-ready') !== showReady) node.touchBtn.classList.toggle('is-ready', showReady);
+      if (node.touchBtn.classList.contains('is-active') !== active) node.touchBtn.classList.toggle('is-active', active);
     }
   }
-  ui.abilitiesSig = ui.abilityNodes
-    .map((node) => {
-      const charge = Math.max(0, Math.min(100, Number(game.abilities && game.abilities[node.id]) || 0));
-      const ready = charge >= 100;
-      const active = (node.id === 'dash' && game.dashTimer > 0) || (node.id === 'freeze' && game.freezeTimer > 0);
-      return `${node.id}:${Math.floor(charge)}:${ready}:${active}:${ready && !blocked}:${classic}|`;
-    })
-    .join('');
+  ui.abilitiesSig = 'ok';
 }
 
 // ---------------------------------------------------------------------------
@@ -3142,9 +3485,11 @@ function renderCursesHUD(force) {
 
 function updateHUD(force = false) {
   const biome = game.getBiome();
+  const state = game.state;
+  if (!force && state === 'menu' && ui.lastHudState === 'menu' && ui.biomeId === biome.id) return;
+  ui.lastHudState = state;
   applyBiome(biome);
 
-  const state = game.state;
   const playingState = state === 'playing';
   const activeRun = ['ready', 'playing', 'dying'].includes(state);
   const frenzyActive = game.frenzyTimer > 0;
@@ -3194,7 +3539,7 @@ function updateHUD(force = false) {
         ? 'Zbieraj kropki, duchy i kryształy, aby naładować Puls Szału.'
         : 'Zbieraj kropki, duchy i kryształy, aby naładować Puls.';
   }
-  const ringValue = String(Math.max(0, Math.min(100, ringOffset)));
+  const ringValue = String(Math.round(Math.max(0, Math.min(100, ringOffset)) * 2) / 2);
   if (ui.ringOffset !== ringValue) {
     ui.ringOffset = ringValue;
     E.uiFrenzyRing.style.strokeDashoffset = ringValue;
@@ -3340,11 +3685,13 @@ function updateHUD(force = false) {
     if (readyAbilities.length) effects.push({ label: 'ZDOLNOŚCI', value: readyAbilities.map((id) => abilityDef(id).name).join(', '), color: '#3ff2ff' });
   }
 
-  const effectsSig = effects.map((item) => `${item.label}:${item.value}`).join('|');
-  if (force || effectsSig !== ui.effectsSig) {
-    ui.effectsSig = effectsSig;
+  const effectsLayoutSig = effects.map((item) => `${item.label}:${item.color}`).join('|');
+  if (force || effectsLayoutSig !== ui.effectsLayoutSig) {
+    ui.effectsLayoutSig = effectsLayoutSig;
+    ui.effectsSig = effects.map((item) => `${item.label}:${item.value}`).join('|');
     if (!effects.length) {
       E.uiEffects.innerHTML = '<p class="empty-note">Brak aktywnych efektów. Sięgnij po kulkę energii albo kryształ.</p>';
+      ui.effectValueNodes = [];
     } else {
       E.uiEffects.innerHTML = effects
         .map(
@@ -3352,6 +3699,12 @@ function updateHUD(force = false) {
             `<span class="effect-chip" style="--fx-color:${item.color};--fx-rgb:${hexToRgb(item.color)}">${escapeHtml(item.label)} <b>${escapeHtml(item.value)}</b></span>`,
         )
         .join('');
+      ui.effectValueNodes = Array.from(E.uiEffects.querySelectorAll('b'));
+    }
+  } else if (effects.length && ui.effectValueNodes && ui.effectValueNodes.length === effects.length) {
+    for (let i = 0; i < effects.length; i++) {
+      const node = ui.effectValueNodes[i];
+      if (node.textContent !== effects[i].value) node.textContent = effects[i].value;
     }
   }
 
@@ -3604,6 +3957,11 @@ function processEvents(events) {
         ui.fruitOutcome = null;
         ui.contractSig = '';
         ui.cursesSig = '';
+        if (isBeginnerWave1()) {
+          ui.waveTipShown = { start: false, frenzy: false };
+        } else {
+          hideWaveTip();
+        }
         applyBiome(game.getBiome());
         synth.setTrack(musicTrackForGame(), true);
         const nextBiome = game.getBiome();
@@ -3647,6 +4005,10 @@ function processEvents(events) {
           ui.picking = false;
           setOverlay(null);
           if (e.respawn) announce('Powrót na planszę.');
+          else if (isBeginnerWave1() && !ui.waveTipShown.start) {
+            ui.waveTipShown.start = true;
+            showWaveTip(tr('tip.wave1Start', 'Zbieraj kropki! Duża kulka pozwala zjadać duchy.'), 4.5);
+          }
         }
         break;
       }
@@ -3910,6 +4272,10 @@ function processEvents(events) {
         fx.text(p.x, p.y - 28, 'SZAŁ GOTOWY!', { color: '#ffe14a', size: 14, life: 1.2 });
         synth.sfxCrit();
         announce('Puls Szału gotowy. Wciśnij spację.');
+        if (isBeginnerWave1() && !ui.waveTipShown.frenzy) {
+          ui.waveTipShown.frenzy = true;
+          showWaveTip(tr('tip.wave1Frenzy', 'SZAŁ gotowy! Wciśnij SPACJĘ!'), 4.5);
+        }
         break;
       }
 
@@ -4156,6 +4522,7 @@ function processEvents(events) {
           drag: 2.1,
         });
         if (!reduced) fx.setFlash('#ffd76a', 0.22, 3);
+        if (!reduced) ui.hitstopTimer = Math.max(ui.hitstopTimer, 0.085);
         fx.addShake(reduced ? 3 : 12);
         const label = mini ? 'MINI-BOSS POKONANY!' : 'BOSS POKONANY!';
         fx.text(p.x, p.y - 34, label, { color: '#ffcf3f', size: 18, life: 1.4, vy: -18 });
@@ -4234,6 +4601,7 @@ function processEvents(events) {
         });
         fx.text(p.x, p.y - 28, 'TARCZA!', { color: '#5cecff', size: 16, life: 1.1 });
         if (!reduced) fx.setFlash('#5cecff', 0.2, 3.6);
+        if (!reduced) ui.hitstopTimer = Math.max(ui.hitstopTimer, 0.055);
         fx.addShake(reduced ? 2 : 7);
         synth.sfxShield();
         vibrate(35, save.settings.vibration);
@@ -4253,6 +4621,7 @@ function processEvents(events) {
           drag: 2.2,
         });
         if (!reduced) fx.setFlash('#ff3d71', 0.26, 2.8);
+        if (!reduced) ui.hitstopTimer = Math.max(ui.hitstopTimer, 0.075);
         fx.addShake(reduced ? 4 : 15);
         synth.setFrenzy(false);
         synth.sfxDeath();
@@ -4430,21 +4799,79 @@ function processEvents(events) {
           vibrate(45, save.settings.vibration);
           announce(`Bomba: trafiono ${e.hit ? e.hit.length : 0} duchów.`);
         } else if (e.id === 'freeze') {
+          const dur = Number(e.duration) || 3;
           fx.ring(p.x, p.y, { color: '#9ff7ff', radius: 190, life: 0.7, width: 4 });
           fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.5, width: 2, delay: 0.05 });
           fx.burst(p.x, p.y, { count: 26, colors: ['#9ff7ff', '#ffffff', '#3ff2ff'], speed: [40, 200], size: [1.8, 4.5], life: [0.35, 0.75], drag: 2.6 });
           if (!reduced) fx.setFlash('#9ff7ff', 0.16, 3.4);
-          fx.text(p.x, p.y - 32, `ZAMROŻENIE ${e.duration.toFixed(1)} s`, { color: '#9ff7ff', size: 15, life: 1.2, vy: -16 });
+          fx.text(p.x, p.y - 32, `ZAMROŻENIE ${dur.toFixed(1)} s`, { color: '#9ff7ff', size: 15, life: 1.2, vy: -16 });
           synth.sfxFreeze();
           synth.sfxAbility('freeze');
-          announce(`Zamrożenie na ${e.duration.toFixed(1)} sekundy.`);
+          announce(`Zamrożenie na ${dur.toFixed(1)} sekundy.`);
+        } else {
+          const def = abilityDef(e.id);
+          const col = (def && def.color) || '#3ff2ff';
+          fx.ring(p.x, p.y, { color: col, radius: 110, life: 0.5, width: 3 });
+          fx.sparkle(p.x, p.y, col, reduced ? 6 : 12);
+          fx.text(p.x, p.y - 28, `${abilityShortName(e.id)}!`, { color: col, size: 14, life: 1.0, vy: -16 });
+          synth.sfxAbility(e.id === 'beam' || e.id === 'fury' ? 'bomb' : 'dash');
         }
+        break;
+      }
+
+      case 'powerEquipped': {
+        const p = toS(game.pac.x, game.pac.y);
+        const def = abilityDef(e.id);
+        fx.ring(p.x, p.y, { color: (def && def.color) || '#3ff2ff', radius: 120, life: 0.6, width: 3.5 });
+        fx.text(p.x, p.y - 32, tr('fx.powerEquipped', 'NOWA MOC: {name}!').replace('{name}', abilityShortName(e.id)), {
+          color: (def && def.color) || '#3ff2ff',
+          size: 14,
+          life: 1.4,
+        });
+        synth.sfxEvolution();
+        break;
+      }
+
+      case 'powerUpgraded': {
+        const p = toS(game.pac.x, game.pac.y);
+        const def = abilityDef(e.id);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 140, life: 0.65, width: 3.8 });
+        fx.text(
+          p.x,
+          p.y - 32,
+          tr('fx.powerUpgraded', '{name} POZ. {lv}!').replace('{name}', abilityShortName(e.id)).replace('{lv}', abilityRomanLevel(e.level || 2)),
+          { color: '#ffd45c', size: 15, life: 1.45 },
+        );
+        synth.sfxEvolution();
+        break;
+      }
+
+      case 'powerBeam':
+      case 'powerBlink':
+      case 'powerRecall':
+      case 'powerVacuum':
+      case 'powerMidas': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        const colMap = { powerBeam: '#ff6b3d', powerBlink: '#b58cff', powerRecall: '#8dffdc', powerVacuum: '#3ff2ff', powerMidas: '#ffd45c' };
+        const col = colMap[e.type] || '#3ff2ff';
+        fx.ring(p.x, p.y, { color: col, radius: e.type === 'powerVacuum' ? 160 : 90, life: 0.5, width: 3 });
+        fx.sparkle(p.x, p.y, col, reduced ? 4 : 10);
+        if (e.type === 'powerBeam' || e.type === 'powerVacuum') fx.addShake(reduced ? 2 : 6);
         break;
       }
 
       case 'abilityCharged': {
         const p = toS(game.pac.x, game.pac.y);
-        fx.ring(p.x, p.y, { color: abilityDef(e.id)?.color || '#3ff2ff', radius: 54, life: 0.4, width: 2.2 });
+        const abColor = abilityDef(e.id)?.color || '#3ff2ff';
+        const eq = Array.isArray(game.equippedAbilities) ? game.equippedAbilities : [];
+        const slotIdx = eq.findIndex((s) => s && s.id === e.id);
+        fx.ring(p.x, p.y, { color: abColor, radius: 54, life: 0.4, width: 2.2 });
+        fx.text(p.x, p.y - 26, `${abilityShortName(e.id)}${slotIdx >= 0 ? ` [${abilityKeyHint(slotIdx)}]` : ''}!`, {
+          color: abColor,
+          size: 11.5,
+          life: 1.15,
+          vy: -18,
+        });
         synth.sfxToken();
         break;
       }
@@ -4494,6 +4921,7 @@ function processEvents(events) {
         fx.ring(p.x, p.y, { color: '#ffffff', radius: 120, life: 0.5, width: 2, delay: 0.05 });
         fx.burst(p.x, p.y, { count: reduced ? 20 : 38, colors: [e.color || '#8dffdc', '#ffffff', '#ffe14a'], speed: [60, 280], size: [2, 5.2], life: [0.4, 0.85], drag: 2.2 });
         if (!reduced) fx.setFlash(e.color || '#8dffdc', 0.16, 3.4);
+        if (!reduced) ui.hitstopTimer = Math.max(ui.hitstopTimer, 0.045);
         fx.text(p.x, p.y - 40, `EWOLUCJA: ${(e.name || '').toUpperCase()}`, { color: e.color || '#8dffdc', size: 16, life: 1.6, vy: -16 });
         synth.sfxEvolution();
         announce(`Ewolucja augmentu: ${e.name}!`);
@@ -4664,8 +5092,8 @@ function processEvents(events) {
         ui.recycleMode = false;
         setOverlay(null);
         const isNewRecord = e.score > ui.recordAtRunStart && e.score > 0;
-        const result = finalizeRunOnGameOver(e) || { fresh: [], sparksEarned: 0 };
-        fillGameover(e, isNewRecord, result.fresh, result.sparksEarned || 0);
+        const result = finalizeRunOnGameOver(e) || { prevBest: 0, fresh: [], sparksEarned: 0, codexAdded: 0, bountiesCompleted: [] };
+        fillGameover(e, isNewRecord, result.fresh, result.sparksEarned || 0, result.prevBest || 0, result.codexAdded || 0, result.bountiesCompleted || []);
         setOverlay('gameover');
         announce(
           e.victory
@@ -4673,6 +5101,56 @@ function processEvents(events) {
             : `Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`,
         );
         if (result.fresh && result.fresh.length) announceAchievements(result.fresh);
+        break;
+      }
+
+      case 'nearMiss': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.sparkle(p.x, p.y, '#9ff7ff', reduced ? 3 : 6);
+        fx.text(p.x, p.y - 24, tr('fx.nearMiss', 'BLISKO! +{bonus}').replace('{bonus}', String(e.bonus || 25)), {
+          color: '#9ff7ff',
+          size: 11,
+          life: 0.75,
+          vy: -22,
+        });
+        synth.sfxUI();
+        break;
+      }
+
+      case 'cursePurged': {
+        const p = toS(game.pac.x, game.pac.y);
+        fx.ring(p.x, p.y, { color: '#8dffdc', radius: 110, life: 0.55, width: 3 });
+        fx.text(p.x, p.y - 30, tr('fx.cursePurged', 'KLĄTWA ZDJĘTA'), { color: '#8dffdc', size: 13, life: 1.25 });
+        synth.sfxShield();
+        break;
+      }
+
+      case 'synergyActivated': {
+        const list = Array.isArray(e.synergies) ? e.synergies : [];
+        const p = toS(game.pac.x, game.pac.y);
+        for (const syn of list) {
+          const isTrio = syn.tier === 'trio' || !!syn.trio;
+          const label = (isTrio ? tr('fx.trioActivated', 'TRIO: {name}!') : tr('fx.synergyActivated', 'SYNERGIA: {name}!'))
+            .replace('{name}', (syn.name || '').toUpperCase());
+          fx.ring(p.x, p.y, { color: isTrio ? '#ff7be8' : '#ffd45c', radius: isTrio ? 150 : 120, life: 0.65, width: 3.5 });
+          fx.sparkle(p.x, p.y, isTrio ? '#ff7be8' : '#ffd45c', reduced ? 6 : 14);
+          fx.text(p.x, p.y - 34, label, { color: isTrio ? '#ff7be8' : '#ffd45c', size: isTrio ? 15 : 13.5, life: 1.5, vy: -18 });
+          announce(label);
+        }
+        if (list.length) synth.sfxEvolution();
+        break;
+      }
+
+      case 'augmentTempered': {
+        const p = toS(game.pac.x, game.pac.y);
+        const upg = UPGRADES[e.id];
+        fx.sparkle(p.x, p.y, (upg && upg.color) || '#ffd45c', reduced ? 5 : 10);
+        fx.text(p.x, p.y - 30, `${tr('fx.tempered', 'WZMOCNIONO')}: ${upg ? upg.name : e.id} ×${e.stacks || 1}`, {
+          color: (upg && upg.color) || '#ffd45c',
+          size: 12,
+          life: 1.3,
+        });
+        synth.sfxEvolution();
         break;
       }
 
@@ -5088,10 +5566,27 @@ function handleKeydown(e) {
     return;
   }
 
-  for (const id of ABILITY_IDS) {
-    if (code && code === keys[id]) {
+  if (code && code === keys.dash) {
+    e.preventDefault();
+    if (!e.repeat) useAbilityFromUI(0);
+    return;
+  }
+  if (code && code === keys.bomb) {
+    e.preventDefault();
+    if (!e.repeat) useAbilityFromUI(1);
+    return;
+  }
+
+  // Ergonomic secondary shortcuts during active gameplay (no overlay open).
+  if (!game.paused && game.state === 'playing' && !ui.overlay && !ui.helpOpen) {
+    if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'Digit1') {
       e.preventDefault();
-      if (!e.repeat) useAbilityFromUI(id);
+      if (!e.repeat) useAbilityFromUI(0);
+      return;
+    }
+    if (code === 'Digit2') {
+      e.preventDefault();
+      if (!e.repeat) useAbilityFromUI(1);
       return;
     }
   }
@@ -5264,6 +5759,15 @@ function bindEvents() {
   E.btnVictoryContinue.addEventListener('click', () => continueAfterVictory());
   E.btnVictoryEnd.addEventListener('click', () => finishRunFromVictory());
   E.btnPlayAgain.addEventListener('click', () => startRun());
+  if (E.btnRetrySeed) {
+    E.btnRetrySeed.addEventListener('click', () => {
+      if (game && game.seed && game.mode === 'roguelite') {
+        startRun({ setup: { ...ui.currentSetup, mode: 'roguelite', seed: game.seed, seedRandom: false } });
+      } else {
+        startRun();
+      }
+    });
+  }
   E.btnShareCard.addEventListener('click', () => downloadShareCard());
   E.btnSaveReplay.addEventListener('click', () => downloadReplayFile());
   E.btnMenuGameover.addEventListener('click', () => goToMenu());
@@ -5530,20 +6034,30 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.1, Number.isFinite(rawMs) ? rawMs / 1000 : 0));
   monitorPerformance(rawMs);
 
+  if (ui.waveTipTimer > 0) {
+    ui.waveTipTimer = Math.max(0, ui.waveTipTimer - dt);
+    if (ui.waveTipTimer <= 0 && E.uiWaveTip) E.uiWaveTip.hidden = true;
+  }
+
   if (ui.replay.active) {
     stepReplay(dt);
   } else {
     pollGamepad(now);
     if (!game.paused) {
-      let remaining = dt;
-      let guard = 0;
-      while (remaining > 1e-6 && guard++ < 8) {
-        const step = Math.min(remaining, 0.05);
-        game.update(step);
-        remaining -= step;
-        if (game.state === 'levelclear' || game.state === 'gameover') break;
+      if (ui.hitstopTimer > 0) {
+        ui.hitstopTimer = Math.max(0, ui.hitstopTimer - dt);
+        fx.update(dt * 0.45);
+      } else {
+        let remaining = dt;
+        let guard = 0;
+        while (remaining > 1e-6 && guard++ < 8) {
+          const step = Math.min(remaining, 0.05);
+          game.update(step);
+          remaining -= step;
+          if (game.state === 'levelclear' || game.state === 'gameover') break;
+        }
+        fx.update(dt);
       }
-      fx.update(dt);
     } else {
       fx.update(dt);
     }

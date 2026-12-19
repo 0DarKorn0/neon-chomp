@@ -279,11 +279,11 @@ test('mode tabs, starter capsules, abilities and key remap expose sprite icons',
   for (const id of MODE_IDS) {
     assert.ok(htmlIds.has(MODE_DEFS[id].icon), `mode ${id} icon ${MODE_DEFS[id].icon} exists in sprite`);
   }
-  assert.equal(CHARACTER_IDS.length, 4);
+  assert.equal(CHARACTER_IDS.length, 6);
   for (const id of CHARACTER_IDS) {
     assert.ok(htmlIds.has(CHARACTERS[id].icon), `character ${id} icon ${CHARACTERS[id].icon} exists in sprite`);
   }
-  assert.equal(ABILITY_IDS.length, 3);
+  assert.equal(ABILITY_IDS.length, 14);
   assert.equal(KEY_ACTIONS.length, 8);
   // Static sprite symbols used by the new HUD panels and menu chips resolve.
   for (const id of ['i-dice', 'i-clock', 'i-wave', 'i-snow', 'i-burst', 'i-speed', 'i-gem', 'i-crown']) {
@@ -450,6 +450,14 @@ test('renderer keeps shadowBlur out of the per-frame path', () => {
     .map((m) => m[1].trim())
     .filter((v) => v !== '0');
   assert.deepEqual(other, [], 'no per-entity shadowBlur outside cached sprites');
+  // Wall-layer cache must be keyed to the exact maze rows, otherwise a stale
+  // board's walls render under the current maze's pellets and actors.
+  const wallStart = renderer.indexOf('  getWallLayer(');
+  const wallEnd = renderer.indexOf('  getDotSprite(', wallStart);
+  assert.ok(wallStart > 0 && wallEnd > wallStart, 'wall layer cache found');
+  const wall = renderer.slice(wallStart, wallEnd);
+  assert.match(wall, /cached\.rows === mazeRows/, 'wall cache validates maze rows identity');
+  assert.match(wall, /\{ rows: mazeRows, canvas: layer \}/, 'wall cache stores maze rows reference');
 });
 
 test('v1.1 never puts transform/filter/backdrop-filter on the cabinet shell', () => {

@@ -117,6 +117,17 @@ export function generateHazards(maze, level) {
   const used = new Set();
 
   const farFrom = (c, r, x, y, dist) => Math.abs(c - x) + Math.abs(r - y) >= dist;
+  const nearTunnelMouth = (c, r) => r === maze.tunnelRow && (c <= 4 || c >= cols - 5);
+  const cellTopology = (c, r) => {
+    const l = hasDir(rows, c, r, -1, 0);
+    const ri = hasDir(rows, c, r, 1, 0);
+    const u = hasDir(rows, c, r, 0, -1);
+    const d = hasDir(rows, c, r, 0, 1);
+    const deg = (l ? 1 : 0) + (ri ? 1 : 0) + (u ? 1 : 0) + (d ? 1 : 0);
+    const straight = deg === 2 && ((l && ri) || (u && d));
+    const corner = deg === 2 && !straight;
+    return { deg, straight, corner, horizontal: l && ri, vertical: u && d };
+  };
   const candidates = [];
   for (const p of maze.pellets) {
     if (p.type !== 'dot') continue;
@@ -125,7 +136,11 @@ export function generateHazards(maze, level) {
     if (!farFrom(c, r, px, py, 5)) continue;
     if (!farFrom(c, r, hx, hy, 4)) continue;
     if (!farFrom(c, r, Math.round(maze.fruitSpot.x), Math.round(maze.fruitSpot.y), 3)) continue;
-    candidates.push({ c, r });
+    if (nearTunnelMouth(c, r)) continue;
+    const topo = cellTopology(c, r);
+    // Avoid dead-end stubs for all hazards.
+    if (topo.deg <= 1) continue;
+    candidates.push({ c, r, ...topo });
   }
   // Deterministic shuffle.
   for (let i = candidates.length - 1; i > 0; i--) {
@@ -137,7 +152,16 @@ export function generateHazards(maze, level) {
   const key = (c, r) => `${c},${r}`;
   const free = (c, r) => !used.has(key(c, r)) && isOpen(rows, c, r);
 
-  const take = () => {
+  const take = (predicate = null) => {
+    if (predicate) {
+      for (let i = 0; i < candidates.length; i++) {
+        const pick = candidates[i];
+        if (pick && free(pick.c, pick.r) && predicate(pick)) {
+          candidates.splice(i, 1);
+          return pick;
+        }
+      }
+    }
     for (let tries = 0; tries < candidates.length; tries++) {
       const pick = candidates.splice(0, 1)[0];
       if (pick && free(pick.c, pick.r)) return pick;
@@ -148,7 +172,8 @@ export function generateHazards(maze, level) {
   for (const type of types) {
     if (type === 'belt') {
       for (let n = 0; n < 2; n++) {
-        const start = take();
+        // Belts read and play best on straight deg-2 corridor runs.
+        const start = take((cand) => cand.straight);
         if (!start) break;
         const horizontal = hasDir(rows, start.c, start.r, 1, 0) && hasDir(rows, start.c, start.r, -1, 0);
         const vertical = hasDir(rows, start.c, start.r, 0, 1) && hasDir(rows, start.c, start.r, 0, -1);
@@ -159,7 +184,11 @@ export function generateHazards(maze, level) {
           if (!hasDir(rows, start.c, start.r, dir.x, 0)) dir = { x: -dir.x, y: 0 };
           for (let step = 1; step <= 2; step++) {
             const c = start.c + dir.x * step;
-            if (!hasDir(rows, start.c + dir.x * (step - 1), start.r, dir.x, 0) || !free(c, start.r)) break;
+            if (
+              !hasDir(rows, start.c + dir.x * (step - 1), start.r, dir.x, 0) ||
+              !free(c, start.r) ||
+              nearTunnelMouth(c, start.r)
+            ) break;
             cells.push({ c, r: start.r });
           }
         } else {
@@ -176,7 +205,8 @@ export function generateHazards(maze, level) {
       }
     } else if (type === 'ice') {
       for (let n = 0; n < 3; n++) {
-        const start = take();
+        // Ice is most fun/tactical at corners and junctions where turning matters.
+        const start = take((cand) => cand.corner || cand.deg >= 3);
         if (!start) break;
         const cells = [{ c: start.c, r: start.r }];
         used.add(key(start.c, start.r));
@@ -196,12 +226,13 @@ export function generateHazards(maze, level) {
         result.ices.push({ id: `ice${n}`, cells });
       }
     } else if (type === 'portal') {
-      const a = take();
+      // Portals feel rewarding when anchored at junctions or corners.
+      const a = take((cand) => cand.deg >= 3 || cand.corner);
       if (!a) break;
       used.add(key(a.c, a.r));
       let b = null;
       for (let tries = 0; tries < 12; tries++) {
-        const cand = take();
+        const cand = take((c) => c.deg >= 3 || c.corner);
         if (!cand) break;
         const dx = Math.abs(cand.c - a.c);
         const dy = Math.abs(cand.r - a.r);
@@ -216,7 +247,8 @@ export function generateHazards(maze, level) {
       }
     } else if (type === 'door') {
       for (let n = 0; n < 2; n++) {
-        const start = take();
+        // One-way doors work best on straight corridor segments, never stubs.
+        const start = take((cand) => cand.straight);
         if (!start) break;
         const options = [];
         if (hasDir(rows, start.c, start.r, 1, 0)) options.push({ x: 1, y: 0 });
@@ -234,7 +266,8 @@ export function generateHazards(maze, level) {
       }
     } else if (type === 'laser') {
       for (let n = 0; n < 2; n++) {
-        const start = take();
+        // Laser gates belong on straight deg-2 choke points, never stubs/mouths.
+        const start = take((cand) => cand.straight);
         if (!start) break;
         const cells = [{ c: start.c, r: start.r }];
         used.add(key(start.c, start.r));
@@ -246,7 +279,12 @@ export function generateHazards(maze, level) {
         ]) {
           const nc = start.c + d.x;
           const nr = start.r + d.y;
-          if (isOpen(rows, nc, nr) && free(nc, nr) && rows[nr][((nc % cols) + cols) % cols] === '.') {
+          if (
+            isOpen(rows, nc, nr) &&
+            free(nc, nr) &&
+            !nearTunnelMouth(nc, nr) &&
+            rows[nr][((nc % cols) + cols) % cols] === '.'
+          ) {
             cells.push({ c: nc, r: nr });
             used.add(key(nc, nr));
             break;

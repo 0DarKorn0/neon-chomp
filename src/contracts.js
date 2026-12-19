@@ -73,6 +73,26 @@ export const CONTRACTS = Object.freeze([
     rewardTokens: 3,
     rewardPoints: 700,
   },
+  {
+    id: 'abilityMaster',
+    name: 'Mistrz Zdolności',
+    icon: 'i-bolt',
+    color: '#3ff2ff',
+    desc: 'Użyj dowolnych zdolności 2 razy w tej fali.',
+    target: 2,
+    rewardTokens: 2,
+    rewardPoints: 450,
+  },
+  {
+    id: 'goldenRush',
+    name: 'Złota Fala',
+    icon: 'i-spark',
+    color: '#ffd45c',
+    desc: 'Zjedz 6 Złotych Kropek w tej fali.',
+    target: 6,
+    rewardTokens: 2,
+    rewardPoints: 500,
+  },
 ]);
 
 export const CONTRACT_BY_ID = Object.freeze(Object.fromEntries(CONTRACTS.map((c) => [c.id, c])));
@@ -86,16 +106,36 @@ export function getContract(id) {
  * in a row. The pick depends only on the wave number (seed-independent, so
  * replays and daily runs stay fair).
  */
-export function rollContract(level, { boss = false, hasShield = false, prevId = null, baseSeconds = 60 } = {}) {
+export function rollContract(
+  level,
+  { boss = false, hasShield = false, hasAbilities = true, prevId = null, baseSeconds = 60, seed = null } = {},
+) {
   const lv = Math.max(1, Math.floor(Number(level) || 1));
   if (lv === 1) return null; // first wave is a calm tutorial wave
   if (boss) {
     const def = CONTRACT_BY_ID.bossBane;
     return instantiate(def, lv, baseSeconds);
   }
+  const hasSeed = seed !== null && seed !== undefined && seed !== '';
   const pool = ['ghostChain', 'crystal', 'timed', 'flawless', 'noPower'];
   if (hasShield) pool.push('noShieldBreak');
-  const start = Math.floor(hash01(lv, 17, 3) * pool.length) % pool.length;
+  if (hasSeed) {
+    if (hasAbilities) pool.push('abilityMaster');
+    pool.push('goldenRush');
+  }
+  let saltB = 17;
+  let saltC = 3;
+  if (hasSeed) {
+    const s = String(seed);
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    saltB = 17 + ((h >>> 0) % 997);
+    saltC = 3 + ((h >>> 10) % 97);
+  }
+  const start = Math.floor(hash01(lv, saltB, saltC) * pool.length) % pool.length;
   let id = pool[start];
   if (id === prevId && pool.length > 1) id = pool[(start + 1) % pool.length];
   const def = CONTRACT_BY_ID[id];
@@ -133,7 +173,13 @@ export function contractProgressLabel(contract) {
   if (!contract) return '';
   if (contract.status === 'done') return 'WYKONANY';
   if (contract.status === 'failed') return 'NIEUDANY';
-  if (contract.id === 'ghostChain') return `${Math.min(contract.target, contract.progress)} / ${contract.target}`;
+  if (
+    contract.id === 'ghostChain' ||
+    contract.id === 'abilityMaster' ||
+    contract.id === 'goldenRush'
+  ) {
+    return `${Math.min(contract.target, contract.progress)} / ${contract.target}`;
+  }
   if (contract.id === 'timed') {
     const left = Math.max(0, contract.timeLimit - contract.elapsed);
     return `${Math.ceil(left)} s`;

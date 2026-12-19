@@ -111,7 +111,7 @@ export const V13_AUGMENTS = [
     color: '#ff7be8',
     maxStacks: 1,
     tags: ['mutator', 'score', 'token'],
-    desc: 'W Lustrzanym Labiryncie: +25% punktów i +1 żeton za falę ukończoną bez użycia Dasha.',
+    desc: 'W Lustrzanym Labiryncie: +25% punktów i +1 żeton za falę ukończoną bez użycia Dasha. Dodatkowo +12% punktów na mutatorach Mgła, Śliskie Korytarze i Ciemny Tunel.',
     flavor: 'Odbicie też potrafi zapłacić za dobry występ.',
     apply(stats) {
       stats.mirrorReward = true;

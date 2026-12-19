@@ -567,7 +567,7 @@ async function main() {
       assert.equal(info.protocol, 'http:');
       assert.match(info.title, /NEON CHOMP/);
       assert.equal(info.tabs, 4);
-      assert.equal(info.chars, 4);
+      assert.equal(info.chars, 6);
       assert.equal(info.manifest, './manifest.webmanifest');
       assert.equal(info.touch, './assets/icon-192.png');
       assert.ok(info.overflowX <= 1, `no horizontal overflow (got ${info.overflowX}px)`);
@@ -592,7 +592,7 @@ async function main() {
           const cache = await caches.open(key);
           cached[key] = (await cache.keys()).length;
         }
-        const filesKey = 'neon-chomp-v1.4.1-files';
+        const filesKey = 'neon-chomp-v1.5.0-files';
         let versioned = [];
         if (keys.includes(filesKey)) {
           const filesCache = await caches.open(filesKey);
@@ -613,11 +613,11 @@ async function main() {
       assert.equal(pwa.supported, true, 'service workers supported');
       assert.equal(pwa.ready, true, 'navigator.serviceWorker.ready resolved');
       assert.equal(pwa.active, true);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.4.1'), `cache name present (${pwa.keys.join(', ')})`);
-      const count = pwa.cached['neon-chomp-v1.4.1'] || 0;
+      assert.ok(pwa.keys.includes('neon-chomp-v1.5.0'), `cache name present (${pwa.keys.join(', ')})`);
+      const count = pwa.cached['neon-chomp-v1.5.0'] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.4.1-files'), 'versioned per-file cache present');
-      assert.equal(pwa.versioned.length, 66, 'per-file cache holds 66 content-hashed assets');
+      assert.ok(pwa.keys.includes('neon-chomp-v1.5.0-files'), 'versioned per-file cache present');
+      assert.equal(pwa.versioned.length, 67, 'per-file cache holds 67 content-hashed assets');
       assert.ok(
         pwa.versioned.every((u) => /\?v=[0-9a-f]{10}$/.test(u)),
         'every versioned cache entry ends with a content hash',
@@ -708,7 +708,7 @@ async function main() {
       assert.equal(info.ascLockedDisabled, true);
       assert.equal(info.ascStillSelected, '0', 'locked ascension chip cannot be selected');
       assert.ok(info.ascDesc.length > 10, 'ascension detail text is shown');
-      assert.equal(info.cardCount, 4);
+      assert.equal(info.cardCount, 6);
       assert.ok(info.lockedCount >= 1);
       assert.equal(info.lockedDisabled, true);
       assert.equal(info.selected, 'classic', 'locked capsule cannot be selected');
@@ -746,8 +746,8 @@ async function main() {
         sparks: document.getElementById('achievementsSparks').textContent.trim(),
       }))()`);
       assert.equal(ach.overlay, 'achievements');
-      assert.equal(ach.cards, 20, '20 achievements listed');
-      assert.equal(ach.icos, 20);
+      assert.equal(ach.cards, 24, '24 achievements listed');
+      assert.equal(ach.icos, 24);
       assert.match(ach.sparks, /ISKIER/);
       await cdp.evaluate(`document.getElementById('btnCloseAchievements').click()`);
       await cdp.waitFor(`document.getElementById('achievementsOverlay').hidden`, { label: 'achievements closed' });
@@ -808,7 +808,7 @@ async function main() {
           menuHidden: document.getElementById('menuOverlay').hidden,
           overlay: E.ui.overlay,
           chips: document.querySelectorAll('.ability-chip').length,
-          abilityRowHidden: document.getElementById('abilityRow').hidden,
+          abilityEmptyHidden: document.getElementById('uiAbilityEmpty').hidden,
           wave: document.getElementById('uiWave').textContent.trim(),
           biome: document.getElementById('uiBiome').textContent.trim(),
           contract: E.ui.draftInfo,
@@ -820,36 +820,47 @@ async function main() {
       assert.equal(info.level, 1);
       assert.equal(info.menuHidden, true);
       assert.equal(info.overlay, null);
-      assert.equal(info.chips, 3);
-      assert.equal(info.abilityRowHidden, false);
+      assert.equal(info.chips, 0);
+      assert.equal(info.abilityEmptyHidden, false);
       assert.equal(info.wave, '01');
       assert.ok(info.biome.length > 2);
       await cdp.waitFor(`window.__NEON_CHOMP__.game.state === 'playing'`, { timeout: 6000, label: 'playing' });
       await shot('e2e-02-run');
     });
 
-    // --- 6. Active abilities ----------------------------------------------
-    await step('Dash / Bomb / Freeze abilities fire from keyboard shortcuts', async () => {
-      await cdp.evaluate(`window.__NEON_CHOMP__.game.addAbilityCharge(100, 'e2e')`);
-      await cdp.waitFor(`document.querySelectorAll('.ability-chip.is-ready').length === 3`, {
-        label: 'three abilities charged',
+    // --- 6. Active abilities (2-slot draftable 14-power system) ------------
+    await step('2-slot draftable active powers equip and fire from Q / E shortcuts', async () => {
+      await cdp.waitFor(`window.__NEON_CHOMP__.game.state === 'playing'`, { timeout: 6000, label: 'playing before powers' });
+      await cdp.evaluate(`(() => {
+        const E = window.__NEON_CHOMP__;
+        E.game.equippedAbilities = [
+          { id: 'dash', level: 1, charge: 100, activeTimer: 0 },
+          { id: 'bomb', level: 1, charge: 100, activeTimer: 0 },
+        ];
+        E.game.abilities = { dash: 100, bomb: 100 };
+        E.updateHUD();
+      })()`);
+      await cdp.waitFor(`document.querySelectorAll('.ability-chip.is-ready').length === 2`, {
+        label: 'two equipped powers charged',
       });
+      const inLeftPanel = await cdp.evaluate(
+        `!!document.querySelector('.panel-left #abilitiesCard') && !document.getElementById('abilityRow').hidden`,
+      );
+      assert.equal(inLeftPanel, true, 'abilitiesCard lives under Frenzy dial in .panel-left');
       await pressKey(cdp, 'q');
-      await cdp.waitFor(`window.__NEON_CHOMP__.game.runStats.abilitiesUsed >= 1`, { label: 'dash used' });
+      await cdp.waitFor(`window.__NEON_CHOMP__.game.runStats.abilitiesUsed >= 1`, { label: 'slot 1 dash used' });
       const afterDash = await cdp.evaluate(
-        `(() => ({ used: window.__NEON_CHOMP__.game.runStats.abilitiesUsed, dash: window.__NEON_CHOMP__.game.dashTimer, charge: window.__NEON_CHOMP__.game.abilities.dash }))()`,
+        `(() => ({ used: window.__NEON_CHOMP__.game.runStats.abilitiesUsed, charge: window.__NEON_CHOMP__.game.equippedAbilities[0].charge }))()`,
       );
       assert.equal(afterDash.used, 1);
-      assert.ok(afterDash.charge < 50, 'dash charge consumed');
+      assert.ok(afterDash.charge < 50, 'slot 1 charge consumed');
       await pressKey(cdp, 'e');
-      await cdp.waitFor(`window.__NEON_CHOMP__.game.runStats.abilitiesUsed >= 2`, { label: 'bomb used' });
-      await pressKey(cdp, 'r');
-      await cdp.waitFor(`window.__NEON_CHOMP__.game.runStats.abilitiesUsed >= 3`, { label: 'freeze used' });
-      const frozen = await cdp.evaluate(
-        `(() => ({ freeze: window.__NEON_CHOMP__.game.freezeTimer, used: window.__NEON_CHOMP__.game.runStats.abilitiesUsed }))()`,
+      await cdp.waitFor(`window.__NEON_CHOMP__.game.runStats.abilitiesUsed >= 2`, { label: 'slot 2 bomb used' });
+      const afterBomb = await cdp.evaluate(
+        `(() => ({ used: window.__NEON_CHOMP__.game.runStats.abilitiesUsed, charge: window.__NEON_CHOMP__.game.equippedAbilities[1].charge }))()`,
       );
-      assert.ok(frozen.freeze > 0, 'freeze timer running');
-      assert.ok(frozen.used >= 3);
+      assert.equal(afterBomb.used, 2);
+      assert.ok(afterBomb.charge < 50, 'slot 2 charge consumed');
     });
 
     // --- 7. Pause / resume -------------------------------------------------
@@ -943,7 +954,7 @@ async function main() {
         tokens: window.__NEON_CHOMP__.game.tokens,
         title: document.getElementById('shopTitle').textContent.trim(),
       }))()`);
-      assert.equal(shop.items, 5);
+      assert.equal(shop.items, 6);
       assert.ok(shop.enabled >= 2, `affordable shop items (${shop.enabled})`);
       assert.equal(shop.title.length > 2, true);
 
@@ -1169,7 +1180,10 @@ async function main() {
           iconHref: document.getElementById('eventIconUse').getAttribute('href'),
         };
       })()`);
-      assert.ok(['altar', 'bet', 'shrine'].includes(ev.offerId), `known event rolled (${ev.offerId})`);
+      assert.ok(
+        ['altar', 'bet', 'shrine', 'forge', 'casino', 'rift', 'merchant'].includes(ev.offerId),
+        `known event rolled (${ev.offerId})`,
+      );
       assert.equal(ev.title, ev.offerName);
       assert.ok(ev.title.length > 3 && ev.desc.length > 20);
       assert.match(ev.kicker, /WYDARZENIE MIĘDZY FALAMI/);
@@ -1182,7 +1196,15 @@ async function main() {
       await shot('e2e-05-event');
 
       // Pick a deterministic free choice for whichever event rolled.
-      const choiceByEvent = { altar: 'leave', bet: 'leave', shrine: 'pray' };
+      const choiceByEvent = {
+        altar: 'leave',
+        bet: 'leave',
+        shrine: 'pray',
+        forge: 'leave',
+        casino: 'leave',
+        rift: 'leave',
+        merchant: 'leave',
+      };
       const choiceId = choiceByEvent[ev.offerId];
       const before = await cdp.evaluate(`(() => {
         const E = window.__NEON_CHOMP__;
@@ -1246,8 +1268,8 @@ async function main() {
       await cdp.evaluate(`(() => {
         const E = window.__NEON_CHOMP__;
         E.save.sparks = 500;
-        E.save.ownedCosmetics = ['default', 'frame-default', 'theme-default'];
-        E.save.equipped = { palette: 'default', frame: 'frame-default', theme: 'theme-default' };
+        E.save.ownedCosmetics = ['default', 'frame-default', 'theme-default', 'trail-classic'];
+        E.save.equipped = { palette: 'default', frame: 'frame-default', theme: 'theme-default', trail: 'trail-classic' };
         E.applyCosmetics();
         document.getElementById('btnCosmetics').click();
       })()`);
@@ -1269,10 +1291,10 @@ async function main() {
       })()`);
       assert.equal(shop.title, 'SZATA NEONÓW');
       assert.match(shop.sparks, /500 ISKIER/);
-      assert.equal(shop.groups, 3, 'palettes, frames and cabinet themes');
-      assert.equal(shop.cards, 14);
-      assert.equal(shop.equipped, 3, 'one equipped item per category');
-      assert.equal(shop.locked, 11);
+      assert.equal(shop.groups, 4, 'palettes, frames, cabinet themes and trails');
+      assert.equal(shop.cards, 18);
+      assert.equal(shop.equipped, 4, 'one equipped item per category');
+      assert.equal(shop.locked, 14);
       assert.equal(shop.buyDisabled, false, '500 sparks afford the cheapest palette');
       await shot('e2e-06-cosmetics');
 
@@ -1323,11 +1345,17 @@ async function main() {
         'frame-gold',
         'theme-default',
         'theme-reactor',
+        'trail-classic',
       ]);
-      assert.deepEqual(after.equipped, { palette: 'ember', frame: 'frame-gold', theme: 'theme-reactor' });
+      assert.deepEqual(after.equipped, {
+        palette: 'ember',
+        frame: 'frame-gold',
+        theme: 'theme-reactor',
+        trail: 'trail-classic',
+      });
       assert.deepEqual(after.dataset, { palette: 'ember', frame: 'frame-gold', theme: 'theme-reactor' });
       assert.equal(after.accent, '#ff8a3d');
-      assert.equal(after.equippedCards, 3);
+      assert.equal(after.equippedCards, 4);
       assert.equal(after.stored && after.stored.sparks, 200);
       assert.deepEqual(after.stored, { sparks: 200, owned: after.owned, equipped: after.equipped });
       await shot('e2e-06-cosmetics-equipped');
@@ -1352,8 +1380,8 @@ async function main() {
           ownsMint: E.save.ownedCosmetics.includes('mint'),
         };
       })()`);
-      assert.equal(poor.buyButtons, 8, 'all 11 paid items still unowned');
-      assert.equal(poor.disabled, 8, 'every remaining item is disabled at 20 sparks');
+      assert.equal(poor.buyButtons, 11, 'all 14 paid items minus 3 bought still unowned');
+      assert.equal(poor.disabled, 11, 'every remaining item is disabled at 20 sparks');
       assert.match(poor.mintLabel, /BRAKUJE 55/);
       assert.equal(poor.mintDisabled, true);
       assert.equal(poor.rejectedOk, false);
@@ -1397,7 +1425,12 @@ async function main() {
       assert.match(boot.menuSparks, /200/);
       assert.match(boot.menuSparks, /ISKIER/);
       assert.equal(boot.sparks, 200);
-      assert.deepEqual(boot.equipped, { palette: 'ember', frame: 'frame-gold', theme: 'theme-reactor' });
+      assert.deepEqual(boot.equipped, {
+        palette: 'ember',
+        frame: 'frame-gold',
+        theme: 'theme-reactor',
+        trail: 'trail-classic',
+      });
       assert.equal(boot.continueHidden, false, 'active run still resumable after reload');
     });
 
@@ -1428,7 +1461,7 @@ async function main() {
       assert.equal(info.touch, null, 'no apple-touch-icon injected offline');
       assert.equal(info.swController, false, 'no service worker controlling file://');
       assert.equal(info.tabs, 4);
-      assert.equal(info.chars, 4);
+      assert.equal(info.chars, 6);
       assert.equal(info.scripts, 0, 'single-file build has no external scripts');
       assert.equal(info.styles, 0, 'single-file build has no external stylesheets');
       assert.ok(info.overflowX <= 1);
@@ -1453,7 +1486,7 @@ async function main() {
         seed: window.__NEON_CHOMP__.game.seed,
         canvasW: document.getElementById('gameCanvas').width,
       }))()`);
-      assert.equal(play.chips, 3);
+      assert.equal(play.chips, 0);
       assert.equal(play.menuHidden, true);
       assert.ok(play.seed && play.seed.length >= 4);
       assert.ok(play.canvasW > 100);

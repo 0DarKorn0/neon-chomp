@@ -120,7 +120,7 @@ export const LEGACY_AUGMENTS = [
     rarity: 'rare',
     color: '#ff8a3d',
     maxStacks: 1,
-    tags: ['risk', 'risk'],
+    tags: ['risk', 'defense'],
     desc: 'Przy ostatnim życiu: +15% prędkości i +25% punktów.',
     flavor: 'Im mniej życia, tym więcej ognia.',
     apply(stats) {

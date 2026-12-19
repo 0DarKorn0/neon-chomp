@@ -51,6 +51,7 @@ import {
 } from './constants.js';
 import {
   createMazeForLevel,
+  createProceduralMaze,
   isPacWalkable,
   isGhostWalkable,
   isTunnel,
@@ -60,6 +61,7 @@ import {
 import {
   UPGRADES,
   UPGRADE_LIST,
+  activeSynergies,
   computeStats,
   rollUpgradeOffers,
 } from './upgrades.js';
@@ -94,10 +96,14 @@ import {
 import {
   ABILITY_IDS,
   ABILITY_MAX_CHARGE,
+  ABILITY_START_CHARGE,
+  MAX_ABILITY_SLOTS,
+  MAX_ABILITY_LEVEL,
   blankAbilityState,
   isAbilityId,
+  isPowerCard,
   abilityDef,
-  abilityValues,
+  getAbilityParams,
 } from './abilities.js';
 
 const EPS = 1e-7;
@@ -161,6 +167,8 @@ function blankRunStats() {
     contractFailed: 0,
     abilitiesUsed: 0,
     eventsResolved: 0,
+    nearMisses: 0,
+    bossIds: [],
   };
 }
 
@@ -274,6 +282,8 @@ export class Game {
     this.eventOffer = null;
     this.lastEventId = null;
     this.goldenShieldCooldown = 0;
+    this.nearMissCooldown = 0;
+    this.draftFreeReroll = 0;
     this.powerPelletsThisWave = 0;
     this.ascensionMods = getAscensionMods(this.mode === 'classic' ? 0 : this.ascension);
     this.recomputeStats();
@@ -315,10 +325,31 @@ export class Game {
     this.ghosts = [];
     this.pendingGhosts = [];
     this.walls = [];
-    this.maze = createMazeForLevel(1, this.isRogueliteLike() ? this.seed : null);
+    this.maze = this.isStarterWave()
+      ? createProceduralMaze(1, this.seed, { starter: true })
+      : createMazeForLevel(1, this.isRogueliteLike() ? this.seed : null);
     this.cycle = 1;
-    // v1.1 active abilities & hazard state
-    this.abilities = blankAbilityState();
+    // 14-power 2-slot active ability deck (Wave 1 starts EMPTY 0/2; Engineer & Boss Rush start with 1 seeded power).
+    this.equippedAbilities = [];
+    this.abilities = {};
+    this.pacHistory = [];
+    this.pacHistoryTimer = 0;
+    this.powerZones = [];
+    this.activeBeam = null;
+    this.aegisTimer = 0;
+    this.sprintTimer = 0;
+    this.sprintBoost = 0;
+    this.sprintMagnet = 0;
+    if (this.mode !== 'classic') {
+      if (this.character === 'engineer') {
+        const pick = ABILITY_IDS[Math.floor(this.rng() * ABILITY_IDS.length) % ABILITY_IDS.length];
+        this.equippedAbilities.push({ id: pick, level: 1, charge: ABILITY_START_CHARGE, activeTimer: 0 });
+      } else if (this.mode === 'bossrush') {
+        const pick = ABILITY_IDS[Math.floor(this.rng() * ABILITY_IDS.length) % ABILITY_IDS.length];
+        this.equippedAbilities.push({ id: pick, level: 1, charge: ABILITY_MAX_CHARGE, activeTimer: 0 });
+      }
+    }
+    this.syncAbilitiesMap();
     this.dashTimer = 0;
     this.dashSpeed = 1.6;
     this.freezeTimer = 0;
@@ -453,7 +484,9 @@ export class Game {
       ? createMazeForLevel(1)
       : this.mode === 'bossrush'
         ? createMazeForLevel(this.level)
-        : createMazeForLevel(this.level, this.seed);
+        : this.isStarterWave()
+          ? createProceduralMaze(1, this.seed, { starter: true })
+          : createMazeForLevel(this.level, this.seed);
     this.mutator = this.getActiveMutator(this.level);
     this.mutatorMods = this.mutator ? this.mutator.mods : {};
     this.cycle = getCycle(this.mode === 'classic' ? 1 : this.level);
@@ -499,8 +532,10 @@ export class Game {
         const contract = rollContract(this.level, {
           boss,
           hasShield,
+          hasAbilities: this.equippedAbilities.length > 0,
           prevId: this.lastContractId,
           baseSeconds: Math.round(this.maze.totalPellets * 0.5),
+          seed: this.seed,
         });
         this.contract = contract;
         if (contract) this.lastContractId = contract.id;
@@ -664,13 +699,23 @@ export class Game {
     this.guardBlocks = [];
     this.dashSpeed = 1.6;
     this.fakeShadows = [];
+    this.powerZones = [];
+    this.activeBeam = null;
+    this.aegisTimer = 0;
+    this.sprintTimer = 0;
+    this.sprintBoost = 0;
+    this.sprintMagnet = 0;
+    this.pacHistory = [];
+    this.pacHistoryTimer = 0;
 
     const roster =
       this.mode === 'classic'
         ? [...CLASSIC_ROSTER]
         : this.mode === 'bossrush'
           ? [this.getBossrushBoss().id]
-          : getGhostRoster(this.level);
+          : this.isStarterWave()
+            ? ['blinky', 'pinky', 'inky']
+            : getGhostRoster(this.level);
 
     let eliteIndex = -1;
     if (this.level >= 4 && this.mode !== 'classic' && this.mode !== 'bossrush') {
@@ -803,9 +848,6 @@ export class Game {
       charges: Math.floor(this.frenzyMeter / 100),
       blast: pulled,
     });
-    if (this.stats.autoFrenzy && this.frenzyMeter >= 100) {
-      // A second stored charge with Samozapłon fires as soon as this one ends.
-    }
     return true;
   }
 
@@ -839,7 +881,7 @@ export class Game {
     return pulled;
   }
 
-  chooseUpgrade(indexOrId) {
+  chooseUpgrade(indexOrId, opts = {}) {
     if (this.state !== 'levelclear' || !this.isRogueliteLike()) return null;
     const offerIndex =
       typeof indexOrId === 'number' ? indexOrId : this.offers.indexOf(indexOrId);
@@ -857,11 +899,92 @@ export class Game {
 
     const upgrade = UPGRADES[id];
     if (!upgrade) return null;
+
+    if (isPowerCard(upgrade)) {
+      const powerId = upgrade.powerId;
+      const existingIdx = this.equippedAbilities.findIndex((s) => s.id === powerId);
+      if (existingIdx >= 0) {
+        const slot = this.equippedAbilities[existingIdx];
+        if (slot.level >= MAX_ABILITY_LEVEL) return null;
+        slot.level = Math.min(MAX_ABILITY_LEVEL, slot.level + 1);
+        slot.charge = ABILITY_MAX_CHARGE;
+        this.emit('powerUpgraded', { id: powerId, level: slot.level, slot: existingIdx });
+      } else if (this.equippedAbilities.length < MAX_ABILITY_SLOTS) {
+        this.equippedAbilities.push({
+          id: powerId,
+          level: 1,
+          charge: ABILITY_MAX_CHARGE,
+          activeTimer: 0,
+        });
+        this.emit('powerEquipped', {
+          id: powerId,
+          level: 1,
+          slot: this.equippedAbilities.length - 1,
+        });
+      } else {
+        const slotIdx = opts && opts.replaceSlot === 1 ? 1 : 0;
+        const replacedId = this.equippedAbilities[slotIdx]
+          ? this.equippedAbilities[slotIdx].id
+          : null;
+        this.equippedAbilities[slotIdx] = {
+          id: powerId,
+          level: 1,
+          charge: ABILITY_MAX_CHARGE,
+          activeTimer: 0,
+        };
+        this.emit('powerEquipped', { id: powerId, level: 1, slot: slotIdx, replacedId });
+      }
+      this.syncAbilitiesMap();
+      if (this.doublePickRemaining > 0 && this.offers.length > 1) {
+        this.doublePickRemaining--;
+        this.offers.splice(offerIndex, 1);
+        this.emit('upgradeChosen', { id, stacks: 1, level: this.level, double: true });
+        return upgrade;
+      }
+      this.doublePickRemaining = 0;
+      this.pactOffer = null;
+      this.eventOffer = null;
+      this.discardPending = false;
+      const prevRings = this.maze.rings;
+      const prevCycle = getCycle(this.level);
+      this.offers = [];
+      this.level++;
+      this.emit('upgradeChosen', { id, stacks: 1, level: this.level });
+      this.prepareLevel();
+      this.state = 'ready';
+      this.readyTimer = READY_TIME;
+      this.paused = false;
+      this.maybeStartWavePower();
+      this.emit('levelStart', this.getLevelMeta());
+      if (this.maze.rings > prevRings) {
+        this.emit('mazeGrow', {
+          rings: this.maze.rings,
+          cols: this.maze.cols,
+          rowCount: this.maze.rowCount,
+        });
+      }
+      if (this.cycle > prevCycle) this.emit('cycleStart', { cycle: this.cycle });
+      this.emit('ready', { level: this.level, intro: true });
+      return upgrade;
+    }
+
     const owned = this.upgradeCounts[id] || 0;
     if (owned >= upgrade.maxStacks) return null;
 
+    const prevSynergies = new Set(activeSynergies(this.upgradeCounts).map((s) => s.id));
     this.upgradeCounts[id] = owned + 1;
     this.recomputeStats();
+    const newSynergies = activeSynergies(this.upgradeCounts)
+      .filter((s) => !prevSynergies.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        tier: s.trio ? 'trio' : 'pair',
+        desc: s.desc,
+      }));
+    if (newSynergies.length > 0) {
+      this.emit('synergyActivated', { synergies: newSynergies });
+    }
     if (id === 'extraLife') {
       this.lives = Math.min(this.getMaxLives(), this.lives + 1);
       this.emit('extraLife', { lives: this.lives, reason: 'augment' });
@@ -922,15 +1045,29 @@ export class Game {
   // -------------------------------------------------------------------------
   // Draft modifiers (free reroll, recycle, double pick)
   // -------------------------------------------------------------------------
+  getDraftOfferCount() {
+    return 3 + Math.max(0, Math.floor(this.stats.draftOptionsBonus || 0));
+  }
+
+  rollDraftOffers() {
+    return rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, this.getDraftOfferCount(), {
+      equippedPowers: this.equippedAbilities,
+      wave: this.level,
+    }).map((u) => u.id);
+  }
+
   rerollDraft(free = true) {
     if (this.state !== 'levelclear' || !this.isRogueliteLike()) return null;
     if (free) {
-      if (this.freeRerollUsed) return null;
-      this.freeRerollUsed = true;
+      if ((this.draftFreeReroll || 0) > 0) {
+        this.draftFreeReroll--;
+      } else if (!this.freeRerollUsed) {
+        this.freeRerollUsed = true;
+      } else {
+        return null;
+      }
     }
-    this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
-      (u) => u.id,
-    );
+    this.offers = this.rollDraftOffers();
     this.discardPending = false;
     const payload = { offers: [...this.offers], free: !!free };
     this.emit('draftReroll', payload);
@@ -1059,9 +1196,7 @@ export class Game {
     const result = { item: id, cost, listedCost, tokens: this.tokens, free };
 
     if (id === 'reroll') {
-      this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
-        (u) => u.id,
-      );
+      this.offers = this.rollDraftOffers();
       this.discardPending = false;
       result.offers = [...this.offers];
     } else if (id === 'discard') {
@@ -1102,6 +1237,17 @@ export class Game {
       result.effect = info.effect;
       result.effectName = info.effectName;
       result.gains = summary.gains;
+    } else if (id === 'charge') {
+      if (this.mode !== 'classic' && this.equippedAbilities.length > 0) {
+        this.addAbilityCharge(50, 'shop');
+        this.addFrenzy(15);
+        result.abilityCharge = 50;
+        result.frenzy = 15;
+      } else {
+        this.addFrenzy(35);
+        result.abilityCharge = 0;
+        result.frenzy = 35;
+      }
     }
 
     if ((this.stats.shopFrenzy || 0) > 0) {
@@ -1124,7 +1270,7 @@ export class Game {
     const legendary = pool.filter((u) => u.rarity === 'legendary');
     const source = legendary.length ? legendary : pool;
     const augment = source[Math.floor(this.rng() * source.length) % source.length];
-    const salt = this.level * 5 + 3;
+    const salt = Math.floor(this.rng() * 100000);
     let curse = null;
     if (this.vendingWorsePactPending) {
       curse = pickWorseCurse(this.curses, salt) || pickCurse(this.curses, salt);
@@ -1197,6 +1343,26 @@ export class Game {
   // -------------------------------------------------------------------------
   // Inter-wave events ("Wydarzenia między falami")
   // -------------------------------------------------------------------------
+  getEventResources(prevEventId = this.lastEventId) {
+    const upgradableAugments = Object.keys(this.upgradeCounts || {}).filter((uid) => {
+      const card = UPGRADES[uid];
+      return (
+        card &&
+        !card.evolution &&
+        (this.upgradeCounts[uid] || 0) > 0 &&
+        this.upgradeCounts[uid] < card.maxStacks
+      );
+    }).length;
+    return {
+      tokens: this.tokens,
+      lives: this.lives,
+      shield: this.shield,
+      curses: this.curses.length,
+      upgradableAugments,
+      prevEventId,
+    };
+  }
+
   resolveEvent(choiceId) {
     if (this.state !== 'levelclear' || !this.isRogueliteLike()) return null;
     const offer = this.eventOffer;
@@ -1204,7 +1370,7 @@ export class Game {
     const def = getEvent(offer.id);
     const choice = def ? def.choices.find((c) => c.id === choiceId) : null;
     if (!def || !choice) return null;
-    const avail = choiceAvailability(choice, { tokens: this.tokens, lives: this.lives });
+    const avail = choiceAvailability(choice, this.getEventResources());
     if (avail.disabled) return null;
     const effect = choice.effect || {};
     const result = {
@@ -1219,6 +1385,9 @@ export class Game {
       life: 0,
       abilityCharge: 0,
       curse: null,
+      cursePurged: null,
+      tempered: null,
+      freeReroll: 0,
       gamble: null,
       offers: [...this.offers],
     };
@@ -1235,9 +1404,14 @@ export class Game {
         result.life -= before - this.lives;
         this.emit('extraLife', { lives: this.lives, reason: 'event' });
       }
+      if (choice.cost.shield) {
+        const paid = Math.min(this.shield, choice.cost.shield);
+        this.shield = Math.max(0, this.shield - paid);
+        result.shield -= paid;
+      }
     }
     if (effect.curse) {
-      const curse = pickCurse(this.curses, this.level * 7 + 11);
+      const curse = pickCurse(this.curses, Math.floor(this.rng() * 100000));
       if (curse) {
         this.curses.push(curse.id);
         this.recomputeStats();
@@ -1261,6 +1435,37 @@ export class Game {
         });
       }
     }
+    if (effect.purgeCurse && this.curses.length > 0) {
+      const idx = Math.floor(this.rng() * this.curses.length) % this.curses.length;
+      const [curseId] = this.curses.splice(idx, 1);
+      this.recomputeStats();
+      result.cursePurged = curseId;
+      this.emit('cursePurged', { curseId, curses: [...this.curses] });
+    }
+    if (effect.temper) {
+      const candidates = Object.keys(this.upgradeCounts || {}).filter((uid) => {
+        const card = UPGRADES[uid];
+        return (
+          card &&
+          !card.evolution &&
+          (this.upgradeCounts[uid] || 0) > 0 &&
+          this.upgradeCounts[uid] < card.maxStacks
+        );
+      });
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(this.rng() * candidates.length) % candidates.length];
+        const card = UPGRADES[pick];
+        this.upgradeCounts[pick] = (this.upgradeCounts[pick] || 0) + 1;
+        this.recomputeStats();
+        if (pick === 'extraLife') {
+          this.lives = Math.min(this.getMaxLives(), this.lives + 1);
+          this.emit('extraLife', { lives: this.lives, reason: 'event' });
+        }
+        if (typeof card.onPick === 'function') card.onPick(this);
+        result.tempered = { id: pick, stacks: this.upgradeCounts[pick] };
+        this.emit('augmentTempered', { id: pick, stacks: this.upgradeCounts[pick] });
+      }
+    }
     if (effect.gamble === 'life') {
       const win = this.rng() < 0.5;
       if (win) {
@@ -1278,6 +1483,15 @@ export class Game {
         result.gamble = 'lose';
       }
       this.emit('extraLife', { lives: this.lives, reason: 'event' });
+    } else if (effect.gamble === 'tokens') {
+      const win = this.rng() < 0.55;
+      if (win) {
+        result.tokens += this.addTokens(5, 'event');
+        result.score += this.addScore(400, { raw: true });
+        result.gamble = 'win';
+      } else {
+        result.gamble = 'lose';
+      }
     }
     if (effect.tokens) result.tokens += this.addTokens(effect.tokens, 'event');
     if (effect.score) result.score += this.addScore(effect.score, { raw: true });
@@ -1285,10 +1499,15 @@ export class Game {
       this.addFrenzy(effect.frenzy);
       result.frenzy = effect.frenzy;
     }
-    if (effect.shield) result.shield = this.addShield(effect.shield, 'event');
+    if (effect.shield) result.shield += this.addShield(effect.shield, 'event');
     if (effect.abilityCharge) {
       this.addAbilityCharge(effect.abilityCharge, 'event');
       result.abilityCharge = effect.abilityCharge;
+    }
+    if (effect.freeReroll) {
+      const bonus = typeof effect.freeReroll === 'number' ? effect.freeReroll : 1;
+      this.draftFreeReroll = (this.draftFreeReroll || 0) + bonus;
+      result.freeReroll = bonus;
     }
     this.runStats.eventsResolved++;
     this.eventOffer = null;
@@ -1332,12 +1551,16 @@ export class Game {
       contract: this.contract ? plainClone(this.contract) : null,
       mutatorId: this.mutator ? this.mutator.id : null,
       cycle: this.cycle,
-      runStats: { ...this.runStats },
+      runStats: {
+        ...this.runStats,
+        bossIds: Array.isArray(this.runStats.bossIds) ? [...this.runStats.bossIds] : [],
+      },
       nextExtraLife: this.nextExtraLife,
       frenzyMeter: this.frenzyMeter,
       shield: this.shield,
       offers: [...this.offers],
       freeRerollUsed: this.freeRerollUsed,
+      draftFreeReroll: this.draftFreeReroll || 0,
       recycleUsed: this.recycleUsed,
       discardPending: this.discardPending,
       doublePickRemaining: this.doublePickRemaining,
@@ -1359,6 +1582,7 @@ export class Game {
       shieldRegenTimer: this.shieldRegenTimer,
       powerGhostsEaten: this.powerGhostsEaten,
       goldenShieldCooldown: this.goldenShieldCooldown,
+      nearMissCooldown: this.nearMissCooldown || 0,
       playTime: this.playTime,
       dotsLife: this.dotsLife,
       dotsEatenLevel: this.dotsEatenLevel,
@@ -1375,6 +1599,21 @@ export class Game {
       pacTrail: plainClone(this.pacTrail || []),
       guardBlocks: plainClone(this.guardBlocks || []),
       abilities: this.abilities ? { ...this.abilities } : null,
+      equippedAbilities: Array.isArray(this.equippedAbilities)
+        ? this.equippedAbilities.map((s) => ({
+            id: s.id,
+            level: s.level,
+            charge: s.charge,
+            activeTimer: s.activeTimer || 0,
+          }))
+        : [],
+      pacHistory: Array.isArray(this.pacHistory) ? this.pacHistory.map((p) => ({ x: p.x, y: p.y })) : [],
+      powerZones: Array.isArray(this.powerZones) ? plainClone(this.powerZones) : [],
+      activeBeam: this.activeBeam ? { ...this.activeBeam } : null,
+      aegisTimer: this.aegisTimer || 0,
+      sprintTimer: this.sprintTimer || 0,
+      sprintBoost: this.sprintBoost || 0,
+      sprintMagnet: this.sprintMagnet || 0,
       dashTimer: this.dashTimer,
       dashSpeed: this.dashSpeed,
       freezeTimer: this.freezeTimer,
@@ -1433,9 +1672,9 @@ export class Game {
           : null;
       this.rng = makeRng(this.seed);
       if (
-        snapshot.rngState &&
         typeof this.rng.setState === 'function' &&
-        typeof snapshot.rngState === 'object'
+        (Number.isFinite(snapshot.rngState) ||
+          (snapshot.rngState !== null && typeof snapshot.rngState === 'object'))
       ) {
         this.rng.setState(snapshot.rngState);
       }
@@ -1470,9 +1709,17 @@ export class Game {
       this.runStats = blankRunStats();
       if (snapshot.runStats && typeof snapshot.runStats === 'object') {
         for (const key of Object.keys(this.runStats)) {
+          if (key === 'bossIds') continue;
           if (Number.isFinite(Number(snapshot.runStats[key]))) {
             this.runStats[key] = Number(snapshot.runStats[key]);
           }
+        }
+        if (Array.isArray(snapshot.runStats.bossIds)) {
+          const seen = new Set();
+          this.runStats.bossIds = snapshot.runStats.bossIds
+            .filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 40)
+            .filter((id) => (seen.has(id) ? false : (seen.add(id), true)))
+            .slice(0, 64);
         }
       }
       this.nextExtraLife = Math.max(1, numOr(snapshot.nextExtraLife, 2500));
@@ -1482,6 +1729,7 @@ export class Game {
         ? snapshot.offers.filter((id) => typeof id === 'string' && UPGRADES[id])
         : [];
       this.freeRerollUsed = !!snapshot.freeRerollUsed;
+      this.draftFreeReroll = Math.max(0, Math.floor(numOr(snapshot.draftFreeReroll, 0)));
       this.recycleUsed = !!snapshot.recycleUsed;
       this.discardPending = !!snapshot.discardPending;
       this.doublePickRemaining = Math.max(0, Math.floor(numOr(snapshot.doublePickRemaining, 0)));
@@ -1489,6 +1737,13 @@ export class Game {
       this.victoryShown = !!snapshot.victoryShown;
       this.bankPulseRemainder = Math.max(0, Math.min(25, numOr(snapshot.bankPulseRemainder, 0)));
       this.dashCounter = Math.max(0, Math.floor(numOr(snapshot.dashCounter, 0)));
+      this.maze =
+        mode === 'roguelite' && level === 1 && this.ascension === 0 && seed !== null && seed !== ''
+          ? createProceduralMaze(1, seed, { starter: true })
+          : createMazeForLevel(
+              mode === 'classic' ? 1 : level,
+              mode === 'roguelite' || mode === 'daily' ? seed : null,
+            );
       this.nextShadowId = Math.max(1, Math.floor(numOr(snapshot.nextShadowId, 1)));
       this.fakeShadows = [];
       const rawShadows = Array.isArray(snapshot.fakeShadows) ? snapshot.fakeShadows : [];
@@ -1522,11 +1777,6 @@ export class Game {
       this.vendingWorsePactPending = !!snapshot.vendingWorsePactPending;
       this.dashUsedThisWave = !!snapshot.dashUsedThisWave;
       this.waveScore = Math.max(0, Math.floor(numOr(snapshot.waveScore, 0)));
-
-      this.maze = createMazeForLevel(
-        mode === 'classic' ? 1 : level,
-        mode === 'roguelite' || mode === 'daily' ? seed : null,
-      );
       const eatenSet = new Set(
         Array.isArray(snapshot.eatenPellets)
           ? snapshot.eatenPellets.filter((key) => typeof key === 'string')
@@ -1608,10 +1858,7 @@ export class Game {
       }
       this.eventOffer = null;
       if (snapshot.eventOffer && typeof snapshot.eventOffer === 'object' && this.isRogueliteLike()) {
-        this.eventOffer = refreshEventOffer(snapshot.eventOffer, {
-          tokens: this.tokens,
-          lives: this.lives,
-        });
+        this.eventOffer = refreshEventOffer(snapshot.eventOffer, this.getEventResources());
       }
       this.lastEventId = typeof snapshot.lastEventId === 'string' ? snapshot.lastEventId : null;
 
@@ -1632,20 +1879,64 @@ export class Game {
       this.shieldRegenTimer = Math.max(0, numOr(snapshot.shieldRegenTimer, 0));
       this.powerGhostsEaten = Math.max(0, Math.floor(numOr(snapshot.powerGhostsEaten, 0)));
       this.goldenShieldCooldown = Math.max(0, numOr(snapshot.goldenShieldCooldown, 0));
+      this.nearMissCooldown = Math.max(0, numOr(snapshot.nearMissCooldown, 0));
       this.playTime = Math.max(0, numOr(snapshot.playTime, 0));
       this.dotsLife = Math.max(0, Math.floor(numOr(snapshot.dotsLife, 0)));
       this.readyTimer = Math.max(0, numOr(snapshot.readyTimer, 0));
       this.deathTimer = 0;
 
-      this.abilities = blankAbilityState();
-      if (mode !== 'classic' && snapshot.abilities && typeof snapshot.abilities === 'object') {
-        for (const id of ABILITY_IDS) {
-          this.abilities[id] = Math.max(
-            0,
-            Math.min(ABILITY_MAX_CHARGE, numOr(snapshot.abilities[id], 0)),
-          );
+      this.equippedAbilities = [];
+      if (mode !== 'classic') {
+        if (Array.isArray(snapshot.equippedAbilities)) {
+          for (const raw of snapshot.equippedAbilities) {
+            if (this.equippedAbilities.length >= MAX_ABILITY_SLOTS) break;
+            if (!raw || typeof raw !== 'object' || !isAbilityId(raw.id)) continue;
+            if (this.equippedAbilities.some((s) => s.id === raw.id)) continue;
+            this.equippedAbilities.push({
+              id: raw.id,
+              level: Math.max(1, Math.min(MAX_ABILITY_LEVEL, Math.floor(numOr(raw.level, 1)))),
+              charge: Math.max(0, Math.min(ABILITY_MAX_CHARGE, numOr(raw.charge, 0))),
+              activeTimer: Math.max(0, numOr(raw.activeTimer, 0)),
+            });
+          }
         }
       }
+      this.syncAbilitiesMap();
+      this.pacHistory = Array.isArray(snapshot.pacHistory)
+        ? snapshot.pacHistory
+            .filter((p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)))
+            .slice(-12)
+            .map((p) => ({ x: Number(p.x), y: Number(p.y) }))
+        : [];
+      this.pacHistoryTimer = 0;
+      this.powerZones = Array.isArray(snapshot.powerZones)
+        ? snapshot.powerZones
+            .filter((z) => z && (z.kind === 'decoy' || z.kind === 'gravity') && numOr(z.timer, 0) > 0)
+            .map((z) => ({
+              kind: z.kind,
+              x: numOr(z.x, this.maze.pacStart.x),
+              y: numOr(z.y, this.maze.pacStart.y),
+              r: Math.max(0.5, numOr(z.r, 1.5)),
+              timer: Math.max(0, numOr(z.timer, 0)),
+              maxTimer: Math.max(0.1, numOr(z.maxTimer, 4)),
+            }))
+        : [];
+      this.activeBeam =
+        snapshot.activeBeam && typeof snapshot.activeBeam === 'object' && numOr(snapshot.activeBeam.timer, 0) > 0
+          ? {
+              x0: numOr(snapshot.activeBeam.x0, this.maze.pacStart.x),
+              y0: numOr(snapshot.activeBeam.y0, this.maze.pacStart.y),
+              x1: numOr(snapshot.activeBeam.x1, this.maze.pacStart.x),
+              y1: numOr(snapshot.activeBeam.y1, this.maze.pacStart.y),
+              timer: Math.max(0, numOr(snapshot.activeBeam.timer, 0)),
+              maxTimer: Math.max(0.05, numOr(snapshot.activeBeam.maxTimer, 0.45)),
+              color: typeof snapshot.activeBeam.color === 'string' ? snapshot.activeBeam.color : '#ff4fd8',
+            }
+          : null;
+      this.aegisTimer = Math.max(0, numOr(snapshot.aegisTimer, 0));
+      this.sprintTimer = Math.max(0, numOr(snapshot.sprintTimer, 0));
+      this.sprintBoost = Math.max(0, numOr(snapshot.sprintBoost, 0));
+      this.sprintMagnet = Math.max(0, numOr(snapshot.sprintMagnet, 0));
       this.dashTimer = Math.max(0, numOr(snapshot.dashTimer, 0));
       this.dashSpeed = Math.max(0.5, numOr(snapshot.dashSpeed, 1.6));
       this.freezeTimer = Math.max(0, numOr(snapshot.freezeTimer, 0));
@@ -1820,14 +2111,41 @@ export class Game {
     if (this.feverTimer > 0) mult *= 1.5 + this.stats.crystalFeverBonus;
     if (this.stats.clutch && this.lives === 1) mult *= this.stats.clutchMult;
     mult *= this.stats.riskScoreMult;
-    if (this.stats.mirrorReward && this.mutator && this.mutator.id === 'mirror') mult *= 1.25;
+    if (this.stats.mirrorReward && this.mutator) {
+      if (this.mutator.id === 'mirror') mult *= 1.25;
+      else if (
+        this.mutator.id === 'fog' ||
+        this.mutator.id === 'slippery' ||
+        this.mutator.id === 'darkTunnel'
+      ) {
+        mult *= 1.12;
+      }
+    }
     return mult;
+  }
+
+  /** Unique discoveries collected during this run for the Meta Codex. */
+  getCodexDiscovery() {
+    const ownedKeys = Object.keys(this.upgradeCounts || {}).filter(
+      (id) => (this.upgradeCounts[id] || 0) > 0,
+    );
+    const augments = ownedKeys.filter(
+      (id) => UPGRADES[id] && !UPGRADES[id].evolution && !UPGRADES[id].overdrive,
+    );
+    const evolutions = ownedKeys.filter((id) => UPGRADES[id] && UPGRADES[id].evolution);
+    const synergies = activeSynergies(this.upgradeCounts || {}).map((s) => s.id);
+    const bosses = [...new Set(Array.isArray(this.runStats.bossIds) ? this.runStats.bossIds : [])];
+    const curses = [...new Set(Array.isArray(this.curses) ? this.curses : [])];
+    return { augments, evolutions, synergies, bosses, curses };
   }
 
   getMagnetRadius() {
     let radius = this.stats.magnetRadius;
     if (this.magnetTimer > 0) {
       radius = Math.max(radius, 3.5 * Math.max(0.5, this.stats.fruitEffectMult));
+    }
+    if (this.sprintTimer > 0 && this.sprintMagnet > 0) {
+      radius = Math.max(radius, this.sprintMagnet);
     }
     return radius;
   }
@@ -1844,6 +2162,7 @@ export class Game {
     if ((stats.lastStandSpeed || 0) > 0 && this.lives === 1) speed *= 1 + stats.lastStandSpeed;
     if ((stats.waveStartSpeed || 0) > 0 && this.playTime < 3) speed *= 1 + stats.waveStartSpeed;
     if (this.hasteTimer > 0) speed *= this.hasteBoost || 1;
+    if (this.sprintTimer > 0 && this.sprintBoost > 0) speed *= 1 + this.sprintBoost;
     if (this.dashTimer > 0) speed *= this.dashSpeed || 1.6;
     const c = wrapCol(Math.round(this.pac.x), this.maze.cols);
     const r = Math.round(this.pac.y);
@@ -1854,14 +2173,28 @@ export class Game {
     return speed;
   }
 
+  isStarterWave() {
+    return (
+      this.mode === 'roguelite' &&
+      this.level === 1 &&
+      this.ascension === 0 &&
+      this.seed !== null &&
+      this.seed !== undefined &&
+      this.seed !== ''
+    );
+  }
+
   getGhostBaseSpeed() {
-    return Math.min(GHOST_MAX_SPEED, GHOST_BASE_SPEED + (this.level - 1) * GHOST_LEVEL_SPEED);
+    const base = Math.min(GHOST_MAX_SPEED, GHOST_BASE_SPEED + (this.level - 1) * GHOST_LEVEL_SPEED);
+    return this.isStarterWave() ? base * 0.88 : base;
   }
 
   getPowerDuration() {
     const base = Math.max(3.4, 7.2 - (this.level - 1) * 0.3);
     const mutPenalty = this.mutator ? this.mutator.mods.powerBonus || 0 : 0;
-    return Math.max(1.2, base + this.stats.powerBonus + mutPenalty);
+    const starterBonus = this.isStarterWave() ? 1.8 : 0;
+    const floor = this.ascension > 0 ? 2.8 : 1.2;
+    return Math.max(floor, base + starterBonus + this.stats.powerBonus + mutPenalty);
   }
 
   getFrenzyDuration() {
@@ -1907,53 +2240,84 @@ export class Game {
   }
 
   // -------------------------------------------------------------------------
-  // Active abilities: Dash / Bomb / Freeze
+  // Active abilities: 14 draftable powers in 2 equippable slots
   // -------------------------------------------------------------------------
+  syncAbilitiesMap() {
+    const map = {};
+    for (const slot of this.equippedAbilities || []) {
+      map[slot.id] = slot.charge;
+    }
+    this.abilities = map;
+    return map;
+  }
+
   updateAbilities(dt) {
-    if (this.mode === 'classic' || !this.abilities) return;
+    if (this.mode === 'classic' || !Array.isArray(this.equippedAbilities)) return;
     const mut = this.mutator ? this.mutator.mods : {};
-    const rate = Math.max(0.25, (this.stats.abilityRateMult || 1) * (1 + (mut.abilityRate || 0)));
-    for (const id of ABILITY_IDS) {
-      const before = this.abilities[id] || 0;
+    const mutRate = Math.max(0.25, 1 + (mut.abilityRate || 0));
+    for (let i = 0; i < this.equippedAbilities.length; i++) {
+      const slot = this.equippedAbilities[i];
+      if (slot.activeTimer > 0) slot.activeTimer = Math.max(0, slot.activeTimer - dt);
+      const before = slot.charge || 0;
       if (before >= ABILITY_MAX_CHARGE) continue;
-      const def = abilityDef(id);
-      const next = Math.min(ABILITY_MAX_CHARGE, before + def.chargeRate * rate * dt);
-      this.abilities[id] = next;
+      const params = getAbilityParams(slot.id, this.stats, slot.level);
+      if (!params) continue;
+      const next = Math.min(ABILITY_MAX_CHARGE, before + params.chargePerSec * mutRate * dt);
+      slot.charge = next;
       if (before < ABILITY_MAX_CHARGE && next >= ABILITY_MAX_CHARGE) {
-        this.emit('abilityCharged', { id, name: def.name });
+        const def = abilityDef(slot.id);
+        this.emit('abilityCharged', { id: slot.id, name: def ? def.name : slot.id, slot: i });
       }
     }
+    this.syncAbilitiesMap();
   }
 
   addAbilityCharge(amount, source = 'effect') {
-    if (this.mode === 'classic' || !this.abilities || amount <= 0) return;
-    for (const id of ABILITY_IDS) {
-      const before = this.abilities[id] || 0;
+    if (this.mode === 'classic' || !Array.isArray(this.equippedAbilities) || amount <= 0) return;
+    for (let i = 0; i < this.equippedAbilities.length; i++) {
+      const slot = this.equippedAbilities[i];
+      const before = slot.charge || 0;
       if (before >= ABILITY_MAX_CHARGE) continue;
       const next = Math.min(ABILITY_MAX_CHARGE, before + amount);
-      this.abilities[id] = next;
+      slot.charge = next;
       if (before < ABILITY_MAX_CHARGE && next >= ABILITY_MAX_CHARGE) {
-        const def = abilityDef(id);
-        this.emit('abilityCharged', { id, name: def.name, source });
+        const def = abilityDef(slot.id);
+        this.emit('abilityCharged', { id: slot.id, name: def ? def.name : slot.id, slot: i, source });
       }
     }
+    this.syncAbilitiesMap();
   }
 
-  useAbility(id) {
+  useAbilitySlot(slotIndex) {
+    if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= this.equippedAbilities.length) {
+      return false;
+    }
+    return this.useAbility(this.equippedAbilities[slotIndex].id);
+  }
+
+  useAbility(idOrSlot) {
+    if (typeof idOrSlot === 'number') return this.useAbilitySlot(idOrSlot);
+    const id = idOrSlot;
     if (!isAbilityId(id)) return false;
     if (this.state !== 'playing' || this.paused) return false;
-    if (this.mode === 'classic' || !this.abilities) return false;
-    if ((this.abilities[id] || 0) < ABILITY_MAX_CHARGE) return false;
+    if (this.mode === 'classic' || !Array.isArray(this.equippedAbilities)) return false;
+    const slotIdx = this.equippedAbilities.findIndex((s) => s.id === id);
+    if (slotIdx < 0) return false;
+    const slot = this.equippedAbilities[slotIdx];
+    if ((slot.charge || 0) < ABILITY_MAX_CHARGE) return false;
+
     const def = abilityDef(id);
-    const vals = abilityValues(id, this.stats);
-    this.abilities[id] = 0;
+    const params = getAbilityParams(id, this.stats, slot.level);
+    slot.charge = 0;
+    slot.activeTimer = params.duration || 0;
+    this.syncAbilitiesMap();
     this.runStats.abilitiesUsed++;
-    const payload = { id, name: def.name, x: this.pac.x, y: this.pac.y };
+    const payload = { id, name: def.name, level: slot.level, slot: slotIdx, x: this.pac.x, y: this.pac.y };
 
     if (id === 'dash') {
-      this.dashTimer = Math.max(this.dashTimer, vals.duration);
-      this.dashSpeed = vals.speedMult;
-      this.invulnTimer = Math.max(this.invulnTimer, vals.invuln);
+      this.dashTimer = Math.max(this.dashTimer, params.duration);
+      this.dashSpeed = params.speedMult;
+      this.invulnTimer = Math.max(this.invulnTimer, params.invuln);
       this.dashUsedThisWave = true;
       if ((this.stats.dashMagnet || 0) > 0) {
         this.magnetTimer = Math.max(this.magnetTimer, this.stats.dashMagnet);
@@ -1966,43 +2330,200 @@ export class Game {
           payload.shadow = shadow.id;
         }
       }
-      payload.duration = vals.duration;
-      payload.invuln = vals.invuln;
+      payload.duration = params.duration;
+      payload.invuln = params.invuln;
+    } else if (id === 'blink') {
+      const dir = this.pac.dir && (this.pac.dir.x || this.pac.dir.y) ? this.pac.dir : { x: 1, y: 0 };
+      let tx = Math.round(this.pac.x);
+      let ty = Math.round(this.pac.y);
+      let found = null;
+      // Prefer phasing across a wall ahead; fallback to forward 3-tile open warp.
+      for (let step = 2; step <= params.distance + 1; step++) {
+        const cx = wrapCol(tx + dir.x * step, this.maze.cols);
+        const cy = ty + dir.y * step;
+        if (cy < 0 || cy >= this.maze.rowCount) break;
+        if (isPacWalkable(this.maze.rows, cx, cy)) {
+          const midX = wrapCol(tx + dir.x * (step - 1), this.maze.cols);
+          const midY = ty + dir.y * (step - 1);
+          if (!isPacWalkable(this.maze.rows, midX, midY)) {
+            found = { x: cx, y: cy };
+            break;
+          }
+          if (!found || step <= params.distance) found = { x: cx, y: cy };
+        }
+      }
+      if (found) {
+        this.pac.x = found.x;
+        this.pac.y = found.y;
+      }
+      this.invulnTimer = Math.max(this.invulnTimer, params.invuln);
+      this.emit('powerBlink', { x: this.pac.x, y: this.pac.y, fromX: payload.x, fromY: payload.y });
+      payload.invuln = params.invuln;
+    } else if (id === 'recall') {
+      const hist = Array.isArray(this.pacHistory) ? this.pacHistory : [];
+      const back = hist.length >= 10 ? hist[0] : hist[0] || { x: this.maze.pacStart.x, y: this.maze.pacStart.y };
+      const fromX = this.pac.x;
+      const fromY = this.pac.y;
+      this.pac.x = back.x;
+      this.pac.y = back.y;
+      this.invulnTimer = Math.max(this.invulnTimer, params.invuln);
+      for (const ghost of this.ghosts) {
+        if (ghost.state === 'normal' && !ghost.boss && Math.hypot(ghost.x - this.pac.x, ghost.y - this.pac.y) <= params.radius) {
+          ghost.dir = cloneDir({ x: -(ghost.dir.x || 1), y: -(ghost.dir.y || 0) });
+        }
+      }
+      this.emit('powerRecall', { fromX, fromY, x: this.pac.x, y: this.pac.y });
+      payload.invuln = params.invuln;
+    } else if (id === 'sprint') {
+      this.sprintTimer = Math.max(this.sprintTimer, params.duration);
+      this.sprintBoost = Math.max(this.sprintBoost, params.speedBoost);
+      this.sprintMagnet = Math.max(this.sprintMagnet, params.magnetRadius);
+      payload.duration = params.duration;
     } else if (id === 'bomb') {
-      const hit = this.applyBomb(vals.radius, vals.armorDamage);
-      payload.radius = vals.radius;
-      payload.armorDamage = vals.armorDamage;
+      const hit = this.applyBomb(params.radius, params.armorDamage);
+      payload.radius = params.radius;
+      payload.armorDamage = params.armorDamage;
       payload.hit = hit;
       this.reverseNormalGhosts();
     } else if (id === 'freeze') {
-      this.freezeTimer = Math.max(this.freezeTimer, vals.duration);
-      this.freezeFactor = vals.slow;
-      payload.duration = vals.duration;
-      payload.slow = vals.slow;
+      this.freezeTimer = Math.max(this.freezeTimer, params.duration);
+      this.freezeFactor = params.slow;
+      if (this.powerTimer > 0) this.powerTimer += params.powerExtend;
+      if (this.frenzyTimer > 0) this.frenzyTimer += params.powerExtend;
+      payload.duration = params.duration;
+      payload.slow = params.slow;
+    } else if (id === 'decoy') {
+      this.powerZones.push({
+        kind: 'decoy',
+        x: this.pac.x,
+        y: this.pac.y,
+        r: params.radius,
+        timer: params.duration,
+        maxTimer: params.duration,
+      });
+      payload.duration = params.duration;
+    } else if (id === 'aegis') {
+      this.aegisTimer = Math.max(this.aegisTimer, params.duration);
+      payload.duration = params.duration;
+    } else if (id === 'fury') {
+      this.startPower(params.duration, { x: this.pac.x, y: this.pac.y, source: 'fury' });
+      payload.duration = params.duration;
+    } else if (id === 'beam') {
+      const dir = this.pac.dir && (this.pac.dir.x || this.pac.dir.y) ? this.pac.dir : { x: 1, y: 0 };
+      const x0 = Math.round(this.pac.x);
+      const y0 = Math.round(this.pac.y);
+      let x1 = x0;
+      let y1 = y0;
+      let dotsEaten = 0;
+      for (let step = 1; step < this.maze.cols + this.maze.rowCount; step++) {
+        const cx = x0 + dir.x * step;
+        const cy = y0 + dir.y * step;
+        if (cx < 0 || cx >= this.maze.cols || cy < 0 || cy >= this.maze.rowCount) break;
+        if (!isPacWalkable(this.maze.rows, cx, cy)) break;
+        x1 = cx;
+        y1 = cy;
+        const p = this.maze.pelletGrid[cy]?.[cx];
+        if (p && !p.eaten && p.type === 'dot') {
+          this.consumeAt(cx, cy, { magnet: true });
+          dotsEaten++;
+        }
+        for (const ghost of this.ghosts) {
+          if (ghost.state === 'normal' && Math.hypot(ghost.x - cx, ghost.y - cy) <= 0.85) {
+            if (ghost.boss && ghost.armor > 0) {
+              ghost.armor = Math.max(0, ghost.armor - params.armorDamage);
+              this.runStats.armorBreaks++;
+            } else {
+              ghost.state = 'eaten';
+              ghost.waypoints = [];
+            }
+          }
+        }
+      }
+      this.activeBeam = { x0, y0, x1, y1, timer: 0.45, maxTimer: 0.45, color: def.color };
+      this.emit('powerBeam', { x0, y0, x1, y1, dotsEaten, color: def.color });
+      payload.dotsEaten = dotsEaten;
+    } else if (id === 'gravity') {
+      this.powerZones.push({
+        kind: 'gravity',
+        x: this.pac.x,
+        y: this.pac.y,
+        r: params.radius,
+        timer: params.duration,
+        maxTimer: params.duration,
+      });
+      payload.duration = params.duration;
+      payload.radius = params.radius;
+    } else if (id === 'vacuum') {
+      let dotsEaten = 0;
+      const rSq = params.radius * params.radius;
+      for (const p of this.maze.pellets) {
+        if (p.eaten || p.type !== 'dot') continue;
+        const dx = p.c - this.pac.x;
+        const dy = p.r - this.pac.y;
+        if (dx * dx + dy * dy <= rSq) {
+          this.consumeAt(p.c, p.r, { magnet: true });
+          dotsEaten++;
+        }
+      }
+      if (this.fruit && this.fruit.active && Math.hypot(this.fruit.x - this.pac.x, this.fruit.y - this.pac.y) <= params.radius) {
+        this.collectFruit();
+      }
+      this.emit('powerVacuum', { x: this.pac.x, y: this.pac.y, radius: params.radius, dotsEaten });
+      payload.dotsEaten = dotsEaten;
+    } else if (id === 'midas') {
+      const candidates = this.maze.pellets
+        .filter((p) => !p.eaten && p.type === 'dot')
+        .map((p) => ({ p, d: Math.hypot(p.c - this.pac.x, p.r - this.pac.y) }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, params.count);
+      for (const { p } of candidates) p.golden = true;
+      if (this.fruit && !this.fruit.active) {
+        this.fruit.active = true;
+        this.fruit.timer = FRUIT_DURATION + (this.stats.fruitDurationBonus || 0);
+      }
+      this.emit('powerMidas', { x: this.pac.x, y: this.pac.y, count: candidates.length });
+      payload.count = candidates.length;
+    } else if (id === 'surge') {
+      this.addFrenzy(params.frenzyGain);
+      for (let i = 0; i < this.equippedAbilities.length; i++) {
+        if (i === slotIdx) continue;
+        const other = this.equippedAbilities[i];
+        const before = other.charge || 0;
+        if (before >= ABILITY_MAX_CHARGE) continue;
+        other.charge = Math.min(ABILITY_MAX_CHARGE, before + params.otherCharge);
+        if (other.charge >= ABILITY_MAX_CHARGE) {
+          const otherDef = abilityDef(other.id);
+          this.emit('abilityCharged', { id: other.id, name: otherDef ? otherDef.name : other.id, slot: i, source: 'surge' });
+        }
+      }
+      this.syncAbilitiesMap();
+      payload.frenzy = params.frenzyGain;
     }
-    // Kinetic Battery: every ability use feeds the frenzy meter. Prism Dash
-    // adds an extra feed on Dash uses only.
+
+    // Kinetic Battery: every ability use feeds the frenzy meter. Prism Dash adds extra on Dash.
     const abilityFrenzyGain =
       (this.stats.abilityFrenzyGain || 0) + (id === 'dash' ? this.stats.dashFrenzyGain || 0 : 0);
     if (abilityFrenzyGain > 0) {
       this.addFrenzy(abilityFrenzyGain);
-      payload.frenzy = abilityFrenzyGain;
+      payload.frenzy = (payload.frenzy || 0) + abilityFrenzyGain;
     }
-    // Ability Echo: recharges the other two abilities a little.
+    // Ability Echo: recharges the other equipped slot.
     if ((this.stats.abilityEchoCharge || 0) > 0) {
-      for (const other of ABILITY_IDS) {
-        if (other === id) continue;
-        const before = this.abilities[other] || 0;
+      for (let i = 0; i < this.equippedAbilities.length; i++) {
+        if (i === slotIdx) continue;
+        const other = this.equippedAbilities[i];
+        const before = other.charge || 0;
         if (before >= ABILITY_MAX_CHARGE) continue;
-        const next = Math.min(ABILITY_MAX_CHARGE, before + this.stats.abilityEchoCharge);
-        this.abilities[other] = next;
-        if (next >= ABILITY_MAX_CHARGE) {
-          const otherDef = abilityDef(other);
-          this.emit('abilityCharged', { id: other, name: otherDef.name, source: 'echo' });
+        other.charge = Math.min(ABILITY_MAX_CHARGE, before + this.stats.abilityEchoCharge);
+        if (other.charge >= ABILITY_MAX_CHARGE) {
+          const otherDef = abilityDef(other.id);
+          this.emit('abilityCharged', { id: other.id, name: otherDef ? otherDef.name : other.id, slot: i, source: 'echo' });
         }
       }
+      this.syncAbilitiesMap();
     }
     this.emit('abilityUsed', payload);
+    if (this.contract && this.contract.id === 'abilityMaster') this.contractProgress(1);
     return true;
   }
 
@@ -2395,6 +2916,15 @@ export class Game {
         });
       }
       if (this.stats.afterFrenzyHaste > 0) this.applyHaste(this.stats.afterFrenzyHaste, 1.2);
+      if (
+        this.stats.autoFrenzy &&
+        !this.stats.bankPulse &&
+        this.state === 'playing' &&
+        !this.paused &&
+        this.frenzyMeter >= 100
+      ) {
+        this.activateFrenzy();
+      }
     }
 
     if (hadPower && this.powerTimer <= 0 && this.frenzyTimer <= 0) {
@@ -2547,6 +3077,64 @@ export class Game {
     if (this.goldenShieldCooldown > 0) {
       this.goldenShieldCooldown = Math.max(0, this.goldenShieldCooldown - dt);
     }
+    if (this.nearMissCooldown > 0) {
+      this.nearMissCooldown = Math.max(0, this.nearMissCooldown - dt);
+    }
+    if (this.aegisTimer > 0) {
+      this.aegisTimer = Math.max(0, this.aegisTimer - dt);
+    }
+    if (this.sprintTimer > 0) {
+      this.sprintTimer = Math.max(0, this.sprintTimer - dt);
+      if (this.sprintTimer <= 0) {
+        this.sprintBoost = 0;
+        this.sprintMagnet = 0;
+      }
+    }
+    if (this.activeBeam) {
+      this.activeBeam.timer -= dt;
+      if (this.activeBeam.timer <= 0) this.activeBeam = null;
+    }
+    // Record deterministic Pac-Man path history for Recall (every 0.25s, up to 12 entries).
+    this.pacHistoryTimer = (this.pacHistoryTimer || 0) + dt;
+    if (this.pacHistoryTimer >= 0.25) {
+      this.pacHistoryTimer -= 0.25;
+      if (!Array.isArray(this.pacHistory)) this.pacHistory = [];
+      this.pacHistory.push({ x: this.pac.x, y: this.pac.y });
+      if (this.pacHistory.length > 12) this.pacHistory.shift();
+    }
+    // Active power zones (decoy / gravity).
+    if (Array.isArray(this.powerZones) && this.powerZones.length > 0) {
+      for (let i = this.powerZones.length - 1; i >= 0; i--) {
+        const z = this.powerZones[i];
+        z.timer -= dt;
+        if (z.timer <= 0) {
+          this.powerZones.splice(i, 1);
+          continue;
+        }
+        if (z.kind === 'decoy') {
+          for (const g of this.ghosts) {
+            if (g.state === 'normal' && !g.boss && Math.hypot(g.x - z.x, g.y - z.y) <= z.r * 0.7) {
+              g.state = 'eaten';
+              g.waypoints = [];
+            }
+          }
+        } else if (z.kind === 'gravity') {
+          const rSq = z.r * z.r;
+          for (const p of this.maze.pellets) {
+            if (p.eaten || p.type !== 'dot') continue;
+            const dx = p.c - z.x;
+            const dy = p.r - z.y;
+            if (dx * dx + dy * dy <= rSq) {
+              this.consumeAt(p.c, p.r, { magnet: true });
+              break; // Pull smoothly, 1 dot per tick
+            }
+          }
+          if (this.fruit && this.fruit.active && Math.hypot(this.fruit.x - z.x, this.fruit.y - z.y) <= z.r) {
+            this.collectFruit();
+          }
+        }
+      }
+    }
     if (this.stats.shieldRegen > 0 && this.shield < SHIELD_HARD_CAP) {
       this.shieldRegenTimer += dt;
       if (this.shieldRegenTimer >= this.stats.shieldRegen) {
@@ -2679,11 +3267,19 @@ export class Game {
   }
 
   addFrenzy(amount) {
-    if (amount <= 0 || this.frenzyTimer > 0) return;
+    if (amount <= 0) return;
+    const isOverflowDuringFrenzy = this.frenzyTimer > 0;
+    if (isOverflowDuringFrenzy && this.getMaxFrenzyMeter() <= 100) return;
     const mutRate = this.mutator ? 1 + (this.mutator.mods.frenzyRate || 0) : 1;
     const lastStandRate =
       this.lives === 1 ? 1 + Math.max(0, this.stats.lastStandFrenzy || 0) : 1;
-    const scaled = amount * this.stats.frenzyRateMult * lastStandRate * Math.max(0.2, mutRate);
+    const overflowMult = isOverflowDuringFrenzy ? 0.5 : 1;
+    const scaled =
+      amount *
+      this.stats.frenzyRateMult *
+      lastStandRate *
+      Math.max(0.2, mutRate) *
+      overflowMult;
     const before = this.frenzyMeter;
     this.addFrenzyMeter(scaled);
     if (before < 100 && this.frenzyMeter >= 100) this.emit('frenzyReady');
@@ -2879,7 +3475,7 @@ export class Game {
         this.runStats.crits++;
       }
       const goldenChance = Math.min(0.85, this.stats.goldenDotChance + (mut.goldenChance || 0));
-      if (goldenChance > 0 && this.rng() < goldenChance) {
+      if (pellet.golden || (goldenChance > 0 && this.rng() < goldenChance)) {
         golden = true;
         base *= this.stats.goldenDotValue;
         this.runStats.goldenDots++;
@@ -2897,6 +3493,7 @@ export class Game {
       if (crit && this.stats.critFrenzy > 0) this.addFrenzy(this.stats.critFrenzy);
       if (golden) {
         this.addFrenzy(FRENZY_CHARGE.golden + (this.stats.goldenDotFrenzy || 0));
+        if (this.contract && this.contract.id === 'goldenRush') this.contractProgress(1);
       }
       if ((this.stats.powerDotFrenzy || 0) > 0 && this.isPowerActive()) {
         this.addFrenzy(this.stats.powerDotFrenzy);
@@ -3053,9 +3650,10 @@ export class Game {
       const mut = this.mutator ? this.mutator.mods : {};
       fruit.active = true;
       fruit.spawned++;
+      const durMult = Math.max(0.5, Number(this.stats.fruitDurationMult) || 1);
       fruit.timer = Math.max(
         1.5,
-        FRUIT_DURATION + this.stats.fruitDurationBonus + (mut.crystalDuration || 0),
+        (FRUIT_DURATION + this.stats.fruitDurationBonus + (mut.crystalDuration || 0)) * durMult,
       );
       fruit.nextThreshold = this.getFruitThreshold(fruit.spawned);
       const tier = this.getFruitTierIndex();
@@ -3297,7 +3895,8 @@ export class Game {
   shouldRelease(ghost) {
     const rule = RELEASE_RULES[ghost.id];
     if (!rule) return true;
-    if (this.playTime >= rule.time + (this.stats.ghostReleaseDelay || 0)) return true;
+    const grace = this.isStarterWave() ? 2.5 : 0;
+    if (this.playTime >= rule.time + grace + (this.stats.ghostReleaseDelay || 0)) return true;
     return rule.dots > 0 && this.dotsLife >= rule.dots;
   }
 
@@ -3803,6 +4402,10 @@ export class Game {
       if (ghost.ai === 'dasher' && ghost.dashing > 0) speed *= 1.45;
       if (ghost.charging > 0) speed *= 1.5;
       if (ghost.boss) speed *= 1.03;
+      if (this.ascension > 0 && !(ghost.dashing > 0) && !(ghost.charging > 0)) {
+        // Soft-cap Ascension 6-10 speed so high-ascension corridors stay fair.
+        speed = Math.min(10.8, speed);
+      }
     }
     if (
       isTunnel(
@@ -3816,6 +4419,14 @@ export class Game {
     }
     if (this.slowTimer > 0) speed *= Math.max(0.25, 1 - (this.slowFactor || 0.45));
     if (this.freezeTimer > 0) speed *= Math.max(0.15, this.freezeFactor || 0.42);
+    if (Array.isArray(this.powerZones) && this.powerZones.length > 0 && ghost.state === 'normal') {
+      for (const z of this.powerZones) {
+        if (z.kind === 'gravity' && Math.hypot(ghost.x - z.x, ghost.y - z.y) <= z.r) {
+          speed *= 0.35; // 65% slow inside gravity well
+          break;
+        }
+      }
+    }
     if ((stats.slowAura || 0) > 0 && ghost.state === 'normal' && !this.isGhostEdible(ghost)) {
       const dist = Math.hypot(ghost.x - this.pac.x, ghost.y - this.pac.y);
       if (dist <= 2.5) speed *= 1 - Math.min(0.25, stats.slowAura);
@@ -4005,11 +4616,30 @@ export class Game {
       }
       const dx = ghost.x - this.pac.x;
       const dy = ghost.y - this.pac.y;
-      if (dx * dx + dy * dy > COLLISION_DIST * COLLISION_DIST) continue;
+      const distSq = dx * dx + dy * dy;
+      if (distSq > COLLISION_DIST * COLLISION_DIST) {
+        if (
+          !this.isGhostEdible(ghost) &&
+          distSq <= 0.95 * 0.95 &&
+          (this.nearMissCooldown || 0) <= 0
+        ) {
+          this.nearMissCooldown = 2.5;
+          this.runStats.nearMisses = (this.runStats.nearMisses || 0) + 1;
+          this.addScore(25, { raw: true });
+          this.addFrenzy(4);
+          this.emit('nearMiss', { x: this.pac.x, y: this.pac.y, bonus: 25, frenzy: 4 });
+        }
+        continue;
+      }
 
       if (this.isGhostEdible(ghost)) {
         this.biteGhost(ghost);
         if (this.state !== 'playing') return;
+      } else if (this.aegisTimer > 0) {
+        ghost.state = 'eaten';
+        ghost.waypoints = [];
+        this.addFrenzy(15);
+        this.emit('aegisBounce', { id: ghost.id, x: ghost.x, y: ghost.y });
       } else if (this.shield > 0) {
         this.breakShield();
       } else {
@@ -4176,6 +4806,10 @@ export class Game {
 
     if (wasBoss) {
       this.runStats.bossKills++;
+      if (!Array.isArray(this.runStats.bossIds)) this.runStats.bossIds = [];
+      if (ghost.id && !this.runStats.bossIds.includes(ghost.id)) {
+        this.runStats.bossIds.push(ghost.id);
+      }
       if (this.mode === 'bossrush') this.pendingBossRushClear = true;
       if (this.stats.bossLife > 0) {
         const before = this.lives;
@@ -4392,17 +5026,14 @@ export class Game {
 
     if (isRogue) {
       this.state = 'levelclear';
-      this.offers = rollUpgradeOffers(this.upgradeCounts, this.lives, this.rng, 3).map(
-        (u) => u.id,
-      );
+      if (this.stats.periodicFreeReroll > 0 && this.level % this.stats.periodicFreeReroll === 0) {
+        this.draftFreeReroll = (this.draftFreeReroll || 0) + 1;
+      }
+      this.offers = this.rollDraftOffers();
       this.pactOffer = isPactWave(this.level) ? this.rollPactOffer() : null;
       this.eventOffer = null;
       if (shouldOfferEvent(this.level, this.mode)) {
-        const resources = {
-          tokens: this.tokens,
-          lives: this.lives,
-          prevEventId: this.lastEventId,
-        };
+        const resources = this.getEventResources();
         this.eventOffer = rollEventOffer(this.rng, resources);
         if (this.eventOffer) {
           this.eventOffer = refreshEventOffer(this.eventOffer, resources) || this.eventOffer;

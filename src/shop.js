@@ -42,6 +42,14 @@ export const SHOP_ITEMS = Object.freeze([
     cost: 2,
     desc: 'Natychmiastowy efekt losowego kryształu dostępnego na tej fali.',
   },
+  {
+    id: 'charge',
+    name: 'Doładowanie',
+    icon: 'i-battery',
+    color: '#3ff2ff',
+    cost: 2,
+    desc: '+50% naładowania wszystkich zdolności i +15 Pulsu Szału.',
+  },
 ]);
 
 export const SHOP_BY_ID = Object.freeze(Object.fromEntries(SHOP_ITEMS.map((item) => [item.id, item])));

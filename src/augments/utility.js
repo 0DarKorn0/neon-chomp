@@ -231,12 +231,13 @@ export const UTILITY_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 3,
     tags: ['speed', 'crystal'],
-    desc: '+4% prędkości, +1 s do czasowych efektów kryształów, a użycie Dash ładuje +6 Pulsu Szału.',
+    desc: '+4% prędkości, +1 s do czasowych efektów kryształów, a Dash jest o +15% szybszy i ładuje +6 Pulsu Szału.',
     flavor: 'Pędzisz, zostawiając za sobą kolorowy ślad.',
     apply(stats) {
       stats.speedMult += 0.04;
       stats.crystalDurationBonus += 1;
       stats.dashFrenzyGain += 6;
+      stats.dashSpeedBonus += 0.15;
     },
   },
   {

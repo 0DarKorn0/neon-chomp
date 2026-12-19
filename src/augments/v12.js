@@ -10,10 +10,11 @@ export const V12_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 3,
     tags: ['frenzy', 'ability'],
-    desc: 'Każde użycie zdolności ładuje +12 Pulsu Szału (za stos).',
+    desc: 'Każde użycie zdolności ładuje +12 Pulsu Szału i zwiększa moc zdolności o +15% (za stos).',
     flavor: 'Dash, bomba, mróz — nieważne co, byle z rozmachem.',
     apply(stats) {
       stats.abilityFrenzyGain += 12;
+      stats.abilityPower += 0.15;
     },
   },
   {
@@ -24,10 +25,11 @@ export const V12_AUGMENTS = [
     color: '#c79bff',
     maxStacks: 3,
     tags: ['ability', 'magnet'],
-    desc: 'Dash włącza magnes na 1,5 s (+0,5 s za każdy kolejny stos).',
+    desc: 'Dash trwa +0,08 s dłużej i włącza magnes na 1,5 s (za stos).',
     flavor: 'Zostawiasz za sobą lepki neonowy ślad.',
     apply(stats) {
       stats.dashMagnet += 1.5;
+      stats.dashDurationBonus += 0.08;
     },
   },
   {
@@ -38,10 +40,11 @@ export const V12_AUGMENTS = [
     color: '#4fe9ff',
     maxStacks: 2,
     tags: ['shield', 'ability'],
-    desc: 'Pęknięcie tarczy ładuje wszystkie zdolności o +25% (za stos).',
+    desc: 'Pęknięcie tarczy ładuje wszystkie zdolności o +25%, a Bomba zdejmuje +1 pancerza bossa (za stos).',
     flavor: 'Tarcza pęka, ale energia zostaje w obiegu.',
     apply(stats) {
       stats.shieldBreakAbilityCharge += 25;
+      stats.bombArmorBonus += 1;
     },
   },
   {
@@ -94,9 +97,10 @@ export const V12_AUGMENTS = [
     color: '#9ff7ff',
     maxStacks: 3,
     tags: ['crystal', 'frenzy'],
-    desc: 'Kryształ, który wygasł na planszy, daje +5 Pulsu Szału (za stos).',
+    desc: 'Kryształy zostają na planszy o 2 s dłużej, a kryształ, który wygasł, daje +5 Pulsu Szału (za stos).',
     flavor: 'Szkło, które nie zdążyło zostać zjedzone, wciąż coś zostawia.',
     apply(stats) {
+      stats.fruitDurationBonus += 2;
       stats.fruitExpireFrenzy += 5;
     },
   },
@@ -179,10 +183,11 @@ export const V12_AUGMENTS = [
     color: '#3ff2ff',
     maxStacks: 2,
     tags: ['ability'],
-    desc: 'Użycie zdolności ładuje pozostałe dwie o +12% (za stos).',
+    desc: 'Użycie zdolności ładuje pozostałe dwie o +12% i zwiększa promień Bomby o +0,6 kratki (za stos).',
     flavor: 'Jedno naciśnięcie, trzy odpowiedzi.',
     apply(stats) {
       stats.abilityEchoCharge += 12;
+      stats.bombRadiusBonus += 0.6;
     },
   },
   {
@@ -193,10 +198,11 @@ export const V12_AUGMENTS = [
     color: '#ffe14a',
     maxStacks: 3,
     tags: ['frenzy', 'ability'],
-    desc: 'Aktywowanie Szału ładuje wszystkie zdolności o +10% (za stos).',
+    desc: 'Aktywowanie Szału ładuje wszystkie zdolności o +10%, a Zamrożenie trwa +0,8 s dłużej (za stos).',
     flavor: 'Szał odpala nie tylko Ciebie.',
     apply(stats) {
       stats.frenzyStartAbilityCharge += 10;
+      stats.freezeDurationBonus += 0.8;
     },
   },
   {

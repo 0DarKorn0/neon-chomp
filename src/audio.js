@@ -1295,49 +1295,49 @@ export const TRACKS = Object.freeze({
   harbor: Object.freeze({
     id: 'harbor', title: 'Portowy Neon', style: 'A', drums: 'noir', bpm: 92, swing: 0.16, bars: 16, aBars: 8,
     progression: PROG_HARBOR,
-    mix: { compThreshold: -13, compRatio: 2.6, revSec: 2.6, revDecay: 2.6, revDamp: 0.26, revSend: 0.55, revReturn: 0.5, delaySteps: 3, delayLp: 2100, delayPan: -0.28 },
+    mix: { compThreshold: -9, compRatio: 1.8, revSec: 0.55, revDecay: 4.5, revDamp: 0.24, revSend: 0.24, revReturn: 0.2, delaySteps: 3, delayLp: 1900, delayPan: -0.24 },
     arrange: arrangeHarbor,
   }),
   sunset: Object.freeze({
     id: 'sunset', title: 'Zachód nad Bulwarem', style: 'B', drums: 'italo', bpm: 114, swing: 0.04, bars: 16, aBars: 8,
     progression: PROG_SUNSET,
-    mix: { compThreshold: -11, compRatio: 3.2, revSec: 2.2, revDecay: 2.8, revDamp: 0.32, revSend: 0.5, revReturn: 0.45, delaySteps: 3, delayLp: 2600, delayPan: -0.3 },
+    mix: { compThreshold: -8, compRatio: 1.9, revSec: 0.48, revDecay: 4.8, revDamp: 0.28, revSend: 0.22, revReturn: 0.18, delaySteps: 3, delayLp: 2200, delayPan: -0.24 },
     arrange: arrangeSunset,
   }),
   toxic: Object.freeze({
     id: 'toxic', title: 'Kwaśny Drenaż', style: 'D', drums: 'electro', bpm: 122, swing: 0.03, bars: 16, aBars: 8,
     progression: PROG_TOXIC,
-    mix: { compThreshold: -10, compRatio: 3.4, revSec: 2.9, revDecay: 2.9, revDamp: 0.3, revSend: 0.5, revReturn: 0.55, delaySteps: 3, delayLp: 2300, delayPan: -0.3 },
+    mix: { compThreshold: -8, compRatio: 2.0, revSec: 0.62, revDecay: 4.6, revDamp: 0.26, revSend: 0.24, revReturn: 0.22, delaySteps: 3, delayLp: 2000, delayPan: -0.24 },
     arrange: arrangeToxic,
   }),
   void: Object.freeze({
     id: 'void', title: 'Pustka Przemysłowa', style: 'E', drums: 'cinematic', bpm: 80, swing: 0, bars: 12, aBars: 8,
     progression: PROG_VOID,
-    mix: { compThreshold: -14, compRatio: 2.4, revSec: 3.4, revDecay: 2.3, revDamp: 0.24, revSend: 0.6, revReturn: 0.62, delaySteps: 3, delayLp: 1800, delayPan: -0.32 },
+    mix: { compThreshold: -10, compRatio: 1.6, revSec: 0.88, revDecay: 4.2, revDamp: 0.22, revSend: 0.3, revReturn: 0.28, delaySteps: 3, delayLp: 1650, delayPan: -0.26 },
     arrange: arrangeVoid,
   }),
   cathedral: Object.freeze({
     id: 'cathedral', title: 'Kryształowa Katedra', style: 'B', drums: 'italo', bpm: 110, swing: 0.04, bars: 16, aBars: 8,
     progression: PROG_CATHEDRAL,
-    mix: { compThreshold: -13, compRatio: 2.5, revSec: 3.0, revDecay: 2.4, revDamp: 0.24, revSend: 0.58, revReturn: 0.58, delaySteps: 3, delayLp: 2600, delayPan: -0.26 },
+    mix: { compThreshold: -9, compRatio: 1.7, revSec: 0.8, revDecay: 4.3, revDamp: 0.22, revSend: 0.28, revReturn: 0.26, delaySteps: 3, delayLp: 2200, delayPan: -0.22 },
     arrange: arrangeCathedral,
   }),
   reactor: Object.freeze({
     id: 'reactor', title: 'Stopiony Reaktor', style: 'D', drums: 'electro', bpm: 126, swing: 0.03, bars: 16, aBars: 8,
     progression: PROG_REACTOR,
-    mix: { compThreshold: -11, compRatio: 3.4, revSec: 2.6, revDecay: 2.8, revDamp: 0.28, revSend: 0.52, revReturn: 0.52, delaySteps: 3, delayLp: 2200, delayPan: -0.3 },
+    mix: { compThreshold: -8, compRatio: 2.0, revSec: 0.58, revDecay: 4.6, revDamp: 0.25, revSend: 0.24, revReturn: 0.2, delaySteps: 3, delayLp: 1950, delayPan: -0.24 },
     arrange: arrangeReactor,
   }),
   boss: Object.freeze({
     id: 'boss', title: 'Overlord - Motyw', style: 'F', drums: 'breakbeat', bpm: 128, swing: 0.02, bars: 16, aBars: 8,
     progression: PROG_BOSS,
-    mix: { compThreshold: -10, compRatio: 3.6, revSec: 2.2, revDecay: 2.7, revDamp: 0.3, revSend: 0.5, revReturn: 0.5, delaySteps: 3, delayLp: 2500, delayPan: -0.3 },
+    mix: { compThreshold: -8, compRatio: 2.0, revSec: 0.46, revDecay: 4.8, revDamp: 0.26, revSend: 0.22, revReturn: 0.18, delaySteps: 3, delayLp: 2100, delayPan: -0.24 },
     arrange: arrangeBoss,
   }),
   menu: Object.freeze({
     id: 'menu', title: 'Nocny Posterunek', style: 'C', drums: 'chill', bpm: 88, swing: 0.22, bars: 16, aBars: 8,
     progression: PROG_MENU,
-    mix: { compThreshold: -14, compRatio: 2.4, revSec: 2.4, revDecay: 2.5, revDamp: 0.22, revSend: 0.5, revReturn: 0.45, delaySteps: 3, delayLp: 1700, delayPan: -0.22 },
+    mix: { compThreshold: -10, compRatio: 1.6, revSec: 0.52, revDecay: 4.4, revDamp: 0.2, revSend: 0.22, revReturn: 0.18, delaySteps: 3, delayLp: 1600, delayPan: -0.2 },
     arrange: arrangeMenu,
   }),
 });
@@ -1554,6 +1554,7 @@ export class Synth {
     this.sfxGain = null;
     this.sfxBus = null;
     this.reverb = null;
+    this.reverbHp = null;
     this.reverbIRs = null;
     this.delays = [];
     this.delay = null;
@@ -1637,19 +1638,24 @@ export class Synth {
       this.sfxBus.connect(this.sfxGain);
       this.sfxGain.connect(this.master);
 
-      // Procedural convolution reverb (per-track impulse cached by track id).
+      // Procedural convolution reverb (per-track short room impulse cached by track id).
       this.reverbIRs = new Map();
       this.reverb = ctx.createConvolver();
       this.reverb.buffer = this._reverbFor(this.track);
       this.reverbSend = ctx.createGain();
       this.reverbSend.gain.value = this.track.mix.revSend;
+      this.reverbHp = ctx.createBiquadFilter();
+      this.reverbHp.type = 'highpass';
+      this.reverbHp.frequency.value = 320;
+      this.reverbHp.Q.value = 0.7;
       this.reverbWet = ctx.createGain();
       this.reverbWet.gain.value = this.track.mix.revReturn;
-      this.reverbSend.connect(this.reverb);
+      this.reverbSend.connect(this.reverbHp);
+      this.reverbHp.connect(this.reverb);
       this.reverb.connect(this.reverbWet);
       this.reverbWet.connect(this.musicMix);
 
-      // Stereo tempo delay: two taps (3 and 4.5 sixteenths) with filtered feedback.
+      // Stereo tempo delay: two grid-locked taps (3 and 4 sixteenths) with filtered feedback.
       this.delaySend = ctx.createGain();
       this.delaySend.gain.value = 1;
       const dt = this.track.stepDur * this.track.mix.delaySteps;
@@ -1682,8 +1688,8 @@ export class Synth {
         }
         return { delay: d, filter: f, feedback: g, wet: w, src, panner, baseFb: fb, baseWet: wet };
       };
-      const line1 = makeDelay(dt, 0.34, 0.5, this.track.mix.delayLp, this.track.mix.delayPan);
-      const line2 = makeDelay(dt * 1.5, 0.28, 0.38, this.track.mix.delayLp * 0.8, -this.track.mix.delayPan);
+      const line1 = makeDelay(dt, 0.16, 0.18, this.track.mix.delayLp, this.track.mix.delayPan);
+      const line2 = makeDelay(this.track.stepDur * 4, 0.08, 0.1, this.track.mix.delayLp * 0.78, -this.track.mix.delayPan);
       this.delays = [line1, line2];
       this.delay = line1.delay;
       this.delayFilter = line1.filter;
@@ -1708,19 +1714,34 @@ export class Synth {
     }
   }
 
-  _makeImpulse(seconds, decay, damp = 0.32, seed = 3) {
+  _makeImpulse(seconds, decay, damp = 0.26, seed = 3) {
     const ctx = this.ctx;
     const rate = ctx.sampleRate;
-    const len = Math.floor(rate * seconds);
+    const len = Math.max(1, Math.floor(rate * seconds));
+    const preDelay = Math.min(Math.floor(len * 0.12), Math.floor(rate * 0.015));
+    const tailLen = Math.max(1, len - preDelay);
+    const fadeIn = Math.max(1, Math.floor(rate * 0.004));
+    const fadeOut = Math.max(1, Math.floor(tailLen * 0.08));
+    const hpAlpha = Math.exp((-2 * Math.PI * 220) / rate);
     const buf = ctx.createBuffer(2, len, rate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
       let lp = 0;
-      for (let i = 0; i < len; i++) {
-        const env = Math.pow(1 - i / len, decay);
+      let hpIn = 0;
+      let hpOut = 0;
+      for (let i = preDelay; i < len; i++) {
+        const idx = i - preDelay;
+        const pos = idx / tailLen;
+        const env = Math.exp(-pos * decay);
+        const curDamp = Math.max(0.05, damp * (1 - 0.72 * pos));
         const n = hash01(i, seed * 131 + ch * 97) * 2 - 1;
-        lp += (n - lp) * damp;
-        d[i] = lp * env * (i < 200 ? i / 200 : 1);
+        lp += (n - lp) * curDamp;
+        hpOut = hpAlpha * (hpOut + lp - hpIn);
+        hpIn = lp;
+        let win = 1;
+        if (idx < fadeIn) win = idx / fadeIn;
+        else if (idx > tailLen - fadeOut) win = (tailLen - idx) / fadeOut;
+        d[i] = hpOut * env * win;
       }
     }
     return buf;
@@ -1743,9 +1764,9 @@ export class Synth {
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) {
       const r = hash01(i, 8123);
-      if (r > 0.9994) d[i] = (hash01(i, 55) * 2 - 1) * 0.5;
-      else if (r > 0.996) d[i] = (hash01(i, 66) * 2 - 1) * 0.07;
-      else d[i] = (hash01(i, 77) * 2 - 1) * 0.008;
+      if (r > 0.9996) d[i] = (hash01(i, 55) * 2 - 1) * 0.18;
+      else if (r > 0.9985) d[i] = (hash01(i, 66) * 2 - 1) * 0.03;
+      else d[i] = 0;
     }
     return buf;
   }
@@ -1776,12 +1797,12 @@ export class Synth {
     const now = this.ctx.currentTime;
     const stepDur = this.track.stepDur;
     const dt = stepDur * mix.delaySteps;
-    const fbBoost = this.frenzy ? 1.16 : 1;
-    const wetBoost = this.frenzy ? 1.14 : 1;
+    const fbBoost = this.frenzy ? 1.05 : 1;
+    const wetBoost = this.frenzy ? 1.06 : 1;
     const lp = mix.delayLp;
     const pan = mix.delayPan;
-    const times = [dt, dt * 1.5];
-    const lps = [lp, lp * 0.8];
+    const times = [dt, stepDur * 4];
+    const lps = [lp, lp * 0.78];
     const pans = [pan, -pan];
     this.delays.forEach((line, i) => {
       line.delay.delayTime.cancelScheduledValues(now);
@@ -1993,8 +2014,8 @@ export class Synth {
       this._hat(base, { gain: 0.021, open: 1, decay: 0.1, hp: 6800, lp: 10400, pan: s % 8 === 2 ? 0.18 : -0.16 });
     }
     if (s === 4 || s === 12) {
-      this._clap(base, { gain: 0.045, rev: 0.18, q: 1.2, spread: 0.01 });
-      this._snare(base, { gain: 0.032, tone: 205, decay: 0.07, rev: 0.1, lp: 4600, snap: 0.7 });
+      this._clap(base, { gain: 0.045, rev: 0.06, q: 1.2, spread: 0.01 });
+      this._snare(base, { gain: 0.032, tone: 205, decay: 0.07, rev: 0.04, lp: 4600, snap: 0.7 });
     }
     if (s === 0) this._duckAt(base, 0.16, 0.18);
     for (const ev of events) {
@@ -2002,22 +2023,22 @@ export class Synth {
       if (ev.kind === 'lead') {
         this._lead(t, ev.note + 12, ev.dur * 0.88, {
           gain: Math.min(0.032, ev.gain * 0.34), voice: 'glow', cutoff: 2100, attack: 0.018, release: 0.1,
-          vibrato: 0, delay: 0.24, rev: 0.4, pan: -0.1,
+          vibrato: 0, delay: 0.1, rev: 0.12, pan: -0.1,
         });
       } else if (ev.kind === 'bell' && s % 2 === 0) {
         this._bell(t, ev.note + 12, {
           gain: Math.min(0.024, ev.gain * 0.26), dur: Math.min(1.6, (ev.dur || 1.2) * 0.9), ratio: 3.0, index: 0.6,
-          attack: 0.006, rev: 0.55, del: 0.32, pan: s % 4 === 0 ? 0.22 : -0.22,
+          attack: 0.006, rev: 0.12, del: 0.1, pan: s % 4 === 0 ? 0.22 : -0.22,
         });
       } else if (ev.kind === 'pluck' && s % 2 === 0) {
         this._pluck(t, ev.note + 12, {
           gain: Math.min(0.024, ev.gain * 0.38), dur: Math.max(0.18, ev.dur || stepDur * 1.2), voice: 'soft',
-          cutoff: 2800, rev: 0.4, del: 0.3, pan: s % 4 === 0 ? 0.26 : -0.26,
+          cutoff: 2800, rev: 0.1, del: 0.1, pan: s % 4 === 0 ? 0.26 : -0.26,
         });
       } else if (ev.kind === 'bass' && s % 2 === 0) {
         this._bass(t + stepDur * 0.5, ev.note + 12, {
           gain: Math.min(0.055, ev.gain * 0.34), dur: stepDur * 0.8, voice: 'octave',
-          cutoff: 320, peak: 1050, q: 1.4, rev: 0.02, pan: 0,
+          cutoff: 320, peak: 1050, q: 1.4, rev: 0, pan: 0,
         });
       } else if (ev.kind === 'kick' && ev.gain >= 0.3) {
         this._duckAt(t, 0.1, 0.14);
@@ -2039,13 +2060,13 @@ export class Synth {
     const ctx = this.ctx;
     const dest = bus || this.musicMix;
     node.connect(dest);
-    if (rev > 0) {
+    if (rev >= 0.01) {
       const g = ctx.createGain();
       g.gain.value = rev;
       node.connect(g);
       g.connect(this.reverbSend);
     }
-    if (del > 0) {
+    if (del >= 0.01) {
       const g = ctx.createGain();
       g.gain.value = del;
       node.connect(g);
@@ -2158,7 +2179,7 @@ export class Synth {
     s.connect(bp);
     bp.connect(lpf);
     lpf.connect(g);
-    this._route(g, null, rev + gated * 1.2);
+    this._route(g, null, rev * 0.25);
     const body = ctx.createOscillator();
     body.type = 'triangle';
     body.frequency.setValueAtTime(tone, t);
@@ -2168,27 +2189,27 @@ export class Synth {
     bg.gain.exponentialRampToValueAtTime(gain * 0.9 * snap, t + 0.004);
     bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
     body.connect(bg);
-    this._route(bg, null, rev * 0.5);
+    this._route(bg, null, 0);
     body.start(t);
     body.stop(t + 0.12);
   }
 
   _clap(t, { gain = 0.24, rev = 0.18, q = 1.2, spread = 0.014 } = {}) {
     const ctx = this.ctx;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       const tt = t + i * spread;
       const s = this._noise(tt, 0.09);
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 1150 + i * 160;
+      bp.frequency.value = 1220 + i * 190;
       bp.Q.value = q;
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, tt);
-      g.gain.exponentialRampToValueAtTime(gain * (i === 2 ? 1 : 0.7), tt + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0001, tt + (i === 2 ? 0.17 : 0.025));
+      g.gain.exponentialRampToValueAtTime(gain * (i === 1 ? 1 : 0.72), tt + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + (i === 1 ? 0.14 : 0.025));
       s.connect(bp);
       bp.connect(g);
-      this._route(g, null, rev);
+      this._route(g, null, rev * 0.28);
     }
   }
 
@@ -2248,7 +2269,7 @@ export class Synth {
     o.connect(bp);
     bp.connect(g);
     const out = this._panner(pan, g);
-    this._route(out, null, rev);
+    this._route(out, null, rev * 0.28);
     o.start(t);
     o.stop(t + 0.05);
   }
@@ -2265,7 +2286,7 @@ export class Synth {
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     o.connect(g);
     const out = this._panner(pan, g);
-    this._route(out, null, rev);
+    this._route(out, null, rev * 0.28);
     o.start(t);
     o.stop(t + decay + 0.03);
   }
@@ -2288,7 +2309,7 @@ export class Synth {
       o.stop(t + dur + 0.02);
     }
     const out = this._panner(pan, g);
-    this._route(out, null, rev);
+    this._route(out, null, Math.min(0.25, rev * 0.3));
   }
 
   // -------------------------------------------------------------------------
@@ -2403,10 +2424,10 @@ export class Synth {
     }
     fl.connect(g);
     const out = this._panner(pan, g);
-    this._route(out, null, rev, 0);
+    this._route(out, null, 0, 0);
   }
 
-  _pad(t, notes, dur, { gain = 0.05, voice = 'warm', cutoff = 850, attack = 0.4, release = 0.6, rev = 0.45, chorus = 0.5, pan = 0 } = {}) {
+  _pad(t, notes, dur, { gain = 0.05, voice = 'warm', cutoff = 850, attack = 0.4, release = 0.6, rev = 0.45, pan = 0 } = {}) {
     const ctx = this.ctx;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -2420,16 +2441,15 @@ export class Synth {
     fl.frequency.linearRampToValueAtTime(cutoff, t + dur * 0.45);
     fl.frequency.linearRampToValueAtTime(cutoff * 0.72, t + dur + release);
     fl.connect(g);
-    const mixOut = ctx.createGain();
-    mixOut.gain.value = 1;
-    const spread = voice === 'strings' ? 7 : voice === 'dark' ? 9 : 5;
-    const per = voice === 'dark' ? 0.2 : voice === 'strings' ? 0.24 : 0.18;
-    notes.forEach((n, i) => {
-      for (const [det, type, lvl] of [[-spread, 'sawtooth', per], [spread, 'sawtooth', per], [0, 'triangle', per * 1.25]]) {
+    const spread = voice === 'strings' ? 5 : voice === 'dark' ? 6 : 4;
+    const per = voice === 'dark' ? 0.24 : voice === 'strings' ? 0.26 : 0.22;
+    const voiced = notes.slice(0, 5);
+    voiced.forEach((n, i) => {
+      for (const [det, type, lvl] of [[-spread, 'sawtooth', per * 0.9], [spread, 'triangle', per * 1.15]]) {
         const o = ctx.createOscillator();
         o.type = type;
         o.frequency.value = midiToFreq(n);
-        o.detune.value = det + (i % 2 ? 2 : -2);
+        o.detune.value = det + (i % 2 ? 1.5 : -1.5);
         const og = ctx.createGain();
         og.gain.value = lvl;
         o.connect(og);
@@ -2438,29 +2458,8 @@ export class Synth {
         o.stop(t + dur + release + 0.08);
       }
     });
-    if (chorus > 0) {
-      // Light ensemble effect via two modulated delays.
-      for (const [rate, depth, base] of [[0.31, 0.0022, 0.011], [0.47, 0.0018, 0.017]]) {
-        const d = ctx.createDelay(0.05);
-        d.delayTime.value = base;
-        const lfo = ctx.createOscillator();
-        lfo.frequency.value = rate;
-        const lg = ctx.createGain();
-        lg.gain.value = depth;
-        lfo.connect(lg);
-        lg.connect(d.delayTime);
-        const dg = ctx.createGain();
-        dg.gain.value = chorus * 0.55;
-        g.connect(d);
-        d.connect(dg);
-        dg.connect(mixOut);
-        lfo.start(t);
-        lfo.stop(t + dur + release + 0.08);
-      }
-    }
-    g.connect(mixOut);
-    const out = this._panner(pan, mixOut);
-    this._route(out, null, rev, 0);
+    const out = this._panner(pan, g);
+    this._route(out, null, rev * 0.3, 0);
   }
 
   _pluck(t, note, { gain = 0.1, dur = 0.25, voice = 'marimba', cutoff = 2200, q = 1, rev = 0.35, del = 0.25, pan = 0 } = {}) {
@@ -2681,7 +2680,7 @@ export class Synth {
     s.connect(bp);
     bp.connect(g);
     const out = this._panner(pan, g);
-    this._route(out, null, rev);
+    this._route(out, null, Math.min(0.25, rev * 0.3));
   }
 
   _crackle(t, dur, { gain = 0.018, lp = 5000, hp = 300 } = {}) {
@@ -2691,14 +2690,15 @@ export class Synth {
     s.loop = true;
     const lpf = ctx.createBiquadFilter();
     lpf.type = 'lowpass';
-    lpf.frequency.value = lp;
+    lpf.frequency.value = Math.min(lp, 2800);
     const hpf = ctx.createBiquadFilter();
     hpf.type = 'highpass';
     hpf.frequency.value = hp;
     const g = ctx.createGain();
+    const level = gain * 0.14;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + dur * 0.1);
-    g.gain.setValueAtTime(gain, t + dur * 0.9);
+    g.gain.linearRampToValueAtTime(level, t + dur * 0.1);
+    g.gain.setValueAtTime(level, t + dur * 0.9);
     g.gain.linearRampToValueAtTime(0.0001, t + dur);
     s.connect(hpf);
     hpf.connect(lpf);
@@ -2718,9 +2718,10 @@ export class Synth {
     lpf.type = 'lowpass';
     lpf.frequency.value = lp;
     const g = ctx.createGain();
+    const level = gain * 0.12;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + dur * 0.25);
-    g.gain.setValueAtTime(gain, t + dur * 0.75);
+    g.gain.linearRampToValueAtTime(level, t + dur * 0.25);
+    g.gain.setValueAtTime(level, t + dur * 0.75);
     g.gain.linearRampToValueAtTime(0.0001, t + dur);
     s.connect(hpf);
     hpf.connect(lpf);

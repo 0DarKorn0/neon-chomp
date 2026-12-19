@@ -7,6 +7,9 @@ const EVENT_LABELS = Object.freeze({
     wave: 'FALA',
     noTokens: 'BRAK ŻETONÓW',
     noLife: 'NIE MOŻESZ ODDAĆ OSTATNIEGO ŻYCIA',
+    noShield: 'BRAK TARCZY',
+    noCurses: 'BRAK KLĄTW',
+    noAugments: 'BRAK AUGMENTÓW',
     unavailable: 'NIEDOSTĘPNE',
     resolved: 'Wydarzenie',
     tokensGain: (n) => `+${n} żeton${n === 1 ? '' : n > 1 && n < 5 ? 'y' : 'ów'}`,
@@ -27,6 +30,9 @@ const EVENT_LABELS = Object.freeze({
     wave: 'WAVE',
     noTokens: 'NOT ENOUGH TOKENS',
     noLife: 'YOU CANNOT GIVE YOUR LAST LIFE',
+    noShield: 'NO SHIELD AVAILABLE',
+    noCurses: 'NO CURSES TO PURGE',
+    noAugments: 'NO AUGMENTS TO TEMPER',
     unavailable: 'UNAVAILABLE',
     resolved: 'Event',
     tokensGain: (n) => `+${n} token${n === 1 ? '' : 's'}`,
@@ -58,6 +64,9 @@ export function eventChoiceHint(choice, lang = 'pl') {
   const t = labels(lang);
   if (choice.reason === 'tokens') return t.noTokens;
   if (choice.reason === 'life') return t.noLife;
+  if (choice.reason === 'shield') return t.noShield;
+  if (choice.reason === 'curses') return t.noCurses;
+  if (choice.reason === 'augments') return t.noAugments;
   return t.unavailable;
 }
 
