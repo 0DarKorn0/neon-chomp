@@ -37,6 +37,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   touchSwap: false,
   highContrast: false,
   bigHud: false,
+  colorblind: 'off',
+  uiScale: 100,
   keys: DEFAULT_KEYS,
 });
 
@@ -120,6 +122,8 @@ export function sanitizeSettings(raw) {
   base.touchSwap = raw.touchSwap === undefined ? base.touchSwap : !!raw.touchSwap;
   base.highContrast = !!raw.highContrast;
   base.bigHud = !!raw.bigHud;
+  base.colorblind = ['off', 'deuteranopia', 'protanopia', 'tritanopia'].includes(raw.colorblind) ? raw.colorblind : 'off';
+  base.uiScale = [90, 100, 115].includes(Number(raw.uiScale)) ? Number(raw.uiScale) : 100;
   base.keys = sanitizeKeyMap(raw.keys);
   return base;
 }

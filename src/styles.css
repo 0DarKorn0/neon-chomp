@@ -12846,9 +12846,11 @@ body.high-contrast .event-foot {
 
 /* Zero hover jump / clipping in start menu */
 .menu-content-v11 .character-detail {
-  height: 62px;
-  min-height: 62px;
-  max-height: 62px;
+  height: 84px;
+  min-height: 84px;
+  max-height: 84px;
+  padding: 8px 12px;
+  line-height: 1.24;
   overflow: hidden;
   align-items: center;
 }
@@ -12961,4 +12963,66 @@ body.high-contrast .event-foot {
 
 .weekly-medal.is-bronze {
   background: #e6a972;
+}
+
+
+/* ==========================================================================
+   NEON CHOMP v1.7.0 — UI scale setting (90 / 100 / 115)
+   ========================================================================== */
+html[data-ui-scale='90'] {
+  font-size: 90%;
+}
+
+html[data-ui-scale='115'] {
+  font-size: 115%;
+}
+
+
+/* ==========================================================================
+   NEON CHOMP v1.7.0 addendum — single-row mode strip + side-by-side Continue/Start
+   ========================================================================== */
+#menuModes.segmented {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+
+#menuModes.segmented .mode-tab {
+  min-width: 0;
+  min-height: 30px;
+  height: 32px;
+  padding: 2px 4px;
+  gap: 3px;
+  font-size: 9.5px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-primary-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.menu-primary-row > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.menu-primary-row > .btn[hidden] {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  #menuModes.segmented {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .menu-primary-row {
+    flex-direction: column;
+    gap: 6px;
+  }
 }

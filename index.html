@@ -412,17 +412,19 @@
                     <p id="menuMessage" class="menu-message" hidden></p>
 
                     <div class="menu-actions">
-                      <button id="btnContinue" class="btn btn-continue" type="button" hidden disabled>
-                        <svg class="icon"><use href="#i-clock"></use></svg>
-                        <span class="btn-continue-body">
-                          <span class="btn-label">KONTYNUUJ</span>
-                          <span class="btn-continue-meta"></span>
-                        </span>
-                      </button>
-                      <button id="btnStart" class="btn btn-primary btn-xl" type="button">
-                        <svg class="icon"><use href="#i-play"></use></svg>
-                        <span class="btn-label">ROZPOCZNIJ GRĘ</span>
-                      </button>
+                      <div class="menu-primary-row">
+                        <button id="btnContinue" class="btn btn-continue" type="button" hidden disabled>
+                          <svg class="icon"><use href="#i-clock"></use></svg>
+                          <span class="btn-continue-body">
+                            <span class="btn-label">KONTYNUUJ</span>
+                            <span class="btn-continue-meta"></span>
+                          </span>
+                        </button>
+                        <button id="btnStart" class="btn btn-primary btn-xl" type="button">
+                          <svg class="icon"><use href="#i-play"></use></svg>
+                          <span class="btn-label">ROZPOCZNIJ GRĘ</span>
+                        </button>
+                      </div>
                       <div class="menu-actions-row menu-actions-quiet menu-actions-row-4">
                         <button id="btnCosmetics" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-diamond"></use></svg>
@@ -701,6 +703,23 @@
                         <label class="setting-check">
                           <input id="setTouchSwap" type="checkbox" />
                           <span data-i18n="settings.touchSwap">Zamień strony sterowania dotykowego (D-pad po prawej)</span>
+                        </label>
+                        <label class="setting-row">
+                          <span data-i18n="settings.colorblind">Tryb dla daltonistów</span>
+                          <select id="setColorblind" class="menu-select" aria-label="Tryb dla daltonistów">
+                            <option value="off" data-i18n="settings.cbOff">Wyłączony</option>
+                            <option value="deuteranopia">Deuteranopia</option>
+                            <option value="protanopia">Protanopia</option>
+                            <option value="tritanopia">Tritanopia</option>
+                          </select>
+                        </label>
+                        <label class="setting-row">
+                          <span data-i18n="settings.uiScale">Skala interfejsu</span>
+                          <select id="setUiScale" class="menu-select" aria-label="Skala interfejsu">
+                            <option value="90">90%</option>
+                            <option value="100">100%</option>
+                            <option value="115">115%</option>
+                          </select>
                         </label>
                         <label class="setting-row">
                           <span data-i18n="settings.language">Język</span>

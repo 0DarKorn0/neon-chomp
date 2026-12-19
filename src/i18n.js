@@ -173,6 +173,13 @@ export const STRINGS = Object.freeze({
     'weekly.medal.gold': 'ZŁOTO',
     'weekly.medal.silver': 'SREBRO',
     'weekly.medal.bronze': 'BRĄZ',
+    'settings.colorblind': 'Tryb dla daltonistów',
+    'settings.cbOff': 'Wyłączony',
+    'settings.uiScale': 'Skala interfejsu',
+    'fx.courierSpawn': 'ZŁOTY KURIER!',
+    'fx.courierCaught': 'ZŁOTY KURIER! +2 Ż.',
+    'fx.overchargeStart': 'STREFA 2×!',
+    'fx.bossTelegraph': 'FAZA 2!',
   },
   en: {
     'menu.start': 'START GAME',
@@ -343,6 +350,13 @@ export const STRINGS = Object.freeze({
     'weekly.medal.gold': 'GOLD',
     'weekly.medal.silver': 'SILVER',
     'weekly.medal.bronze': 'BRONZE',
+    'settings.colorblind': 'Colorblind mode',
+    'settings.cbOff': 'Off',
+    'settings.uiScale': 'UI scale',
+    'fx.courierSpawn': 'GOLD COURIER!',
+    'fx.courierCaught': 'GOLD COURIER! +2 TOK.',
+    'fx.overchargeStart': '2× ZONE!',
+    'fx.bossTelegraph': 'PHASE 2!',
   },
 });
 

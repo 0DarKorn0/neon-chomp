@@ -304,6 +304,8 @@ const E = {
   setReduceFx: $('setReduceFx'),
   setHighContrast: $('setHighContrast'),
   setBigHud: $('setBigHud'),
+  setColorblind: $('setColorblind'),
+  setUiScale: $('setUiScale'),
   setVibration: $('setVibration'),
   setTouchSwap: $('setTouchSwap'),
   setLang: $('setLang'),
@@ -713,6 +715,12 @@ function applySettings() {
   if (E.setReduceFx) E.setReduceFx.checked = !!s.reduceFx;
   if (E.setHighContrast) E.setHighContrast.checked = !!s.highContrast;
   if (E.setBigHud) E.setBigHud.checked = !!s.bigHud;
+  if (E.setColorblind) E.setColorblind.value = s.colorblind || 'off';
+  if (E.setUiScale) E.setUiScale.value = String(s.uiScale || 100);
+  document.documentElement.dataset.uiScale = String(s.uiScale || 100);
+  if (typeof renderer !== 'undefined' && renderer && typeof renderer.setColorblind === 'function') {
+    renderer.setColorblind(s.colorblind || 'off');
+  }
   if (E.setVibration) E.setVibration.checked = !!s.vibration;
   if (E.setTouchSwap) E.setTouchSwap.checked = !!s.touchSwap;
   if (E.setLang) E.setLang.value = normalizeLang(s.lang);
@@ -1146,6 +1154,14 @@ function refreshMenu() {
   }
 }
 
+function modeShortLabel(id) {
+  const en = lang() === 'en';
+  const map = en
+    ? { roguelite: 'Roguelite', classic: 'Arcade', daily: 'Daily', bossrush: 'Boss', precision: 'Precision', zen: 'Zen' }
+    : { roguelite: 'Roguelite', classic: 'Arcade', daily: 'Dzienny', bossrush: 'Boss', precision: 'Precyzja', zen: 'Zen' };
+  return map[id] || modeLabel(id);
+}
+
 function buildMenuUI() {
   // Mode tabs.
   E.menuModes.innerHTML = MODE_IDS.map((id) => {
@@ -1153,7 +1169,7 @@ function buildMenuUI() {
     return `
       <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="${escapeAttr(id)}">
         <svg class="icon icon-xs" aria-hidden="true"><use href="#${def.icon}"></use></svg>
-        <span>${escapeHtml(modeLabel(id))}</span>
+        <span>${escapeHtml(modeShortLabel(id))}</span>
       </button>`;
   }).join('');
   E.menuModes.querySelectorAll('.mode-tab').forEach((btn) => {
@@ -4912,6 +4928,39 @@ function processEvents(events) {
         break;
       }
 
+      case 'courierSpawn': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 90, life: 0.55, width: 3 });
+        fx.text(p.x, p.y - 24, tr('fx.courierSpawn', 'ZŁOTY KURIER!'), { color: '#ffd45c', size: 13, life: 1.3 });
+        synth.sfxToken();
+        break;
+      }
+
+      case 'courierCaught': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 130, life: 0.6, width: 3.5 });
+        fx.sparkle(p.x, p.y, '#ffd45c', reduced ? 6 : 16);
+        fx.text(p.x, p.y - 28, tr('fx.courierCaught', 'ZŁOTY KURIER! +2 Ż.'), { color: '#ffd45c', size: 14, life: 1.4 });
+        synth.sfxEvolution();
+        break;
+      }
+
+      case 'overchargeZoneStart': {
+        const p = toS(e.cx ?? game.pac.x, e.cy ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 150, life: 0.65, width: 3.5 });
+        fx.text(p.x, p.y - 28, tr('fx.overchargeStart', 'STREFA 2×!'), { color: '#ffd45c', size: 15, life: 1.35 });
+        synth.sfxCrit();
+        break;
+      }
+
+      case 'bossTelegraph': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ff4f6d', radius: 140, life: 0.7, width: 4 });
+        fx.text(p.x, p.y - 34, tr('fx.bossTelegraph', 'FAZA 2!'), { color: '#ff4f6d', size: 15, life: 1.2 });
+        synth.sfxBossPhase();
+        break;
+      }
+
       case 'zenBump': {
         const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
         fx.ring(p.x, p.y, { color: '#8dffdc', radius: 85, life: 0.45, width: 2.6 });
@@ -5906,6 +5955,16 @@ function bindEvents() {
   E.setBigHud.addEventListener('change', () => {
     applySettingChange({ bigHud: !!E.setBigHud.checked }, { sfx: true });
   });
+  if (E.setColorblind) {
+    E.setColorblind.addEventListener('change', () => {
+      applySettingChange({ colorblind: E.setColorblind.value }, { sfx: true });
+    });
+  }
+  if (E.setUiScale) {
+    E.setUiScale.addEventListener('change', () => {
+      applySettingChange({ uiScale: Number(E.setUiScale.value) || 100 }, { sfx: true });
+    });
+  }
   E.setVibration.addEventListener('change', () => {
     applySettingChange({ vibration: !!E.setVibration.checked }, { sfx: true });
     if (save.settings.vibration) vibrate(25, true);

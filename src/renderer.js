@@ -147,6 +147,7 @@ export class Renderer {
     this.trailAcc = 0;
     this.cosmeticPalette = COSMETIC_PALETTE_COLORS[DEFAULT_EQUIPPED.palette];
     this.trailStyle = TRAIL_STYLES[DEFAULT_EQUIPPED.trail];
+    this.colorblindMode = 'off';
     this.stars = [];
     this.motes = [];
     this.cols = 28;
@@ -158,6 +159,10 @@ export class Renderer {
     this.geometryKey = '';
     this.resize();
     this.initBackground();
+  }
+
+  setColorblind(mode) {
+    this.colorblindMode = ['off', 'deuteranopia', 'protanopia', 'tritanopia'].includes(mode) ? mode : 'off';
   }
 
   setCosmetics(equipped) {
@@ -1434,6 +1439,18 @@ export class Renderer {
         bottomColor = '#1f36c9';
         glowColor = '#3d75ff';
       }
+    } else if (this.colorblindMode && this.colorblindMode !== 'off' && !isBoss) {
+      // Okabe-Ito colorblind-safe distinct ghost colors
+      const cbPalette = [
+        ['#e69f00', '#996800', '#ffb833'],
+        ['#56b4e9', '#1e6e9e', '#80ccff'],
+        ['#cc79a7', '#7a3f62', '#e6a0c8'],
+        ['#009e73', '#005c43', '#2fd4a5'],
+      ];
+      const entry = cbPalette[(ghost.index || 0) % cbPalette.length];
+      topColor = entry[0];
+      bottomColor = entry[1];
+      glowColor = entry[2];
     } else {
       topColor = ghost.color;
       bottomColor = ghost.color2;
@@ -1668,6 +1685,69 @@ export class Renderer {
 
       this.drawBossCrown(ctx, x, y, R, k, t, edible, this.bossCrownPalette(ghost));
       this.drawBossTag(ctx, x, y, R, k, miniboss ? 'MINI-BOSS' : 'BOSS');
+
+      // Boss armor pips (always visible even when edible)
+      if (ghost.maxArmor > 0) {
+        ctx.save();
+        const pipW = Math.max(3, 4.5 * k);
+        const gap = Math.max(1.5, 2.2 * k);
+        const total = ghost.maxArmor * pipW + (ghost.maxArmor - 1) * gap;
+        const startX = x - total / 2 + pipW / 2;
+        const py = y - R * 1.9;
+        for (let i = 0; i < ghost.maxArmor; i++) {
+          ctx.fillStyle = i < ghost.armor ? '#ffd45c' : 'rgba(255,212,92,0.22)';
+          ctx.strokeStyle = '#0b0a1f';
+          ctx.lineWidth = 1 * k;
+          ctx.beginPath();
+          ctx.arc(startX + i * (pipW + gap), py, pipW * 0.5, 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Boss Phase 2 telegraph warning ring
+      if ((ghost.telegraphTimer || 0) > 0) {
+        const prog = clamp01(1 - ghost.telegraphTimer / 0.9);
+        ctx.save();
+        ctx.strokeStyle = withAlpha('#ff4f6d', 0.9 - prog * 0.45);
+        ctx.lineWidth = Math.max(2.5, (4.5 - prog * 2) * k);
+        ctx.beginPath();
+        ctx.arc(x, y, R + (10 + prog * 26) * k, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Colorblind shape badge on regular ghosts
+    if (this.colorblindMode && this.colorblindMode !== 'off' && !ghost.boss && !edible) {
+      const shape = (ghost.index || 0) % 4;
+      const sy = y + R * 1.28;
+      const sr = 3.2 * k;
+      ctx.save();
+      ctx.fillStyle = topColor;
+      ctx.strokeStyle = '#0b0a1f';
+      ctx.lineWidth = 1 * k;
+      ctx.beginPath();
+      if (shape === 0) {
+        ctx.moveTo(x, sy - sr);
+        ctx.lineTo(x + sr, sy + sr);
+        ctx.lineTo(x - sr, sy + sr);
+        ctx.closePath();
+      } else if (shape === 1) {
+        ctx.rect(x - sr, sy - sr, sr * 2, sr * 2);
+      } else if (shape === 2) {
+        ctx.moveTo(x, sy - sr);
+        ctx.lineTo(x + sr, sy);
+        ctx.lineTo(x, sy + sr);
+        ctx.lineTo(x - sr, sy);
+        ctx.closePath();
+      } else {
+        ctx.arc(x, sy, sr, 0, TAU);
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Armour pips (bosses show a dedicated HUD bar, regular armoured foes show pips).
@@ -2603,8 +2683,117 @@ export class Renderer {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this.getBackgroundLayer(biome), 0, 0);
     g.drawImage(this.getWallLayer(biome, mazeRows), 0, 0);
+    this.bakeBiomeAccents(g, biome, mazeRows, dpr);
     cacheSetLimited(this.staticLayerCache, key, { rows: mazeRows, canvas: layer }, 4);
     return layer;
+  }
+
+  bakeBiomeAccents(g, biome, mazeRows, dpr) {
+    if (!biome || !Array.isArray(mazeRows)) return;
+    g.save();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const col = withAlpha(biome.accent || '#3ff2ff', 0.24);
+    g.fillStyle = col;
+    g.strokeStyle = col;
+    g.lineWidth = 1;
+    const rows = mazeRows.length;
+    const cols = mazeRows[0] ? mazeRows[0].length : 0;
+    for (let r = 0; r < rows; r += 3) {
+      const row = mazeRows[r];
+      for (let c = 0; c < cols; c += 3) {
+        if (row[c] !== '#') continue;
+        const px = this.padX + (c + 0.5) * this.tile;
+        const py = this.padY + (r + 0.5) * this.tile;
+        if (biome.id === 'cathedral') {
+          g.beginPath();
+          g.moveTo(px, py - 2.4);
+          g.lineTo(px + 2.4, py);
+          g.lineTo(px, py + 2.4);
+          g.lineTo(px - 2.4, py);
+          g.closePath();
+          g.fill();
+        } else if (biome.id === 'reactor') {
+          g.fillRect(px - 2.6, py - 0.8, 5.2, 1.6);
+        } else if (biome.id === 'void') {
+          g.beginPath();
+          g.moveTo(px - 2.5, py);
+          g.lineTo(px + 2.5, py);
+          g.moveTo(px, py - 2.5);
+          g.lineTo(px, py + 2.5);
+          g.stroke();
+        } else {
+          g.beginPath();
+          g.arc(px, py, 1.4, 0, TAU);
+          g.fill();
+        }
+      }
+    }
+    g.restore();
+  }
+
+  drawOverchargeZone(ctx, game) {
+    const z = game && game.overchargeZone;
+    if (!z || (z.timer || 0) <= 0) return;
+    const p = this.w2s(z.cx, z.cy);
+    const half = (z.r || 3.5) * this.tile;
+    const br = Math.min(18, half * 0.35);
+    const pulse = 0.6 + 0.3 * Math.sin(this.time * 8);
+    ctx.save();
+    ctx.fillStyle = withAlpha('#ffd45c', 0.08);
+    ctx.fillRect(p.x - half, p.y - half, half * 2, half * 2);
+    ctx.strokeStyle = withAlpha('#ffd45c', pulse);
+    ctx.lineWidth = 2.4 * this.scale;
+    ctx.beginPath();
+    // 4 crisp corner brackets
+    ctx.moveTo(p.x - half, p.y - half + br);
+    ctx.lineTo(p.x - half, p.y - half);
+    ctx.lineTo(p.x - half + br, p.y - half);
+    ctx.moveTo(p.x + half - br, p.y - half);
+    ctx.lineTo(p.x + half, p.y - half);
+    ctx.lineTo(p.x + half, p.y - half + br);
+    ctx.moveTo(p.x + half, p.y + half - br);
+    ctx.lineTo(p.x + half, p.y + half);
+    ctx.lineTo(p.x + half - br, p.y + half);
+    ctx.moveTo(p.x - half + br, p.y + half);
+    ctx.lineTo(p.x - half, p.y + half);
+    ctx.lineTo(p.x - half, p.y + half - br);
+    ctx.stroke();
+    ctx.font = `700 ${Math.round(12 * this.scale)}px "Space Mono", monospace`;
+    ctx.fillStyle = '#ffe14a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('2×', p.x, p.y - half + 4);
+    ctx.restore();
+  }
+
+  drawGoldCourier(ctx, game) {
+    const c = game && game.goldCourier;
+    if (!c || (c.timer || 0) <= 0) return;
+    const p = this.w2s(c.x, c.y);
+    const k = this.scale;
+    const pulse = 0.85 + 0.15 * Math.sin(this.time * 12);
+    ctx.save();
+    ctx.strokeStyle = withAlpha('#ffd45c', 0.65);
+    ctx.lineWidth = 1.8 * k;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 12.5 * k * pulse, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd45c';
+    ctx.strokeStyle = '#0b0a1f';
+    ctx.lineWidth = 1.6 * k;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - 8 * k);
+    ctx.lineTo(p.x + 8 * k, p.y);
+    ctx.lineTo(p.x, p.y + 8 * k);
+    ctx.lineTo(p.x - 8 * k, p.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fffde2';
+    ctx.beginPath();
+    ctx.arc(p.x - 2 * k, p.y - 2 * k, 2.2 * k, 0, TAU);
+    ctx.fill();
+    ctx.restore();
   }
 
   // -------------------------------------------------------------------------
@@ -2646,8 +2835,10 @@ export class Renderer {
     }
 
     this.drawHazards(ctx, game);
+    this.drawOverchargeZone(ctx, game);
     this.drawPellets(ctx, game, biome);
     this.drawFruit(ctx, game);
+    this.drawGoldCourier(ctx, game);
     this.drawFakeShadows(ctx, game);
     this.drawPowerZones(ctx, game);
     this.drawActiveBeam(ctx, game);

@@ -33,6 +33,12 @@ Alternatywnie na Windows: kliknij dwukrotnie `start.cmd`. Inny port: `npm start 
 
 > Nie otwieraj `index.html` dwuklikiem (`file://`) — przeglądarki blokują wtedy zewnętrzne moduły ES i fonty. Do otwierania z dysku służy `neon-chomp-offline.html`; `index.html` wymaga `http://` lub `https://`. PWA (manifest, ikony dotykowe, service worker) ładuje się wyłącznie na `http:`/`https:` — plik offline pozostaje w 100% samowystarczalny i nie wykonuje żadnych żądań sieciowych.
 
+## Co nowego w wersji 1.7.0
+
+Wydanie „Żywy Labirynt i Dostępność”: zdarzenia śród-falowe (`Złoty Kurier`, `Strefa Przeciążenia 2×`), telegraf fazy 2 bossa z podpisowym twistem, paski pancerza nad bossem, tryb daltonizmu (`Okabe-Ito` + znaczniki kształtów), skala UI (`90% / 100% / 115%`), pre-baked akcenty architektoniczne biomów w `staticLayer`, pasek 6 trybów w jednym rzędzie oraz przyciski `KONTYNUUJ` + `ROZPOCZNIJ GRĘ` obok siebie.
+
+Stan wydania: **264 testy** (`npm test`) w 16 plikach, **15/15 e2e**, **6/6 viewportów** w `npm run visual`, offline `neon-chomp-offline.html` z 40 modułami (1795 KB), cache PWA `neon-chomp-v1.7.0`.
+
 ## Co nowego w wersji 1.6.0
 
 Wydanie „Synergie Mocy i Nowe Tryby”: poprawka błędu pancerza bossów, 10 podwójnych kombosów mocy, 2 nowe tryby gry (`Precyzja` i `Zen`), medale wyzwań tygodniowych oraz dopieszczony balans 14 mocy i 6 kapsuł.

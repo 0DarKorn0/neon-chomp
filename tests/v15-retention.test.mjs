@@ -278,3 +278,17 @@ test('v16.0 modes: precision & zen modeStats, spark multipliers and weekly medal
   assert.equal(rows.find((r) => r.week === 'W202652').medal, 'silver');
   assert.equal(rows.find((r) => r.week === 'W202653').medal, 'bronze');
 });
+
+test('v1.7.0 accessibility settings: colorblind and uiScale defaults and sanitization', () => {
+  const base = defaultSave();
+  assert.equal(base.settings.colorblind, 'off');
+  assert.equal(base.settings.uiScale, 100);
+
+  const valid = normalizeSave({ settings: { colorblind: 'deuteranopia', uiScale: 115 } });
+  assert.equal(valid.settings.colorblind, 'deuteranopia');
+  assert.equal(valid.settings.uiScale, 115);
+
+  const dirty = normalizeSave({ settings: { colorblind: 'invalid-mode', uiScale: 250 } });
+  assert.equal(dirty.settings.colorblind, 'off');
+  assert.equal(dirty.settings.uiScale, 100);
+});

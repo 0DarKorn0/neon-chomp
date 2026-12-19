@@ -344,6 +344,10 @@ export class Game {
     this.pacHistoryTimer = 0;
     this.powerZones = [];
     this.activeBeam = null;
+    this.goldCourier = null;
+    this.courierSpawnedThisWave = false;
+    this.overchargeZone = null;
+    this.overchargeSpawnedThisWave = false;
     this.aegisTimer = 0;
     this.sprintTimer = 0;
     this.sprintBoost = 0;
@@ -710,6 +714,10 @@ export class Game {
     this.fakeShadows = [];
     this.powerZones = [];
     this.activeBeam = null;
+    this.goldCourier = null;
+    this.courierSpawnedThisWave = false;
+    this.overchargeZone = null;
+    this.overchargeSpawnedThisWave = false;
     this.aegisTimer = 0;
     this.sprintTimer = 0;
     this.sprintBoost = 0;
@@ -1619,6 +1627,10 @@ export class Game {
       pacHistory: Array.isArray(this.pacHistory) ? this.pacHistory.map((p) => ({ x: p.x, y: p.y })) : [],
       powerZones: Array.isArray(this.powerZones) ? plainClone(this.powerZones) : [],
       activeBeam: this.activeBeam ? { ...this.activeBeam } : null,
+      goldCourier: this.goldCourier ? { ...this.goldCourier, dir: { ...this.goldCourier.dir } } : null,
+      courierSpawnedThisWave: !!this.courierSpawnedThisWave,
+      overchargeZone: this.overchargeZone ? { ...this.overchargeZone } : null,
+      overchargeSpawnedThisWave: !!this.overchargeSpawnedThisWave,
       aegisTimer: this.aegisTimer || 0,
       sprintTimer: this.sprintTimer || 0,
       sprintBoost: this.sprintBoost || 0,
@@ -1946,6 +1958,39 @@ export class Game {
       this.sprintTimer = Math.max(0, numOr(snapshot.sprintTimer, 0));
       this.sprintBoost = Math.max(0, numOr(snapshot.sprintBoost, 0));
       this.sprintMagnet = Math.max(0, numOr(snapshot.sprintMagnet, 0));
+      this.courierSpawnedThisWave = !!snapshot.courierSpawnedThisWave;
+      this.overchargeSpawnedThisWave = !!snapshot.overchargeSpawnedThisWave;
+      this.goldCourier =
+        snapshot.goldCourier &&
+        typeof snapshot.goldCourier === 'object' &&
+        numOr(snapshot.goldCourier.timer, 0) > 0
+          ? {
+              x: numOr(snapshot.goldCourier.x, this.maze.pacStart.x),
+              y: numOr(snapshot.goldCourier.y, this.maze.pacStart.y),
+              dir:
+                snapshot.goldCourier.dir && typeof snapshot.goldCourier.dir === 'object'
+                  ? {
+                      x: numOr(snapshot.goldCourier.dir.x, 1),
+                      y: numOr(snapshot.goldCourier.dir.y, 0),
+                    }
+                  : { x: 1, y: 0 },
+              speed: Math.max(2, Math.min(10, numOr(snapshot.goldCourier.speed, 6.2))),
+              timer: Math.max(0, numOr(snapshot.goldCourier.timer, 12)),
+              maxTimer: Math.max(1, numOr(snapshot.goldCourier.maxTimer, 12)),
+            }
+          : null;
+      this.overchargeZone =
+        snapshot.overchargeZone &&
+        typeof snapshot.overchargeZone === 'object' &&
+        numOr(snapshot.overchargeZone.timer, 0) > 0
+          ? {
+              cx: numOr(snapshot.overchargeZone.cx, this.maze.pacStart.x),
+              cy: numOr(snapshot.overchargeZone.cy, this.maze.pacStart.y),
+              r: Math.max(1, Math.min(8, numOr(snapshot.overchargeZone.r, 3.5))),
+              timer: Math.max(0, numOr(snapshot.overchargeZone.timer, 10)),
+              maxTimer: Math.max(1, numOr(snapshot.overchargeZone.maxTimer, 10)),
+            }
+          : null;
       this.dashTimer = Math.max(0, numOr(snapshot.dashTimer, 0));
       this.dashSpeed = Math.max(0.5, numOr(snapshot.dashSpeed, 1.6));
       this.freezeTimer = Math.max(0, numOr(snapshot.freezeTimer, 0));
@@ -2115,12 +2160,19 @@ export class Game {
     return this.ghosts.find((ghost) => ghost.id === id) || null;
   }
 
+  isPacInOverchargeZone() {
+    const z = this.overchargeZone;
+    if (!z || z.timer <= 0) return false;
+    return Math.hypot(this.pac.x - z.cx, this.pac.y - z.cy) <= z.r;
+  }
+
   getGlobalScoreMult() {
     let mult = this.stats.scoreMult;
     if (this.frenzyTimer > 0) mult *= this.stats.frenzyScoreMult;
     if (this.feverTimer > 0) mult *= 1.5 + this.stats.crystalFeverBonus;
     if (this.stats.clutch && this.lives === 1) mult *= this.stats.clutchMult;
     mult *= this.stats.riskScoreMult;
+    if (this.isPacInOverchargeZone()) mult *= 2;
     if (this.stats.mirrorReward && this.mutator) {
       if (this.mutator.id === 'mirror') mult *= 1.25;
       else if (
@@ -3176,6 +3228,7 @@ export class Game {
       this.activeBeam.timer -= dt;
       if (this.activeBeam.timer <= 0) this.activeBeam = null;
     }
+    this.updateMidWaveEncounters(dt);
     // Record deterministic Pac-Man path history for Recall (every 0.25s, up to 12 entries).
     this.pacHistoryTimer = (this.pacHistoryTimer || 0) + dt;
     if (this.pacHistoryTimer >= 0.25) {
@@ -3356,12 +3409,14 @@ export class Game {
     const lastStandRate =
       this.lives === 1 ? 1 + Math.max(0, this.stats.lastStandFrenzy || 0) : 1;
     const overflowMult = isOverflowDuringFrenzy ? 0.5 : 1;
+    const zoneMult = this.isPacInOverchargeZone() ? 1.5 : 1;
     const scaled =
       amount *
       this.stats.frenzyRateMult *
       lastStandRate *
       Math.max(0.2, mutRate) *
-      overflowMult;
+      overflowMult *
+      zoneMult;
     const before = this.frenzyMeter;
     this.addFrenzyMeter(scaled);
     if (before < 100 && this.frenzyMeter >= 100) this.emit('frenzyReady');
@@ -4038,6 +4093,13 @@ export class Game {
 
     if ((ghost.hitCooldown || 0) > 0) {
       ghost.hitCooldown = Math.max(0, ghost.hitCooldown - dt);
+    }
+    if ((ghost.telegraphTimer || 0) > 0) {
+      ghost.telegraphTimer = Math.max(0, ghost.telegraphTimer - dt);
+      if (ghost.telegraphTimer <= 0 && ghost.telegraphPending) {
+        ghost.telegraphPending = false;
+        this.triggerBossPhase2Twist(ghost);
+      }
     }
 
     if (ghost.state !== 'normal') {
@@ -4791,11 +4853,156 @@ export class Game {
             y: ghost.y,
             boss: true,
           });
+          if (newPhase === 2) {
+            ghost.telegraphTimer = 0.9;
+            ghost.telegraphPending = true;
+            this.emit('bossTelegraph', {
+              id: ghost.id,
+              name: ghost.name,
+              style: ghost.bossStyle || ghost.id,
+              x: ghost.x,
+              y: ghost.y,
+            });
+          }
         }
       }
       return;
     }
     this.eatGhost(ghost);
+  }
+
+  triggerBossPhase2Twist(ghost) {
+    if (!ghost || !ghost.boss) return;
+    const style = ghost.bossStyle || ghost.id;
+    if (ghost.id === 'harbinger' || style === 'teleport') {
+      this.wraithTeleport(ghost);
+    } else if (ghost.id === 'ashlord' || style === 'charge') {
+      ghost.dashing = 1.8;
+    } else if (ghost.id === 'architect' || style === 'summon') {
+      if (typeof this.placeGuardBlocks === 'function') {
+        this.placeGuardBlocks(ghost, 1);
+      } else {
+        this.summonMinions(ghost, 1);
+      }
+    } else {
+      this.summonMinions(ghost, 1);
+    }
+  }
+
+  updateMidWaveEncounters(dt) {
+    if (this.state !== 'playing' || !this.isRogueliteLike() || !this.maze) return;
+    const total = Math.max(1, this.maze.totalPellets || 1);
+    const ratio = this.pelletsRemaining / total;
+
+    // 1) Złoty Kurier: non-boss waves >= 2, once per wave at ~45% remaining pellets.
+    if (
+      !this.courierSpawnedThisWave &&
+      !this.goldCourier &&
+      this.level >= 2 &&
+      !isBossLevel(this.level) &&
+      ratio <= 0.45
+    ) {
+      const candidates = [];
+      for (let r = 1; r < this.maze.rowCount - 1; r++) {
+        for (let c = 1; c < this.maze.cols - 1; c++) {
+          if (!isPacWalkable(this.maze.rows, c, r)) continue;
+          const d = Math.hypot(c - this.pac.x, r - this.pac.y);
+          if (d >= 7) candidates.push({ x: c, y: r });
+        }
+      }
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(this.rng() * candidates.length) % candidates.length];
+        this.goldCourier = {
+          x: pick.x,
+          y: pick.y,
+          dir: { x: 1, y: 0 },
+          speed: 6.2,
+          timer: 12,
+          maxTimer: 12,
+        };
+        this.courierSpawnedThisWave = true;
+        this.emit('courierSpawn', { x: pick.x, y: pick.y });
+      }
+    }
+
+    if (this.goldCourier) {
+      const c = this.goldCourier;
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        this.goldCourier = null;
+      } else {
+        // Greedy flee from Pac-Man along walkable tiles with deterministic rng tie-breaking.
+        const step = c.speed * dt;
+        const cx = Math.round(c.x);
+        const cy = Math.round(c.y);
+        if (Math.hypot(c.x - cx, c.y - cy) <= Math.max(0.08, step)) {
+          let bestDist = -1;
+          const options = [];
+          for (const d of DIR_LIST) {
+            const nx = wrapCol(cx + d.x, this.maze.cols);
+            const ny = cy + d.y;
+            if (ny < 0 || ny >= this.maze.rowCount) continue;
+            if (!isPacWalkable(this.maze.rows, nx, ny)) continue;
+            const dist = Math.hypot(nx - this.pac.x, ny - this.pac.y);
+            if (dist > bestDist + 1e-6) {
+              bestDist = dist;
+              options.length = 0;
+              options.push(d);
+            } else if (Math.abs(dist - bestDist) <= 1e-6) {
+              options.push(d);
+            }
+          }
+          if (options.length > 0) {
+            c.dir = cloneDir(options[Math.floor(this.rng() * options.length) % options.length]);
+          }
+        }
+        const nx = c.x + (c.dir.x || 0) * step;
+        const ny = c.y + (c.dir.y || 0) * step;
+        const testC = wrapCol(Math.round(nx), this.maze.cols);
+        const testR = Math.round(ny);
+        if (
+          testR >= 0 &&
+          testR < this.maze.rowCount &&
+          isPacWalkable(this.maze.rows, testC, testR)
+        ) {
+          c.x = nx < 0 ? nx + this.maze.cols : nx >= this.maze.cols ? nx - this.maze.cols : nx;
+          c.y = ny;
+        }
+        if (Math.hypot(c.x - this.pac.x, c.y - this.pac.y) <= COLLISION_DIST) {
+          const cxPos = c.x;
+          const cyPos = c.y;
+          this.goldCourier = null;
+          this.addTokens(2, 'courier');
+          this.addScore(600, { raw: true });
+          this.addFrenzy(20);
+          this.emit('courierCaught', { x: cxPos, y: cyPos, tokens: 2, score: 600 });
+        }
+      }
+    }
+
+    // 2) Strefa Przeciążenia: waves >= 3, once per wave at ~65% remaining pellets.
+    if (
+      !this.overchargeSpawnedThisWave &&
+      !this.overchargeZone &&
+      this.level >= 3 &&
+      ratio <= 0.65
+    ) {
+      const uneaten = (this.maze.pellets || []).filter((p) => !p.eaten && p.type === 'dot');
+      if (uneaten.length > 0) {
+        const pick = uneaten[Math.floor(this.rng() * uneaten.length) % uneaten.length];
+        this.overchargeZone = { cx: pick.c, cy: pick.r, r: 3.5, timer: 10, maxTimer: 10 };
+        this.overchargeSpawnedThisWave = true;
+        this.emit('overchargeZoneStart', { cx: pick.c, cy: pick.r, r: 3.5 });
+      }
+    }
+
+    if (this.overchargeZone) {
+      this.overchargeZone.timer -= dt;
+      if (this.overchargeZone.timer <= 0) {
+        this.overchargeZone = null;
+        this.emit('overchargeZoneEnd', {});
+      }
+    }
   }
 
   eatGhost(ghost) {
