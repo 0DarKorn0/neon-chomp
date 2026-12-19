@@ -12908,6 +12908,75 @@ body.high-contrast .event-foot {
   }
 }
 
+
+/* ==========================================================================
+   NEON CHOMP v1.6.0 — 3x2 mode grid (6 modes), dual-power combo pill, medals
+   ========================================================================== */
+#menuModes.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#menuModes.segmented .mode-tab {
+  min-width: 0;
+  padding: 4px 5px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.power-combo-pill {
+  margin-top: 2px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1.5px solid var(--ink);
+  background: #ffe14a;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.power-combo-pill[hidden] {
+  display: none;
+}
+
+.draft-syn-badge.is-power-combo {
+  background: #ffcf4d;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.weekly-medal {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.weekly-medal.is-gold {
+  background: #ffd45c;
+}
+
+.weekly-medal.is-silver {
+  background: #d8e2f0;
+}
+
+.weekly-medal.is-bronze {
+  background: #e6a972;
+}
+
 </style>
   </head>
   <body>
@@ -13190,6 +13259,7 @@ body.high-contrast .event-foot {
               <span class="pill token-pill" title="Żetony zdobyte w tym biegu"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="uiTokens">0</b></span>
             </div>
             <div id="abilityRow" class="ability-row ability-dock-row"></div>
+            <div id="uiPowerCombo" class="power-combo-pill" hidden></div>
           </section>
 
           <section class="hud-card combo-card">
@@ -14490,7 +14560,7 @@ __mods["src/modes.js"] = function (__m, __e, __require) {
 // Game modes, deterministic seeds, daily/weekly challenges and ascension.
 // Pure module (no DOM, no timers) — safe for engine, UI and Node tests.
 
-const MODE_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
+const MODE_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen']);
 
 const MODE_DEFS = Object.freeze({
   roguelite: {
@@ -14520,6 +14590,20 @@ const MODE_DEFS = Object.freeze({
     short: 'BOSS RUSH',
     icon: 'i-crown',
     desc: 'Same walki z bossami i mini-bossami. Liczy się czas i wynik.',
+  },
+  precision: {
+    id: 'precision',
+    name: 'PRECYZJA',
+    short: 'PRECYZJA',
+    icon: 'i-crit',
+    desc: '1 życie, brak tarcz i dodatkowych żyć, +10% prędkości. Czysta perfekcja.',
+  },
+  zen: {
+    id: 'zen',
+    name: 'ZEN',
+    short: 'ZEN',
+    icon: 'i-heart',
+    desc: 'Bez śmierci: duchy delikatnie wracają do domu. Idealny do nauki i testowania buildów.',
   },
 });
 
@@ -14642,6 +14726,49 @@ function weeklySeed(date = new Date()) {
 }
 
 // ---------------------------------------------------------------------------
+// Weekly challenge preset & medals
+// ---------------------------------------------------------------------------
+const WEEKLY_MEDALS = Object.freeze({
+  bronze: 5000,
+  silver: 15000,
+  gold: 30000,
+});
+
+const WEEKLY_CAPSULES = Object.freeze(['classic', 'glutton', 'engineer', 'wraith', 'collector', 'alchemist']);
+const WEEKLY_MUTATORS = Object.freeze([
+  'frenzyStorm',
+  'glassDots',
+  'crystalBloom',
+  'hunt',
+  'swarm',
+  'doubleTrouble',
+  'goldenHour',
+  'rushHour',
+]);
+
+function weeklyMedalForScore(score) {
+  const s = Math.max(0, Number(score) || 0);
+  if (s >= WEEKLY_MEDALS.gold) return 'gold';
+  if (s >= WEEKLY_MEDALS.silver) return 'silver';
+  if (s >= WEEKLY_MEDALS.bronze) return 'bronze';
+  return null;
+}
+
+function getWeeklyChallenge(weekKey = weeklySeed()) {
+  const key = normalizeSeed(weekKey) || weeklySeed();
+  const h = hashString(`WEEKLY:${key}`);
+  const capsule = WEEKLY_CAPSULES[h % WEEKLY_CAPSULES.length];
+  const mutatorId = WEEKLY_MUTATORS[(h >>> 5) % WEEKLY_MUTATORS.length];
+  return {
+    weekKey: key,
+    seed: key,
+    capsule,
+    mutatorId,
+    medals: WEEKLY_MEDALS,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Ascension 0..10
 // ---------------------------------------------------------------------------
 const ASCENSION_MAX = 10;
@@ -14740,6 +14867,9 @@ function displaySeed(seed) {
   __e.weekKeyUTC = weekKeyUTC;
   __e.dailySeed = dailySeed;
   __e.weeklySeed = weeklySeed;
+  __e.WEEKLY_MEDALS = WEEKLY_MEDALS;
+  __e.weeklyMedalForScore = weeklyMedalForScore;
+  __e.getWeeklyChallenge = getWeeklyChallenge;
   __e.ASCENSION_MAX = ASCENSION_MAX;
   __e.ASCENSION_DEFS = ASCENSION_DEFS;
   __e.clampAscension = clampAscension;
@@ -18642,8 +18772,8 @@ const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Krótki zryw z nietykalnością. Przebija się przez korytarze.',
     descEn: 'Short invulnerable burst that zips through corridors.',
-    chargePerSec: 5.5,
-    chargeRate: 5.5,
+    chargePerSec: 6.2,
+    chargeRate: 6.2,
     duration: 0.38,
     invuln: 0.45,
     speedMult: 1.6,
@@ -18660,8 +18790,8 @@ const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Skok przez ścianę do najbliższego korytarza przed Tobą (lub 3 kratki w przód) z krótką nietykalnością.',
     descEn: 'Phase across one wall tile ahead (or 3 tiles forward) with brief invulnerability.',
-    chargePerSec: 5.0,
-    chargeRate: 5.0,
+    chargePerSec: 6.0,
+    chargeRate: 6.0,
     distance: 3,
     invuln: 0.35,
   },
@@ -18677,8 +18807,8 @@ const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Cofa Pac-Mana o ~2,5 s w historii ruchu, daje 0,8 s nietykalności i odpycha bliskie duchy.',
     descEn: 'Rewinds ~2.5s back along your path with 0.8s invulnerability and knockback.',
-    chargePerSec: 4.2,
-    chargeRate: 4.2,
+    chargePerSec: 5.2,
+    chargeRate: 5.2,
     invuln: 0.8,
     radius: 2.2,
   },
@@ -18694,8 +18824,8 @@ const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Przez 3 s zwiększa prędkość o +35% i włącza magnes na kropki (1,5 kratki).',
     descEn: 'Grants +35% speed and a 1.5-tile dot magnet for 3s.',
-    chargePerSec: 4.8,
-    chargeRate: 4.8,
+    chargePerSec: 5.6,
+    chargeRate: 5.6,
     duration: 3.0,
     speedBoost: 0.35,
     magnetRadius: 1.5,
@@ -18712,9 +18842,9 @@ const ABILITY_DEFS = Object.freeze({
     category: 'offense',
     desc: 'Fala energii odsyła zwykłe duchy do domu i uszkadza pancerz bossów.',
     descEn: 'Shockwave sends normal ghosts home and strips boss armor.',
-    chargePerSec: 3.4,
-    chargeRate: 3.4,
-    radius: 4.2,
+    chargePerSec: 4.0,
+    chargeRate: 4.0,
+    radius: 4.0,
     armorDamage: 1,
   },
   freeze: {
@@ -18729,9 +18859,9 @@ const ABILITY_DEFS = Object.freeze({
     category: 'control',
     desc: 'Spowalnia wszystkie duchy na kilka sekund i wydłuża aktywną Moc o +1 s.',
     descEn: 'Slows all ghosts for several seconds and extends active Power by +1s.',
-    chargePerSec: 4.0,
-    chargeRate: 4.0,
-    duration: 4.2,
+    chargePerSec: 4.4,
+    chargeRate: 4.4,
+    duration: 3.8,
     slow: 0.42,
     powerExtend: 1.0,
   },
@@ -18747,8 +18877,8 @@ const ABILITY_DEFS = Object.freeze({
     category: 'control',
     desc: 'Stawia hologram na 4 s, który przyciąga zwykłe duchy i odsyła je do domu po dotyku.',
     descEn: 'Places a 4s hologram that lures nearby ghosts and sends them home on contact.',
-    chargePerSec: 3.8,
-    chargeRate: 3.8,
+    chargePerSec: 5.0,
+    chargeRate: 5.0,
     duration: 4.0,
     radius: 1.4,
   },
@@ -18762,11 +18892,11 @@ const ABILITY_DEFS = Object.freeze({
     color: '#ffd45c',
     keyLabel: 'E',
     category: 'defense',
-    desc: '2,5 s tarczy odbijającej: dotyk groźnego ducha odsyła go do domu i daje +15 Pulsu.',
-    descEn: '2.5s reflective guard: lethal ghost contact bounces it home and grants +15 Frenzy.',
-    chargePerSec: 3.6,
-    chargeRate: 3.6,
-    duration: 2.5,
+    desc: '2,4 s tarczy odbijającej: dotyk groźnego ducha odsyła go do domu i daje +15 Pulsu.',
+    descEn: '2.4s reflective guard: lethal ghost contact bounces it home and grants +15 Frenzy.',
+    chargePerSec: 4.1,
+    chargeRate: 4.1,
+    duration: 2.4,
     frenzyGain: 15,
   },
   fury: {
@@ -18779,11 +18909,11 @@ const ABILITY_DEFS = Object.freeze({
     color: '#ff4f6d',
     keyLabel: 'E',
     category: 'offense',
-    desc: 'Włącza 3 s mini-Mocy: duchy stają się jadalne bez kulki energii.',
-    descEn: 'Triggers 3s of mini-Power, turning ghosts edible without a power pellet.',
-    chargePerSec: 3.2,
-    chargeRate: 3.2,
-    duration: 3.0,
+    desc: 'Włącza 2,8 s mini-Mocy: duchy stają się jadalne bez kulki energii.',
+    descEn: 'Triggers 2.8s of mini-Power, turning ghosts edible without a power pellet.',
+    chargePerSec: 3.8,
+    chargeRate: 3.8,
+    duration: 2.8,
   },
   beam: {
     id: 'beam',
@@ -18797,8 +18927,8 @@ const ABILITY_DEFS = Object.freeze({
     category: 'offense',
     desc: 'Wiązka wzdłuż korytarza do ściany: zjada wszystkie kropki, ogłusza duchy i zdejmuje 1 pancerz bossa.',
     descEn: 'Corridor laser to the wall: eats all dots, stuns ghosts, and strips 1 boss armor.',
-    chargePerSec: 3.7,
-    chargeRate: 3.7,
+    chargePerSec: 5.0,
+    chargeRate: 5.0,
     armorDamage: 1,
     duration: 0.45,
   },
@@ -18812,12 +18942,12 @@ const ABILITY_DEFS = Object.freeze({
     color: '#b58cff',
     keyLabel: 'E',
     category: 'control',
-    desc: 'Tworzy strefę grawitacji (4 s, promień 3,2): spowalnia duchy o 65% i przyciąga kropki oraz kryształy.',
-    descEn: 'Creates a 4s gravity well (radius 3.2) that slows ghosts 65% and pulls dots & crystals.',
-    chargePerSec: 3.5,
-    chargeRate: 3.5,
+    desc: 'Tworzy strefę grawitacji (4 s, promień 3,0): spowalnia duchy o 65% i przyciąga kropki oraz kryształy.',
+    descEn: 'Creates a 4s gravity well (radius 3.0) that slows ghosts 65% and pulls dots & crystals.',
+    chargePerSec: 4.2,
+    chargeRate: 4.2,
     duration: 4.0,
-    radius: 3.2,
+    radius: 3.0,
     slow: 0.65,
   },
   vacuum: {
@@ -18830,11 +18960,11 @@ const ABILITY_DEFS = Object.freeze({
     color: '#5ce1e6',
     keyLabel: 'Q',
     category: 'economy',
-    desc: 'Natychmiast pochłania wszystkie kropki i aktywne kryształy w promieniu 4,5 kratki.',
-    descEn: 'Instantly collects every dot and active crystal within 4.5 tiles.',
-    chargePerSec: 3.9,
-    chargeRate: 3.9,
-    radius: 4.5,
+    desc: 'Natychmiast pochłania wszystkie kropki i aktywne kryształy w promieniu 3,6 kratki.',
+    descEn: 'Instantly collects every dot and active crystal within 3.6 tiles.',
+    chargePerSec: 4.1,
+    chargeRate: 4.1,
+    radius: 3.6,
   },
   midas: {
     id: 'midas',
@@ -18846,11 +18976,11 @@ const ABILITY_DEFS = Object.freeze({
     color: '#ffd45c',
     keyLabel: 'E',
     category: 'economy',
-    desc: 'Zamienia do 12 pobliskich kropek w Złote i przywołuje kryształ, jeśli żaden nie jest aktywny.',
-    descEn: 'Turns up to 12 nearby dots golden and spawns a bonus crystal if none is active.',
-    chargePerSec: 3.3,
-    chargeRate: 3.3,
-    count: 12,
+    desc: 'Zamienia do 10 pobliskich kropek w Złote i przywołuje kryształ (maks. 1 bonusowy na falę).',
+    descEn: 'Turns up to 10 nearby dots golden and spawns a crystal (max 1 bonus per wave).',
+    chargePerSec: 3.9,
+    chargeRate: 3.9,
+    count: 10,
   },
   surge: {
     id: 'surge',
@@ -18862,12 +18992,12 @@ const ABILITY_DEFS = Object.freeze({
     color: '#ffe14a',
     keyLabel: 'Q',
     category: 'economy',
-    desc: 'Daje +45 Pulsu Szału i ładuje drugi slot mocy o +40%.',
-    descEn: 'Adds +45 Frenzy charge and charges your other equipped power slot by +40%.',
-    chargePerSec: 3.6,
-    chargeRate: 3.6,
-    frenzyGain: 45,
-    otherCharge: 40,
+    desc: 'Daje +35 Pulsu Szału i ładuje drugi slot mocy o +32%.',
+    descEn: 'Adds +35 Frenzy charge and charges your other equipped power slot by +32%.',
+    chargePerSec: 4.0,
+    chargeRate: 4.0,
+    frenzyGain: 35,
+    otherCharge: 32,
   },
 });
 
@@ -18938,13 +19068,26 @@ function getAbilityParams(id, stats = {}, level = 1) {
     out.invuln = (def.invuln + (stats.dashDurationBonus || 0) * 0.5) * (1 + (lv - 1) * 0.15);
     out.speedMult = def.speedMult + (stats.dashSpeedBonus || 0) + (lv - 1) * 0.15;
   } else if (id === 'bomb') {
-    out.radius = (def.radius + (stats.bombRadiusBonus || 0)) * mult;
+    out.radius = (def.radius + (stats.bombRadiusBonus || 0)) * (1 + (lv - 1) * 0.2) * Math.sqrt(statPower);
     out.armorDamage = 1 + Math.floor(stats.bombArmorBonus || 0) + (lv >= 3 ? 1 : 0);
   } else if (id === 'freeze') {
-    out.duration = (def.duration + (stats.freezeDurationBonus || 0)) * lvScale;
+    out.duration = (def.duration + (stats.freezeDurationBonus || 0)) * (1 + (lv - 1) * 0.21);
     out.slow = Math.max(0.18, Math.min(0.75, def.slow / Math.sqrt(statPower * lvScale)));
   } else if (id === 'beam') {
     out.armorDamage = 1 + Math.floor(stats.bombArmorBonus || 0) + (lv >= 3 ? 1 : 0);
+  } else if (id === 'vacuum') {
+    out.radius = (def.radius + (lv - 1) * 0.7) * Math.sqrt(statPower);
+  } else if (id === 'gravity') {
+    out.radius = (def.radius + (lv - 1) * 0.6) * Math.sqrt(statPower);
+  } else if (id === 'fury') {
+    out.duration = def.duration + (lv - 1) * 0.6;
+  } else if (id === 'aegis') {
+    out.duration = def.duration + (lv - 1) * 0.6;
+  } else if (id === 'midas') {
+    out.count = def.count + (lv - 1) * 3;
+  } else if (id === 'surge') {
+    out.frenzyGain = Math.min(58, Math.round((def.frenzyGain + (lv - 1) * 8.5) * Math.sqrt(statPower)));
+    out.otherCharge = Math.min(50, def.otherCharge + (lv - 1) * 8);
   }
 
   return out;
@@ -18969,6 +19112,121 @@ function abilityValues(id, stats = {}, level = 1) {
 function chargeLabel(charge) {
   return `${Math.max(0, Math.min(100, Math.floor(charge || 0)))}%`;
 }
+
+// ---------------------------------------------------------------------------
+// 10 Dual-Power Combos (when both powers in a pair are equipped together)
+// ---------------------------------------------------------------------------
+const POWER_COMBOS = Object.freeze([
+  {
+    id: 'baitTrap',
+    pair: Object.freeze(['decoy', 'bomb']),
+    name: 'Pułapka Wybuchowa',
+    nameEn: 'Explosive Trap',
+    desc: 'Bomba detonuje też przy aktywnym Wabiku, odsyłając pobliskie duchy.',
+    descEn: 'Bomb also detonates at your active Decoy, banishing nearby ghosts.',
+  },
+  {
+    id: 'prismVortex',
+    pair: Object.freeze(['gravity', 'beam']),
+    name: 'Pryzmatyczny Wir',
+    nameEn: 'Prism Vortex',
+    desc: 'Promień aktywuje Grawitację: wciąga dodatkowe kropki z okolic końcówki.',
+    descEn: 'Beam triggers Gravity pull, collecting extra dots near the beam end.',
+  },
+  {
+    id: 'shadowStrike',
+    pair: Object.freeze(['blink', 'fury']),
+    name: 'Cieniowy Atak',
+    nameEn: 'Shadow Strike',
+    desc: 'Przeskok daje 1,5 s mini-Mocy; duchy przy miejscu lądowania są jadalne.',
+    descEn: 'Blink grants 1.5s mini-Power, making nearby ghosts edible.',
+  },
+  {
+    id: 'rammingGuard',
+    pair: Object.freeze(['dash', 'aegis']),
+    name: 'Taran Egidy',
+    nameEn: 'Aegis Ram',
+    desc: 'Dash automatycznie włącza 1,2 s Egidy, odbijając groźne duchy.',
+    descEn: 'Dash automatically triggers 1.2s of Aegis reflective guard.',
+  },
+  {
+    id: 'shatterBlast',
+    pair: Object.freeze(['freeze', 'bomb']),
+    name: 'Lodowy Roztrzask',
+    nameEn: 'Shatter Blast',
+    desc: 'Bomba podczas Zamrożenia zdejmuje bossom +1 pancerza i daje +150 pkt.',
+    descEn: 'Bomb during Freeze strips +1 extra boss armor and awards +150 pts.',
+  },
+  {
+    id: 'gildedVacuum',
+    pair: Object.freeze(['vacuum', 'midas']),
+    name: 'Złote Ssanie',
+    nameEn: 'Gilded Vacuum',
+    desc: 'Odkurzacz ozłaca co trzecią pochłoniętą kropkę (+20 pkt za każdą).',
+    descEn: 'Vacuum gilds every third dot it eats (+20 bonus pts each).',
+  },
+  {
+    id: 'mirageRecall',
+    pair: Object.freeze(['recall', 'decoy']),
+    name: 'Miraż',
+    nameEn: 'Mirage',
+    desc: 'Cofnięcie zostawia darmowy 2,5 s Wabik w miejscu, z którego uciekasz.',
+    descEn: 'Recall leaves a free 2.5s Decoy behind at your previous spot.',
+  },
+  {
+    id: 'cycloneSprint',
+    pair: Object.freeze(['sprint', 'vacuum']),
+    name: 'Cyklon',
+    nameEn: 'Cyclone',
+    desc: 'Odkurzacz daje też 1,5 s Sprintu (+30% prędkości).',
+    descEn: 'Vacuum also grants 1.5s of Sprint (+30% speed).',
+  },
+  {
+    id: 'overdriveFury',
+    pair: Object.freeze(['surge', 'fury']),
+    name: 'Furia Przepięcia',
+    nameEn: 'Overdrive Fury',
+    desc: 'Furia ładuje +15 Pulsu, a Przepięcie daje 1,2 s mini-Mocy.',
+    descEn: 'Fury grants +15 Frenzy and Surge grants 1.2s of mini-Power.',
+  },
+  {
+    id: 'photonDash',
+    pair: Object.freeze(['dash', 'beam']),
+    name: 'Fotonowy Zryw',
+    nameEn: 'Photon Dash',
+    desc: 'Dash wystrzeliwuje krótki impuls energii: +60 pkt i +8 Pulsu.',
+    descEn: 'Dash unleashes a photon pulse for +60 pts and +8 Frenzy.',
+  },
+]);
+
+/** Return the active dual-power combo for the currently equipped slots, or null. */
+function findPowerCombo(equippedAbilities = []) {
+  if (!Array.isArray(equippedAbilities) || equippedAbilities.length < 2) return null;
+  const ids = new Set(
+    equippedAbilities.map((s) => (typeof s === 'string' ? s : s && s.id)).filter(Boolean),
+  );
+  if (ids.size < 2) return null;
+  for (const combo of POWER_COMBOS) {
+    if (ids.has(combo.pair[0]) && ids.has(combo.pair[1])) return combo;
+  }
+  return null;
+}
+
+/** Return the dual-power combo that would activate by equipping `powerId`, or null. */
+function getPowerComboPreview(powerId, equippedAbilities = []) {
+  if (!powerId || !Array.isArray(equippedAbilities) || equippedAbilities.length === 0) return null;
+  const equippedIds = new Set(
+    equippedAbilities.map((s) => (typeof s === 'string' ? s : s && s.id)).filter(Boolean),
+  );
+  if (equippedIds.has(powerId)) return null;
+  for (const combo of POWER_COMBOS) {
+    const [a, b] = combo.pair;
+    if ((a === powerId && equippedIds.has(b)) || (b === powerId && equippedIds.has(a))) {
+      return combo;
+    }
+  }
+  return null;
+}
   __e.MAX_ABILITY_SLOTS = MAX_ABILITY_SLOTS;
   __e.MAX_ABILITY_LEVEL = MAX_ABILITY_LEVEL;
   __e.ABILITY_MAX_CHARGE = ABILITY_MAX_CHARGE;
@@ -18983,6 +19241,9 @@ function chargeLabel(charge) {
   __e.getAbilityParams = getAbilityParams;
   __e.abilityValues = abilityValues;
   __e.chargeLabel = chargeLabel;
+  __e.POWER_COMBOS = POWER_COMBOS;
+  __e.findPowerCombo = findPowerCombo;
+  __e.getPowerComboPreview = getPowerComboPreview;
 };
 
 __mods["src/upgrades.js"] = function (__m, __e, __require) {
@@ -21382,7 +21643,17 @@ function cosmeticSparksForRun(summary = {}) {
   const ascension = Math.max(0, Math.min(10, Math.floor(Number(summary.ascension) || 0)));
   const bosses = Math.max(0, Math.floor(Number(summary.bosses) || 0));
   const mode = summary.mode || 'roguelite';
-  const modeMult = mode === 'daily' ? 1.25 : mode === 'bossrush' ? 1.1 : mode === 'classic' ? 0.75 : 1;
+  const modeMult = mode === 'daily'
+    ? 1.25
+    : mode === 'bossrush'
+      ? 1.1
+      : mode === 'precision'
+        ? 1.35
+        : mode === 'zen'
+          ? 0.5
+          : mode === 'classic'
+            ? 0.75
+            : 1;
   const base = Math.floor(score / 500) + level + bosses * 4 + ascension * 5;
   let milestone = 0;
   if (level >= 24) milestone = 40;
@@ -21601,6 +21872,7 @@ function sanitizeWeekly(raw) {
       time: toNum(entry.time, 0, 0, 1e7),
       character: typeof entry.character === 'string' && entry.character.length > 0 ? entry.character.slice(0, 24) : 'classic',
       runs: toInt(entry.runs, 1, 1),
+      medal: entry.medal === 'gold' || entry.medal === 'silver' || entry.medal === 'bronze' ? entry.medal : null,
     };
   }
   return out;
@@ -21648,9 +21920,12 @@ function recordWeeklyRun(save, weekKey, entry = {}) {
   const level = toInt(entry.level, 1, 1);
   const time = toNum(entry.time, 0, 0, 1e7);
   const character = typeof entry.character === 'string' && entry.character.length > 0 ? entry.character.slice(0, 24) : 'classic';
+  const medal = entry.medal === 'gold' || entry.medal === 'silver' || entry.medal === 'bronze'
+    ? entry.medal
+    : (score >= 30000 ? 'gold' : score >= 15000 ? 'silver' : score >= 5000 ? 'bronze' : null);
   const prev = isPlainObject(save.weekly[weekKey]) ? save.weekly[weekKey] : null;
   if (!prev) {
-    save.weekly[weekKey] = { score, level, time, character, runs: 1 };
+    save.weekly[weekKey] = { score, level, time, character, runs: 1, medal };
   } else {
     const isBetter = score > (prev.score || 0);
     save.weekly[weekKey] = {
@@ -21659,6 +21934,7 @@ function recordWeeklyRun(save, weekKey, entry = {}) {
       time: isBetter ? time : (prev.time || 0),
       character: isBetter ? character : (prev.character || 'classic'),
       runs: (prev.runs || 1) + 1,
+      medal: isBetter ? medal : (prev.medal || medal || null),
     };
   }
   const keys = Object.keys(save.weekly).sort();
@@ -21720,7 +21996,7 @@ function sanitizeStats(raw) {
   return base;
 }
 
-const MODE_STAT_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
+const MODE_STAT_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen']);
 const CHAR_STAT_IDS = Object.freeze(['classic', 'glutton', 'engineer', 'wraith', 'collector', 'alchemist', 'none']);
 
 const CODEX_CATEGORIES = Object.freeze(['augments', 'evolutions', 'synergies', 'bosses', 'curses']);
@@ -22106,11 +22382,12 @@ const CHARACTERS = Object.freeze({
     title: 'Kapsuła Klasyczna',
     color: '#ffe14a',
     icon: 'i-star',
-    desc: '+1 tarcza na starcie każdej fali.',
+    desc: '+1 tarcza na starcie każdej fali i +0,3 s nietykalności po jej pęknięciu.',
     flavor: 'Stary, dobry żółty. Zawsze ma plan B.',
     unlock: null,
     apply(stats) {
       stats.startShieldBonus += 1;
+      stats.invulnBonus += 0.3;
     },
   },
   glutton: {
@@ -22119,12 +22396,13 @@ const CHARACTERS = Object.freeze({
     title: 'Kapsuła Apetytu',
     color: '#ff8a3d',
     icon: 'i-frenzy',
-    desc: 'Puls Szału ładuje się +15% szybciej, a start ma +10% ładunku.',
+    desc: 'Puls Szału ładuje się +20% szybciej, start ma +15% ładunku, a Szał trwa +0,5 s dłużej.',
     flavor: 'Kropki to tylko przystawka.',
     unlock: 'deepDiver',
     apply(stats) {
-      stats.frenzyRateMult += 0.15;
-      stats.startCharge += 0.1;
+      stats.frenzyRateMult += 0.2;
+      stats.startCharge += 0.15;
+      stats.frenzyDuration += 0.5;
     },
   },
   engineer: {
@@ -23810,7 +24088,7 @@ __mods["src/engine.js"] = function (__m, __e, __require) {
   const { getShopItem, shopCost } = __require("src/shop.js");
   const { generateHazards, buildHazardField, isLaserActive, BELT_SPEED, HAZARD_START_LEVEL } = __require("src/hazards.js");
   const { shouldOfferEvent, rollEventOffer, refreshEventOffer, getEvent, choiceAvailability } = __require("src/events.js");
-  const { ABILITY_IDS, ABILITY_MAX_CHARGE, ABILITY_START_CHARGE, MAX_ABILITY_SLOTS, MAX_ABILITY_LEVEL, blankAbilityState, isAbilityId, isPowerCard, abilityDef, getAbilityParams } = __require("src/abilities.js");
+  const { ABILITY_IDS, ABILITY_MAX_CHARGE, ABILITY_START_CHARGE, MAX_ABILITY_SLOTS, MAX_ABILITY_LEVEL, blankAbilityState, isAbilityId, isPowerCard, abilityDef, getAbilityParams, findPowerCombo } = __require("src/abilities.js");
 // NEON CHOMP — deterministic game engine. No DOM, no timers, no rendering:
 // feed it dt + directions and drain semantic events for audio/FX/UI.
 //
@@ -23947,7 +24225,12 @@ class Game {
   }
 
   isRogueliteLike() {
-    return this.mode === 'roguelite' || this.mode === 'daily';
+    return (
+      this.mode === 'roguelite' ||
+      this.mode === 'daily' ||
+      this.mode === 'precision' ||
+      this.mode === 'zen'
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -24016,7 +24299,9 @@ class Game {
     this.lives =
       this.mode === 'classic'
         ? START_LIVES
-        : Math.max(1, START_LIVES + Math.floor(this.stats.startLivesBonus || 0));
+        : this.mode === 'precision'
+          ? 1
+          : Math.max(1, START_LIVES + Math.floor(this.stats.startLivesBonus || 0));
     this.tokens = Math.max(0, Math.floor(this.stats.startTokens || 0));
     this.runStats = blankRunStats();
     this.nextExtraLife = this.getExtraLifeGap();
@@ -24279,9 +24564,10 @@ class Game {
       y: this.maze.fruitSpot.y,
     };
     const mut = this.mutatorMods || {};
-    this.shield = this.stats.noStartShield
-      ? 0
-      : Math.min(
+    this.shield =
+      this.stats.noStartShield || this.mode === 'precision'
+        ? 0
+        : Math.min(
           SHIELD_HARD_CAP,
           Math.max(0, this.stats.shieldMax + this.stats.startShieldBonus + (mut.startShield || 0)),
         );
@@ -25780,6 +26066,7 @@ class Game {
   }
 
   getMaxLives() {
+    if (this.mode === 'precision') return 1;
     return Math.min(HARD_MAX_LIVES, MAX_LIVES + Math.floor(this.stats.maxLivesBonus || 0));
   }
 
@@ -25878,7 +26165,7 @@ class Game {
 
   getPacSpeed() {
     const stats = this.stats;
-    let speed = PAC_BASE_SPEED * stats.speedMult;
+    let speed = PAC_BASE_SPEED * stats.speedMult * (this.mode === 'precision' ? 1.1 : 1);
     if (this.frenzyTimer > 0) {
       speed *= FRENZY_PAC_SPEED_MULT * (1 + stats.frenzySpeedBonus);
     } else if (this.powerTimer > 0) {
@@ -25912,7 +26199,8 @@ class Game {
 
   getGhostBaseSpeed() {
     const base = Math.min(GHOST_MAX_SPEED, GHOST_BASE_SPEED + (this.level - 1) * GHOST_LEVEL_SPEED);
-    return this.isStarterWave() ? base * 0.88 : base;
+    const paced = this.isStarterWave() ? base * 0.88 : base;
+    return this.mode === 'precision' ? paced * 1.1 : paced;
   }
 
   getPowerDuration() {
@@ -26203,8 +26491,9 @@ class Game {
         .sort((a, b) => a.d - b.d)
         .slice(0, params.count);
       for (const { p } of candidates) p.golden = true;
-      if (this.fruit && !this.fruit.active) {
+      if (this.fruit && !this.fruit.active && this.fruit.spawned < (this.stats.fruitCount || 1) + 1) {
         this.fruit.active = true;
+        this.fruit.spawned++;
         this.fruit.timer = FRUIT_DURATION + (this.stats.fruitDurationBonus || 0);
       }
       this.emit('powerMidas', { x: this.pac.x, y: this.pac.y, count: candidates.length });
@@ -26248,6 +26537,76 @@ class Game {
       }
       this.syncAbilitiesMap();
     }
+    // 10 Dual-Power Combos: check if both equipped slots form a combo pair.
+    const activeCombo = findPowerCombo(this.equippedAbilities);
+    if (activeCombo) {
+      if (activeCombo.id === 'baitTrap' && id === 'bomb') {
+        for (const z of this.powerZones || []) {
+          if (z.kind !== 'decoy') continue;
+          for (const g of this.ghosts) {
+            if (g.state === 'normal' && !g.boss && Math.hypot(g.x - z.x, g.y - z.y) <= 4.0) {
+              g.state = 'eaten';
+              g.waypoints = [];
+            }
+          }
+        }
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'prismVortex' && id === 'beam' && this.activeBeam) {
+        const bx = this.activeBeam.x1;
+        const by = this.activeBeam.y1;
+        let pulled = 0;
+        for (const p of this.maze.pellets) {
+          if (p.eaten || p.type !== 'dot' || pulled >= 6) continue;
+          if (Math.hypot(p.c - bx, p.r - by) <= 2.5) {
+            this.consumeAt(p.c, p.r, { magnet: true });
+            pulled++;
+          }
+        }
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: bx, y: by });
+      } else if (activeCombo.id === 'shadowStrike' && id === 'blink') {
+        this.startPower(1.5, { x: this.pac.x, y: this.pac.y, source: 'combo' });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'rammingGuard' && id === 'dash') {
+        this.aegisTimer = Math.max(this.aegisTimer || 0, 1.2);
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'shatterBlast' && id === 'bomb' && this.freezeTimer > 0) {
+        for (const g of this.ghosts) {
+          if (g.boss && g.armor > 0) {
+            g.armor = Math.max(0, g.armor - 1);
+            this.runStats.armorBreaks++;
+          }
+        }
+        this.addScore(150, { raw: true });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'gildedVacuum' && id === 'vacuum') {
+        const bonus = Math.floor((payload.dotsEaten || 0) / 3) * 20;
+        if (bonus > 0) this.addScore(bonus, { raw: true });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'mirageRecall' && id === 'recall') {
+        this.powerZones.push({
+          kind: 'decoy',
+          x: payload.x,
+          y: payload.y,
+          r: 1.4,
+          timer: 2.5,
+          maxTimer: 2.5,
+        });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: payload.x, y: payload.y });
+      } else if (activeCombo.id === 'cycloneSprint' && id === 'vacuum') {
+        this.sprintTimer = Math.max(this.sprintTimer || 0, 1.5);
+        this.sprintBoost = Math.max(this.sprintBoost || 0, 0.3);
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'overdriveFury' && (id === 'fury' || id === 'surge')) {
+        if (id === 'fury') this.addFrenzy(15);
+        if (id === 'surge') this.startPower(1.2, { x: this.pac.x, y: this.pac.y, source: 'combo' });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'photonDash' && id === 'dash') {
+        this.addScore(60, { raw: true });
+        this.addFrenzy(8);
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      }
+    }
+
     this.emit('abilityUsed', payload);
     if (this.contract && this.contract.id === 'abilityMaster') this.contractProgress(1);
     return true;
@@ -27022,6 +27381,7 @@ class Game {
   }
 
   addShield(amount, source = 'effect') {
+    if (this.mode === 'precision') return 0;
     const before = this.shield;
     this.shield = Math.min(SHIELD_HARD_CAP, this.shield + Math.max(0, Math.round(amount)));
     const gained = this.shield - before;
@@ -27677,6 +28037,10 @@ class Game {
     if (ghost.state === 'leaving' || ghost.state === 'entering') {
       this.moveScriptedGhost(ghost, dt);
       return;
+    }
+
+    if ((ghost.hitCooldown || 0) > 0) {
+      ghost.hitCooldown = Math.max(0, ghost.hitCooldown - dt);
     }
 
     if (ghost.state !== 'normal') {
@@ -28359,6 +28723,7 @@ class Game {
       }
 
       if (this.isGhostEdible(ghost)) {
+        if ((ghost.hitCooldown || 0) > 0) continue;
         this.biteGhost(ghost);
         if (this.state !== 'playing') return;
       } else if (this.aegisTimer > 0) {
@@ -28366,6 +28731,11 @@ class Game {
         ghost.waypoints = [];
         this.addFrenzy(15);
         this.emit('aegisBounce', { id: ghost.id, x: ghost.x, y: ghost.y });
+      } else if (this.mode === 'zen') {
+        ghost.state = 'eaten';
+        ghost.waypoints = [];
+        this.invulnTimer = Math.max(this.invulnTimer, 1.2);
+        this.emit('zenBump', { id: ghost.id, x: this.pac.x, y: this.pac.y });
       } else if (this.shield > 0) {
         this.breakShield();
       } else {
@@ -28384,6 +28754,15 @@ class Game {
       );
       const before = ghost.armor;
       ghost.armor = Math.max(0, ghost.armor - dmg);
+      ghost.hitCooldown = 0.85;
+      // Recoil boss/armored ghost away from Pac-Man so 1 touch cracks 1 plate.
+      const rdx = ghost.x - this.pac.x;
+      const rdy = ghost.y - this.pac.y;
+      if (Math.abs(rdx) >= Math.abs(rdy)) {
+        ghost.dir = cloneDir({ x: rdx >= 0 ? 1 : -1, y: 0 });
+      } else {
+        ghost.dir = cloneDir({ x: 0, y: rdy >= 0 ? 1 : -1 });
+      }
       const broken = before - ghost.armor;
       this.runStats.armorBreaks += broken;
       const base = (ghost.boss ? 250 : 120) * broken * this.stats.ghostValueMult * (ghost.pointsMult || 1);
@@ -28620,6 +28999,12 @@ class Game {
   }
 
   killPac() {
+    if (this.mode === 'zen') {
+      this.invulnTimer = Math.max(this.invulnTimer, 1.2);
+      this.reverseNormalGhosts();
+      this.emit('zenBump', { x: this.pac.x, y: this.pac.y });
+      return;
+    }
     // Druga Szansa: once per stack per run, revive at the last life.
     if (
       this.lives <= 1 &&
@@ -35587,6 +35972,8 @@ const STRINGS = Object.freeze({
     'menu.mode.daily': 'DZIENNY BIEG',
     'menu.mode.classic': 'KLASYCZNY ARCADE',
     'menu.mode.bossrush': 'BOSS RUSH',
+    'menu.mode.precision': 'PRECYZJA',
+    'menu.mode.zen': 'ZEN',
     'menu.seed': 'KOD SEEDA',
     'menu.seedPlaceholder': 'np. NEON2026',
     'menu.seedRandom': 'LOSUJ',
@@ -35740,6 +36127,13 @@ const STRINGS = Object.freeze({
     'fx.powerEquipped': 'NOWA MOC: {name}!',
     'fx.powerUpgraded': '{name} POZ. {lv}!',
     'frenzy.idleHint': 'aktywuj przy 100% Pulsu',
+    'power.comboHud': 'KOMBO MOCY: {name}',
+    'power.comboDraft': 'KOMBO MOCY: {name}',
+    'fx.powerCombo': 'KOMBO: {name}!',
+    'fx.zenBump': 'ODBICIE ZEN',
+    'weekly.medal.gold': 'ZŁOTO',
+    'weekly.medal.silver': 'SREBRO',
+    'weekly.medal.bronze': 'BRĄZ',
   },
   en: {
     'menu.start': 'START GAME',
@@ -35748,6 +36142,8 @@ const STRINGS = Object.freeze({
     'menu.mode.daily': 'DAILY RUN',
     'menu.mode.classic': 'CLASSIC ARCADE',
     'menu.mode.bossrush': 'BOSS RUSH',
+    'menu.mode.precision': 'PRECISION',
+    'menu.mode.zen': 'ZEN',
     'menu.seed': 'SEED CODE',
     'menu.seedPlaceholder': 'e.g. NEON2026',
     'menu.seedRandom': 'RANDOM',
@@ -35901,6 +36297,13 @@ const STRINGS = Object.freeze({
     'fx.powerEquipped': 'EQUIPPED: {name}!',
     'fx.powerUpgraded': '{name} LV {lv}!',
     'frenzy.idleHint': 'activate at 100% Pulse',
+    'power.comboHud': 'POWER COMBO: {name}',
+    'power.comboDraft': 'POWER COMBO: {name}',
+    'fx.powerCombo': 'COMBO: {name}!',
+    'fx.zenBump': 'ZEN BOUNCE',
+    'weekly.medal.gold': 'GOLD',
+    'weekly.medal.silver': 'SILVER',
+    'weekly.medal.bronze': 'BRONZE',
   },
 });
 
@@ -36017,6 +36420,7 @@ function weeklyHistoryRows(save) {
       time: Math.max(0, Number(entry && entry.time) || 0),
       character: (entry && entry.character) || 'classic',
       runs: Math.max(1, Math.floor(Number(entry && entry.runs) || 1)),
+      medal: entry && (entry.medal === 'gold' || entry.medal === 'silver' || entry.medal === 'bronze') ? entry.medal : null,
     }))
     .sort((a, b) => (a.week < b.week ? 1 : -1));
 }
@@ -36771,7 +37175,7 @@ __mods["src/pwa.js"] = function (__m, __e, __require) {
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-const PWA_CACHE_NAME = 'neon-chomp-v1.5.0';
+const PWA_CACHE_NAME = 'neon-chomp-v1.6.0';
 
 const PWA_ASSETS = Object.freeze([
   './',
@@ -36845,12 +37249,12 @@ const PWA_ASSETS = Object.freeze([
 ]);
 
 const PWA_ASSET_VERSIONS = Object.freeze({
-  './': 'c1fe69161a',
-  './index.html': 'c1fe69161a',
+  './': '0d9c87582b',
+  './index.html': '0d9c87582b',
   './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': 'bb319367bd',
-  './src/styles.css': '8fc2a96a7d',
-  './src/engine.js': '891891dae6',
+  './src/main.js': '17a246fbd6',
+  './src/styles.css': '463e7965b5',
+  './src/engine.js': '902cfed161',
   './src/renderer.js': 'e85d93bd6a',
   './src/audio.js': '2a49198b76',
   './src/fx.js': 'aa9e4dfb44',
@@ -36869,25 +37273,25 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './src/augments/utility.js': '4877b7c672',
   './src/augments/v12.js': 'd75232df25',
   './src/augments/v13.js': '24803af0e7',
-  './src/modes.js': '6bfac58cff',
-  './src/meta.js': '8401d83049',
+  './src/modes.js': '3a8a60ba73',
+  './src/meta.js': '2f1d04faa7',
   './src/pacts.js': '204351b735',
   './src/contracts.js': '2a339c736a',
   './src/events.js': '9e3431211f',
-  './src/cosmetics.js': '25f45bdf97',
+  './src/cosmetics.js': '8c2874190c',
   './src/shop.js': '9c8851fffe',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
-  './src/i18n.js': 'cf01f6ef1c',
+  './src/i18n.js': '09aa26aba9',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': '3c524e465e',
-  './src/abilities.js': '908c2d3378',
+  './src/pwa.js': '4a366af727',
+  './src/abilities.js': 'a255b06586',
   './src/ui/format.js': '79b4d840c5',
   './src/ui/tutorial.js': '75632785ec',
   './src/ui/event-view.js': 'c3ca8b44d7',
   './src/ui/cosmetics-view.js': '5e5b20e5e9',
-  './src/ui/stats-view.js': 'ccb8bc9d8e',
+  './src/ui/stats-view.js': '6d2e6c8f93',
   './src/ui/retention-view.js': '4d152acf4c',
   './assets/favicon.svg': '7429ed55fa',
   './assets/icon-192.png': 'ad11e6125e',
@@ -37039,10 +37443,10 @@ __mods["src/main.js"] = function (__m, __e, __require) {
   const { cosmeticCategoryLabel, cosmeticActionState, cosmeticSparksLine, cosmeticStateText } = __require("src/ui/cosmetics-view.js");
   const { usageRows, usageSummaryText, weeklyHistoryRows, dailyStreakSummary, codexSummaryRows, codexGridItems } = __require("src/ui/stats-view.js");
   const { hasAffordableCosmetic, buildPostRunGoals, bountyCardViews } = __require("src/ui/retention-view.js");
-  const { MODE_IDS, MODE_DEFS, ASCENSION_DEFS, ASCENSION_MAX, getAscension, clampAscension, clampAscensionToUnlocked, highestAscensionFor, isAscensionUnlocked, nextAscensionUnlock, ascensionUnlockRequirement, randomSeedCode, dailySeed, weeklySeed, dateKeyUTC, displaySeed, normalizeMode, normalizeSeed } = __require("src/modes.js");
+  const { MODE_IDS, MODE_DEFS, ASCENSION_DEFS, ASCENSION_MAX, getAscension, clampAscension, clampAscensionToUnlocked, highestAscensionFor, isAscensionUnlocked, nextAscensionUnlock, ascensionUnlockRequirement, randomSeedCode, dailySeed, weeklySeed, weeklyMedalForScore, getWeeklyChallenge, dateKeyUTC, displaySeed, normalizeMode, normalizeSeed } = __require("src/modes.js");
   const { SHOP_ITEMS, getShopItem, shopCost } = __require("src/shop.js");
   const { contractProgressLabel } = __require("src/contracts.js");
-  const { ABILITY_IDS, ABILITY_DEFS, abilityDef, chargeLabel } = __require("src/abilities.js");
+  const { ABILITY_IDS, ABILITY_DEFS, abilityDef, chargeLabel, findPowerCombo, getPowerComboPreview } = __require("src/abilities.js");
   const { CURSES, ELITE_CURSES, getCurse } = __require("src/pacts.js");
   const { createRecording, sanitizeInput, normalizeReplay, serializeReplay, finalizeRecording, replaySummary, REPLAY_MAX_INPUTS } = __require("src/replay.js");
   const { UI_TEXT_SELECTORS, translate, normalizeLang, formatNumberLang } = __require("src/i18n.js");
@@ -37142,6 +37546,7 @@ const E = {
   abilitiesCard: $('abilitiesCard'),
   uiTokens: $('uiTokens'),
   abilityRow: $('abilityRow'),
+  uiPowerCombo: $('uiPowerCombo'),
   touchAbilities: $('touchAbilities'),
 
   uiComboPips: $('uiComboPips'),
@@ -37953,9 +38358,9 @@ function refreshMenu() {
   const seedField = E.seedInput ? E.seedInput.closest('.menu-field') : null;
   const ascField = E.ascSelect ? E.ascSelect.closest('.menu-field') : null;
   const charField = E.characterList ? E.characterList.closest('.menu-field') : null;
-  const showSeed = mode === 'roguelite' || mode === 'daily' || mode === 'bossrush';
-  const showAsc = mode === 'roguelite';
-  const showChar = mode === 'roguelite' || mode === 'daily';
+  const showSeed = mode === 'roguelite' || mode === 'daily' || mode === 'bossrush' || mode === 'precision' || mode === 'zen';
+  const showAsc = mode === 'roguelite' || mode === 'precision';
+  const showChar = mode === 'roguelite' || mode === 'daily' || mode === 'precision' || mode === 'zen';
   if (seedField) seedField.hidden = !showSeed;
   if (ascField) ascField.hidden = !showAsc;
   if (E.ascDesc) E.ascDesc.hidden = !showAsc;
@@ -38682,6 +39087,13 @@ function renderUpgradeCard(id, index) {
       const a = prev.advances[0];
       parts.push(`<span class="draft-syn-badge is-advance">◆ ${a.have}/${a.need} ${escapeHtml(tr('draft.advances', 'TRIO'))}: ${escapeHtml(a.name)}</span>`);
     }
+    if (isPower && !equippedMatch && typeof getPowerComboPreview === 'function') {
+      const pc = getPowerComboPreview(upgrade.powerId, game.equippedAbilities || []);
+      if (pc) {
+        const pcName = lang() === 'en' ? (pc.nameEn || pc.name) : pc.name;
+        parts.push(`<span class="draft-syn-badge is-power-combo">⚡ ${escapeHtml(tr('power.comboDraft', 'KOMBO MOCY: {name}').replace('{name}', pcName))}</span>`);
+      }
+    }
     if (parts.length) previewHtml = `<span class="draft-syn-preview">${parts.join('')}</span>`;
   }
   return `
@@ -39355,6 +39767,7 @@ function finalizeRunOnGameOver(e) {
       level: e.level,
       time: stats.time || 0,
       character: game.character || 'classic',
+      medal: typeof weeklyMedalForScore === 'function' ? weeklyMedalForScore(e.score) : null,
     });
   }
   const activeSynList = activeSynergies(game.upgradeCounts || {});
@@ -39832,7 +40245,15 @@ function renderStats() {
       E.statsWeekly.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No weekly challenge runs yet.' : 'Brak rozegranych wyzwań tygodnia.'}</p>`;
     } else {
       E.statsWeekly.innerHTML = weekly
-        .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.week)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div><div class="stats-row-side"><span>×${entry.runs}</span></div></div>`)
+        .map((entry) => {
+          const medalLabel = entry.medal
+            ? tr(`weekly.medal.${entry.medal}`, entry.medal.toUpperCase())
+            : '';
+          const medalChip = entry.medal
+            ? `<span class="weekly-medal is-${escapeAttr(entry.medal)}">${escapeHtml(medalLabel)}</span>`
+            : '';
+          return `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.week)} • ${formatNumber(entry.score)} pkt ${medalChip}</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div><div class="stats-row-side"><span>×${entry.runs}</span></div></div>`;
+        })
         .join('');
     }
   }
@@ -40344,6 +40765,22 @@ function syncAbilityChips(playingState) {
   const resetCache = ui.abilitiesSig === '';
   if (E.abilitiesCard && E.abilitiesCard.classList.contains('is-disabled') !== classic) {
     E.abilitiesCard.classList.toggle('is-disabled', classic);
+  }
+  if (E.uiPowerCombo && typeof findPowerCombo === 'function') {
+    const combo = classic ? null : findPowerCombo(equipped);
+    const comboKey = combo ? `${combo.id}:${lang()}` : '';
+    if (ui._powerComboKey !== comboKey) {
+      ui._powerComboKey = comboKey;
+      E.uiPowerCombo.hidden = !combo;
+      if (combo) {
+        const cname = lang() === 'en' ? (combo.nameEn || combo.name) : combo.name;
+        const cdesc = lang() === 'en' ? (combo.descEn || combo.desc) : combo.desc;
+        E.uiPowerCombo.textContent = `⚡ ${tr('power.comboHud', 'KOMBO MOCY: {name}').replace('{name}', cname)}`;
+        E.uiPowerCombo.title = cdesc || '';
+      } else {
+        E.uiPowerCombo.textContent = '';
+      }
+    }
   }
   const keyHintsDirty = ui._abilityLang !== lang();
   if (keyHintsDirty) ui._abilityLang = lang();
@@ -41821,6 +42258,33 @@ function processEvents(events) {
         break;
       }
 
+      case 'powerCombo': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 135, life: 0.6, width: 3.6 });
+        fx.sparkle(p.x, p.y, '#ffd45c', reduced ? 6 : 14);
+        fx.text(p.x, p.y - 36, tr('fx.powerCombo', 'KOMBO: {name}!').replace('{name}', (e.name || '').toUpperCase()), {
+          color: '#ffd45c',
+          size: 14,
+          life: 1.35,
+          vy: -20,
+        });
+        synth.sfxEvolution();
+        break;
+      }
+
+      case 'zenBump': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#8dffdc', radius: 85, life: 0.45, width: 2.6 });
+        fx.text(p.x, p.y - 24, tr('fx.zenBump', 'ODBICIE ZEN'), {
+          color: '#8dffdc',
+          size: 12,
+          life: 1.0,
+          vy: -16,
+        });
+        synth.sfxShield();
+        break;
+      }
+
       case 'powerBeam':
       case 'powerBlink':
       case 'powerRecall':
@@ -42688,12 +43152,21 @@ function bindEvents() {
   });
   E.btnWeekly.addEventListener('click', () => {
     setMode('roguelite', { keepMessage: true });
-    E.seedInput.value = weeklySeed();
-    setMenuMessage(lang() === 'en' ? `Weekly challenge seed: ${E.seedInput.value}` : `Seed wyzwania tygodnia: ${E.seedInput.value}`);
+    const wk = weeklySeed();
+    E.seedInput.value = wk;
+    const preset = typeof getWeeklyChallenge === 'function' ? getWeeklyChallenge(wk) : null;
+    const presetText = preset && preset.capsule
+      ? (lang() === 'en' ? ` • capsule: ${CHARACTERS[preset.capsule]?.name || preset.capsule}` : ` • kapsuła: ${CHARACTERS[preset.capsule]?.name || preset.capsule}`)
+      : '';
+    setMenuMessage(
+      lang() === 'en'
+        ? `Weekly challenge seed: ${wk}${presetText}`
+        : `Seed wyzwania tygodnia: ${wk}${presetText}`,
+    );
     refreshMenu();
     synth.ensure();
     synth.sfxUI();
-    announce(lang() === 'en' ? `Weekly seed ${E.seedInput.value}.` : `Seed tygodnia: ${E.seedInput.value}.`);
+    announce(lang() === 'en' ? `Weekly seed ${wk}.` : `Seed tygodnia: ${wk}.`);
   });
   E.seedInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {

@@ -1,7 +1,7 @@
 // Game modes, deterministic seeds, daily/weekly challenges and ascension.
 // Pure module (no DOM, no timers) — safe for engine, UI and Node tests.
 
-export const MODE_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
+export const MODE_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen']);
 
 export const MODE_DEFS = Object.freeze({
   roguelite: {
@@ -31,6 +31,20 @@ export const MODE_DEFS = Object.freeze({
     short: 'BOSS RUSH',
     icon: 'i-crown',
     desc: 'Same walki z bossami i mini-bossami. Liczy się czas i wynik.',
+  },
+  precision: {
+    id: 'precision',
+    name: 'PRECYZJA',
+    short: 'PRECYZJA',
+    icon: 'i-crit',
+    desc: '1 życie, brak tarcz i dodatkowych żyć, +10% prędkości. Czysta perfekcja.',
+  },
+  zen: {
+    id: 'zen',
+    name: 'ZEN',
+    short: 'ZEN',
+    icon: 'i-heart',
+    desc: 'Bez śmierci: duchy delikatnie wracają do domu. Idealny do nauki i testowania buildów.',
   },
 });
 
@@ -150,6 +164,49 @@ export function dailySeed(date = new Date()) {
 /** Seed shared by every player for the given ISO week. */
 export function weeklySeed(date = new Date()) {
   return `W${weekKeyUTC(date).replace(/[^0-9]/g, '').slice(0, 6)}`;
+}
+
+// ---------------------------------------------------------------------------
+// Weekly challenge preset & medals
+// ---------------------------------------------------------------------------
+export const WEEKLY_MEDALS = Object.freeze({
+  bronze: 5000,
+  silver: 15000,
+  gold: 30000,
+});
+
+const WEEKLY_CAPSULES = Object.freeze(['classic', 'glutton', 'engineer', 'wraith', 'collector', 'alchemist']);
+const WEEKLY_MUTATORS = Object.freeze([
+  'frenzyStorm',
+  'glassDots',
+  'crystalBloom',
+  'hunt',
+  'swarm',
+  'doubleTrouble',
+  'goldenHour',
+  'rushHour',
+]);
+
+export function weeklyMedalForScore(score) {
+  const s = Math.max(0, Number(score) || 0);
+  if (s >= WEEKLY_MEDALS.gold) return 'gold';
+  if (s >= WEEKLY_MEDALS.silver) return 'silver';
+  if (s >= WEEKLY_MEDALS.bronze) return 'bronze';
+  return null;
+}
+
+export function getWeeklyChallenge(weekKey = weeklySeed()) {
+  const key = normalizeSeed(weekKey) || weeklySeed();
+  const h = hashString(`WEEKLY:${key}`);
+  const capsule = WEEKLY_CAPSULES[h % WEEKLY_CAPSULES.length];
+  const mutatorId = WEEKLY_MUTATORS[(h >>> 5) % WEEKLY_MUTATORS.length];
+  return {
+    weekKey: key,
+    seed: key,
+    capsule,
+    mutatorId,
+    medals: WEEKLY_MEDALS,
+  };
 }
 
 // ---------------------------------------------------------------------------

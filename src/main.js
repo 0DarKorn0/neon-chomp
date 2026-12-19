@@ -100,6 +100,8 @@ import {
   randomSeedCode,
   dailySeed,
   weeklySeed,
+  weeklyMedalForScore,
+  getWeeklyChallenge,
   dateKeyUTC,
   displaySeed,
   normalizeMode,
@@ -107,7 +109,7 @@ import {
 } from './modes.js';
 import { SHOP_ITEMS, getShopItem, shopCost } from './shop.js';
 import { contractProgressLabel } from './contracts.js';
-import { ABILITY_IDS, ABILITY_DEFS, abilityDef, chargeLabel } from './abilities.js';
+import { ABILITY_IDS, ABILITY_DEFS, abilityDef, chargeLabel, findPowerCombo, getPowerComboPreview } from './abilities.js';
 import { CURSES, ELITE_CURSES, getCurse } from './pacts.js';
 import {
   createRecording,
@@ -184,6 +186,7 @@ const E = {
   abilitiesCard: $('abilitiesCard'),
   uiTokens: $('uiTokens'),
   abilityRow: $('abilityRow'),
+  uiPowerCombo: $('uiPowerCombo'),
   touchAbilities: $('touchAbilities'),
 
   uiComboPips: $('uiComboPips'),
@@ -995,9 +998,9 @@ function refreshMenu() {
   const seedField = E.seedInput ? E.seedInput.closest('.menu-field') : null;
   const ascField = E.ascSelect ? E.ascSelect.closest('.menu-field') : null;
   const charField = E.characterList ? E.characterList.closest('.menu-field') : null;
-  const showSeed = mode === 'roguelite' || mode === 'daily' || mode === 'bossrush';
-  const showAsc = mode === 'roguelite';
-  const showChar = mode === 'roguelite' || mode === 'daily';
+  const showSeed = mode === 'roguelite' || mode === 'daily' || mode === 'bossrush' || mode === 'precision' || mode === 'zen';
+  const showAsc = mode === 'roguelite' || mode === 'precision';
+  const showChar = mode === 'roguelite' || mode === 'daily' || mode === 'precision' || mode === 'zen';
   if (seedField) seedField.hidden = !showSeed;
   if (ascField) ascField.hidden = !showAsc;
   if (E.ascDesc) E.ascDesc.hidden = !showAsc;
@@ -1724,6 +1727,13 @@ function renderUpgradeCard(id, index) {
       const a = prev.advances[0];
       parts.push(`<span class="draft-syn-badge is-advance">◆ ${a.have}/${a.need} ${escapeHtml(tr('draft.advances', 'TRIO'))}: ${escapeHtml(a.name)}</span>`);
     }
+    if (isPower && !equippedMatch && typeof getPowerComboPreview === 'function') {
+      const pc = getPowerComboPreview(upgrade.powerId, game.equippedAbilities || []);
+      if (pc) {
+        const pcName = lang() === 'en' ? (pc.nameEn || pc.name) : pc.name;
+        parts.push(`<span class="draft-syn-badge is-power-combo">⚡ ${escapeHtml(tr('power.comboDraft', 'KOMBO MOCY: {name}').replace('{name}', pcName))}</span>`);
+      }
+    }
     if (parts.length) previewHtml = `<span class="draft-syn-preview">${parts.join('')}</span>`;
   }
   return `
@@ -2397,6 +2407,7 @@ function finalizeRunOnGameOver(e) {
       level: e.level,
       time: stats.time || 0,
       character: game.character || 'classic',
+      medal: typeof weeklyMedalForScore === 'function' ? weeklyMedalForScore(e.score) : null,
     });
   }
   const activeSynList = activeSynergies(game.upgradeCounts || {});
@@ -2874,7 +2885,15 @@ function renderStats() {
       E.statsWeekly.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No weekly challenge runs yet.' : 'Brak rozegranych wyzwań tygodnia.'}</p>`;
     } else {
       E.statsWeekly.innerHTML = weekly
-        .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.week)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div><div class="stats-row-side"><span>×${entry.runs}</span></div></div>`)
+        .map((entry) => {
+          const medalLabel = entry.medal
+            ? tr(`weekly.medal.${entry.medal}`, entry.medal.toUpperCase())
+            : '';
+          const medalChip = entry.medal
+            ? `<span class="weekly-medal is-${escapeAttr(entry.medal)}">${escapeHtml(medalLabel)}</span>`
+            : '';
+          return `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.week)} • ${formatNumber(entry.score)} pkt ${medalChip}</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div><div class="stats-row-side"><span>×${entry.runs}</span></div></div>`;
+        })
         .join('');
     }
   }
@@ -3386,6 +3405,22 @@ function syncAbilityChips(playingState) {
   const resetCache = ui.abilitiesSig === '';
   if (E.abilitiesCard && E.abilitiesCard.classList.contains('is-disabled') !== classic) {
     E.abilitiesCard.classList.toggle('is-disabled', classic);
+  }
+  if (E.uiPowerCombo && typeof findPowerCombo === 'function') {
+    const combo = classic ? null : findPowerCombo(equipped);
+    const comboKey = combo ? `${combo.id}:${lang()}` : '';
+    if (ui._powerComboKey !== comboKey) {
+      ui._powerComboKey = comboKey;
+      E.uiPowerCombo.hidden = !combo;
+      if (combo) {
+        const cname = lang() === 'en' ? (combo.nameEn || combo.name) : combo.name;
+        const cdesc = lang() === 'en' ? (combo.descEn || combo.desc) : combo.desc;
+        E.uiPowerCombo.textContent = `⚡ ${tr('power.comboHud', 'KOMBO MOCY: {name}').replace('{name}', cname)}`;
+        E.uiPowerCombo.title = cdesc || '';
+      } else {
+        E.uiPowerCombo.textContent = '';
+      }
+    }
   }
   const keyHintsDirty = ui._abilityLang !== lang();
   if (keyHintsDirty) ui._abilityLang = lang();
@@ -4863,6 +4898,33 @@ function processEvents(events) {
         break;
       }
 
+      case 'powerCombo': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#ffd45c', radius: 135, life: 0.6, width: 3.6 });
+        fx.sparkle(p.x, p.y, '#ffd45c', reduced ? 6 : 14);
+        fx.text(p.x, p.y - 36, tr('fx.powerCombo', 'KOMBO: {name}!').replace('{name}', (e.name || '').toUpperCase()), {
+          color: '#ffd45c',
+          size: 14,
+          life: 1.35,
+          vy: -20,
+        });
+        synth.sfxEvolution();
+        break;
+      }
+
+      case 'zenBump': {
+        const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
+        fx.ring(p.x, p.y, { color: '#8dffdc', radius: 85, life: 0.45, width: 2.6 });
+        fx.text(p.x, p.y - 24, tr('fx.zenBump', 'ODBICIE ZEN'), {
+          color: '#8dffdc',
+          size: 12,
+          life: 1.0,
+          vy: -16,
+        });
+        synth.sfxShield();
+        break;
+      }
+
       case 'powerBeam':
       case 'powerBlink':
       case 'powerRecall':
@@ -5730,12 +5792,21 @@ function bindEvents() {
   });
   E.btnWeekly.addEventListener('click', () => {
     setMode('roguelite', { keepMessage: true });
-    E.seedInput.value = weeklySeed();
-    setMenuMessage(lang() === 'en' ? `Weekly challenge seed: ${E.seedInput.value}` : `Seed wyzwania tygodnia: ${E.seedInput.value}`);
+    const wk = weeklySeed();
+    E.seedInput.value = wk;
+    const preset = typeof getWeeklyChallenge === 'function' ? getWeeklyChallenge(wk) : null;
+    const presetText = preset && preset.capsule
+      ? (lang() === 'en' ? ` • capsule: ${CHARACTERS[preset.capsule]?.name || preset.capsule}` : ` • kapsuła: ${CHARACTERS[preset.capsule]?.name || preset.capsule}`)
+      : '';
+    setMenuMessage(
+      lang() === 'en'
+        ? `Weekly challenge seed: ${wk}${presetText}`
+        : `Seed wyzwania tygodnia: ${wk}${presetText}`,
+    );
     refreshMenu();
     synth.ensure();
     synth.sfxUI();
-    announce(lang() === 'en' ? `Weekly seed ${E.seedInput.value}.` : `Seed tygodnia: ${E.seedInput.value}.`);
+    announce(lang() === 'en' ? `Weekly seed ${wk}.` : `Seed tygodnia: ${wk}.`);
   });
   E.seedInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {

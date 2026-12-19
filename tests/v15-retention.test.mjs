@@ -255,3 +255,26 @@ test('v16 bounties, capsule mastery, endless sparks & codex grid', () => {
   assert.equal(grid[1].discovered, false);
   assert.equal(grid[1].name, '???');
 });
+
+test('v16.0 modes: precision & zen modeStats, spark multipliers and weekly medals', () => {
+  const save = defaultSave();
+  recordRunStats(save, { mode: 'precision', character: 'classic', score: 16000, level: 8, time: 180 });
+  recordRunStats(save, { mode: 'zen', character: 'classic', score: 6000, level: 5, time: 210 });
+  assert.equal(save.modeStats.precision.bestScore, 16000);
+  assert.equal(save.modeStats.zen.bestScore, 6000);
+
+  const rogue = cosmeticSparksForRun({ mode: 'roguelite', score: 5000, level: 5, bosses: 1 });
+  const prec = cosmeticSparksForRun({ mode: 'precision', score: 5000, level: 5, bosses: 1 });
+  const zen = cosmeticSparksForRun({ mode: 'zen', score: 5000, level: 5, bosses: 1 });
+  assert.ok(prec > rogue, 'precision awards bonus sparks');
+  assert.ok(zen < rogue, 'zen awards reduced sparks');
+
+  recordWeeklyRun(save, 'W202651', { score: 31000, level: 12, time: 240, character: 'classic', medal: 'gold' });
+  recordWeeklyRun(save, 'W202652', { score: 16000, level: 8, time: 190, character: 'glutton', medal: 'silver' });
+  recordWeeklyRun(save, 'W202653', { score: 6000, level: 4, time: 120, character: 'engineer', medal: 'bronze' });
+  const norm = normalizeSave(save);
+  const rows = weeklyHistoryRows(norm);
+  assert.equal(rows.find((r) => r.week === 'W202651').medal, 'gold');
+  assert.equal(rows.find((r) => r.week === 'W202652').medal, 'silver');
+  assert.equal(rows.find((r) => r.week === 'W202653').medal, 'bronze');
+});

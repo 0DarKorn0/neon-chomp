@@ -1,7 +1,7 @@
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-export const PWA_CACHE_NAME = 'neon-chomp-v1.5.0';
+export const PWA_CACHE_NAME = 'neon-chomp-v1.6.0';
 
 export const PWA_ASSETS = Object.freeze([
   './',
@@ -75,12 +75,12 @@ export const PWA_ASSETS = Object.freeze([
 ]);
 
 export const PWA_ASSET_VERSIONS = Object.freeze({
-  './': 'c1fe69161a',
-  './index.html': 'c1fe69161a',
+  './': '0d9c87582b',
+  './index.html': '0d9c87582b',
   './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': 'bb319367bd',
-  './src/styles.css': '8fc2a96a7d',
-  './src/engine.js': '891891dae6',
+  './src/main.js': '17a246fbd6',
+  './src/styles.css': '463e7965b5',
+  './src/engine.js': '902cfed161',
   './src/renderer.js': 'e85d93bd6a',
   './src/audio.js': '2a49198b76',
   './src/fx.js': 'aa9e4dfb44',
@@ -99,25 +99,25 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
   './src/augments/utility.js': '4877b7c672',
   './src/augments/v12.js': 'd75232df25',
   './src/augments/v13.js': '24803af0e7',
-  './src/modes.js': '6bfac58cff',
-  './src/meta.js': '8401d83049',
+  './src/modes.js': '3a8a60ba73',
+  './src/meta.js': '2f1d04faa7',
   './src/pacts.js': '204351b735',
   './src/contracts.js': '2a339c736a',
   './src/events.js': '9e3431211f',
-  './src/cosmetics.js': '25f45bdf97',
+  './src/cosmetics.js': '8c2874190c',
   './src/shop.js': '9c8851fffe',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
-  './src/i18n.js': 'cf01f6ef1c',
+  './src/i18n.js': '09aa26aba9',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': '3c524e465e',
-  './src/abilities.js': '908c2d3378',
+  './src/pwa.js': '4a366af727',
+  './src/abilities.js': 'a255b06586',
   './src/ui/format.js': '79b4d840c5',
   './src/ui/tutorial.js': '75632785ec',
   './src/ui/event-view.js': 'c3ca8b44d7',
   './src/ui/cosmetics-view.js': '5e5b20e5e9',
-  './src/ui/stats-view.js': 'ccb8bc9d8e',
+  './src/ui/stats-view.js': '6d2e6c8f93',
   './src/ui/retention-view.js': '4d152acf4c',
   './assets/favicon.svg': '7429ed55fa',
   './assets/icon-192.png': 'ad11e6125e',

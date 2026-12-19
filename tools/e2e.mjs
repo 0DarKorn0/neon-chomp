@@ -566,7 +566,7 @@ async function main() {
       })()`);
       assert.equal(info.protocol, 'http:');
       assert.match(info.title, /NEON CHOMP/);
-      assert.equal(info.tabs, 4);
+      assert.equal(info.tabs, 6);
       assert.equal(info.chars, 6);
       assert.equal(info.manifest, './manifest.webmanifest');
       assert.equal(info.touch, './assets/icon-192.png');
@@ -592,7 +592,7 @@ async function main() {
           const cache = await caches.open(key);
           cached[key] = (await cache.keys()).length;
         }
-        const filesKey = 'neon-chomp-v1.5.0-files';
+        const filesKey = 'neon-chomp-v1.6.0-files';
         let versioned = [];
         if (keys.includes(filesKey)) {
           const filesCache = await caches.open(filesKey);
@@ -613,10 +613,10 @@ async function main() {
       assert.equal(pwa.supported, true, 'service workers supported');
       assert.equal(pwa.ready, true, 'navigator.serviceWorker.ready resolved');
       assert.equal(pwa.active, true);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.5.0'), `cache name present (${pwa.keys.join(', ')})`);
-      const count = pwa.cached['neon-chomp-v1.5.0'] || 0;
+      assert.ok(pwa.keys.includes('neon-chomp-v1.6.0'), `cache name present (${pwa.keys.join(', ')})`);
+      const count = pwa.cached['neon-chomp-v1.6.0'] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.5.0-files'), 'versioned per-file cache present');
+      assert.ok(pwa.keys.includes('neon-chomp-v1.6.0-files'), 'versioned per-file cache present');
       assert.equal(pwa.versioned.length, 67, 'per-file cache holds 67 content-hashed assets');
       assert.ok(
         pwa.versioned.every((u) => /\?v=[0-9a-f]{10}$/.test(u)),
@@ -1467,7 +1467,7 @@ async function main() {
       assert.equal(info.manifest, null, 'no manifest link injected offline');
       assert.equal(info.touch, null, 'no apple-touch-icon injected offline');
       assert.equal(info.swController, false, 'no service worker controlling file://');
-      assert.equal(info.tabs, 4);
+      assert.equal(info.tabs, 6);
       assert.equal(info.chars, 6);
       assert.equal(info.scripts, 0, 'single-file build has no external scripts');
       assert.equal(info.styles, 0, 'single-file build has no external stylesheets');
@@ -1529,7 +1529,7 @@ async function main() {
       assert.ok(menu.overflowX <= 1, `mobile menu has no horizontal overflow (${menu.overflowX}px)`);
       assert.ok(menu.start.w >= 140 && menu.start.h >= 40, `start button is a comfortable touch target (${menu.start.w}x${menu.start.h})`);
       assert.ok(menu.contentW <= 390);
-      assert.equal(menu.tabs, 4);
+      assert.equal(menu.tabs, 6);
       await shot('e2e-05-mobile-menu');
 
       await cdp.evaluate(`document.getElementById('btnStart').click()`);

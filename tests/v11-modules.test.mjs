@@ -113,8 +113,8 @@ import { createMazeForLevel } from '../src/maze.js';
 // ---------------------------------------------------------------------------
 // modes.js
 // ---------------------------------------------------------------------------
-test('modes: definitions cover the four playable modes', () => {
-  assert.deepEqual([...MODE_IDS], ['roguelite', 'classic', 'daily', 'bossrush']);
+test('modes: definitions cover the six playable modes', () => {
+  assert.deepEqual([...MODE_IDS], ['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen']);
   for (const id of MODE_IDS) {
     const def = MODE_DEFS[id];
     assert.equal(def.id, id);

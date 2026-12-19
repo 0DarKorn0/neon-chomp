@@ -104,6 +104,7 @@ import {
   isPowerCard,
   abilityDef,
   getAbilityParams,
+  findPowerCombo,
 } from './abilities.js';
 
 const EPS = 1e-7;
@@ -221,7 +222,12 @@ export class Game {
   }
 
   isRogueliteLike() {
-    return this.mode === 'roguelite' || this.mode === 'daily';
+    return (
+      this.mode === 'roguelite' ||
+      this.mode === 'daily' ||
+      this.mode === 'precision' ||
+      this.mode === 'zen'
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -290,7 +296,9 @@ export class Game {
     this.lives =
       this.mode === 'classic'
         ? START_LIVES
-        : Math.max(1, START_LIVES + Math.floor(this.stats.startLivesBonus || 0));
+        : this.mode === 'precision'
+          ? 1
+          : Math.max(1, START_LIVES + Math.floor(this.stats.startLivesBonus || 0));
     this.tokens = Math.max(0, Math.floor(this.stats.startTokens || 0));
     this.runStats = blankRunStats();
     this.nextExtraLife = this.getExtraLifeGap();
@@ -553,9 +561,10 @@ export class Game {
       y: this.maze.fruitSpot.y,
     };
     const mut = this.mutatorMods || {};
-    this.shield = this.stats.noStartShield
-      ? 0
-      : Math.min(
+    this.shield =
+      this.stats.noStartShield || this.mode === 'precision'
+        ? 0
+        : Math.min(
           SHIELD_HARD_CAP,
           Math.max(0, this.stats.shieldMax + this.stats.startShieldBonus + (mut.startShield || 0)),
         );
@@ -2054,6 +2063,7 @@ export class Game {
   }
 
   getMaxLives() {
+    if (this.mode === 'precision') return 1;
     return Math.min(HARD_MAX_LIVES, MAX_LIVES + Math.floor(this.stats.maxLivesBonus || 0));
   }
 
@@ -2152,7 +2162,7 @@ export class Game {
 
   getPacSpeed() {
     const stats = this.stats;
-    let speed = PAC_BASE_SPEED * stats.speedMult;
+    let speed = PAC_BASE_SPEED * stats.speedMult * (this.mode === 'precision' ? 1.1 : 1);
     if (this.frenzyTimer > 0) {
       speed *= FRENZY_PAC_SPEED_MULT * (1 + stats.frenzySpeedBonus);
     } else if (this.powerTimer > 0) {
@@ -2186,7 +2196,8 @@ export class Game {
 
   getGhostBaseSpeed() {
     const base = Math.min(GHOST_MAX_SPEED, GHOST_BASE_SPEED + (this.level - 1) * GHOST_LEVEL_SPEED);
-    return this.isStarterWave() ? base * 0.88 : base;
+    const paced = this.isStarterWave() ? base * 0.88 : base;
+    return this.mode === 'precision' ? paced * 1.1 : paced;
   }
 
   getPowerDuration() {
@@ -2477,8 +2488,9 @@ export class Game {
         .sort((a, b) => a.d - b.d)
         .slice(0, params.count);
       for (const { p } of candidates) p.golden = true;
-      if (this.fruit && !this.fruit.active) {
+      if (this.fruit && !this.fruit.active && this.fruit.spawned < (this.stats.fruitCount || 1) + 1) {
         this.fruit.active = true;
+        this.fruit.spawned++;
         this.fruit.timer = FRUIT_DURATION + (this.stats.fruitDurationBonus || 0);
       }
       this.emit('powerMidas', { x: this.pac.x, y: this.pac.y, count: candidates.length });
@@ -2522,6 +2534,76 @@ export class Game {
       }
       this.syncAbilitiesMap();
     }
+    // 10 Dual-Power Combos: check if both equipped slots form a combo pair.
+    const activeCombo = findPowerCombo(this.equippedAbilities);
+    if (activeCombo) {
+      if (activeCombo.id === 'baitTrap' && id === 'bomb') {
+        for (const z of this.powerZones || []) {
+          if (z.kind !== 'decoy') continue;
+          for (const g of this.ghosts) {
+            if (g.state === 'normal' && !g.boss && Math.hypot(g.x - z.x, g.y - z.y) <= 4.0) {
+              g.state = 'eaten';
+              g.waypoints = [];
+            }
+          }
+        }
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'prismVortex' && id === 'beam' && this.activeBeam) {
+        const bx = this.activeBeam.x1;
+        const by = this.activeBeam.y1;
+        let pulled = 0;
+        for (const p of this.maze.pellets) {
+          if (p.eaten || p.type !== 'dot' || pulled >= 6) continue;
+          if (Math.hypot(p.c - bx, p.r - by) <= 2.5) {
+            this.consumeAt(p.c, p.r, { magnet: true });
+            pulled++;
+          }
+        }
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: bx, y: by });
+      } else if (activeCombo.id === 'shadowStrike' && id === 'blink') {
+        this.startPower(1.5, { x: this.pac.x, y: this.pac.y, source: 'combo' });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'rammingGuard' && id === 'dash') {
+        this.aegisTimer = Math.max(this.aegisTimer || 0, 1.2);
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'shatterBlast' && id === 'bomb' && this.freezeTimer > 0) {
+        for (const g of this.ghosts) {
+          if (g.boss && g.armor > 0) {
+            g.armor = Math.max(0, g.armor - 1);
+            this.runStats.armorBreaks++;
+          }
+        }
+        this.addScore(150, { raw: true });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'gildedVacuum' && id === 'vacuum') {
+        const bonus = Math.floor((payload.dotsEaten || 0) / 3) * 20;
+        if (bonus > 0) this.addScore(bonus, { raw: true });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'mirageRecall' && id === 'recall') {
+        this.powerZones.push({
+          kind: 'decoy',
+          x: payload.x,
+          y: payload.y,
+          r: 1.4,
+          timer: 2.5,
+          maxTimer: 2.5,
+        });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: payload.x, y: payload.y });
+      } else if (activeCombo.id === 'cycloneSprint' && id === 'vacuum') {
+        this.sprintTimer = Math.max(this.sprintTimer || 0, 1.5);
+        this.sprintBoost = Math.max(this.sprintBoost || 0, 0.3);
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'overdriveFury' && (id === 'fury' || id === 'surge')) {
+        if (id === 'fury') this.addFrenzy(15);
+        if (id === 'surge') this.startPower(1.2, { x: this.pac.x, y: this.pac.y, source: 'combo' });
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      } else if (activeCombo.id === 'photonDash' && id === 'dash') {
+        this.addScore(60, { raw: true });
+        this.addFrenzy(8);
+        this.emit('powerCombo', { id: activeCombo.id, name: activeCombo.name, x: this.pac.x, y: this.pac.y });
+      }
+    }
+
     this.emit('abilityUsed', payload);
     if (this.contract && this.contract.id === 'abilityMaster') this.contractProgress(1);
     return true;
@@ -3296,6 +3378,7 @@ export class Game {
   }
 
   addShield(amount, source = 'effect') {
+    if (this.mode === 'precision') return 0;
     const before = this.shield;
     this.shield = Math.min(SHIELD_HARD_CAP, this.shield + Math.max(0, Math.round(amount)));
     const gained = this.shield - before;
@@ -3951,6 +4034,10 @@ export class Game {
     if (ghost.state === 'leaving' || ghost.state === 'entering') {
       this.moveScriptedGhost(ghost, dt);
       return;
+    }
+
+    if ((ghost.hitCooldown || 0) > 0) {
+      ghost.hitCooldown = Math.max(0, ghost.hitCooldown - dt);
     }
 
     if (ghost.state !== 'normal') {
@@ -4633,6 +4720,7 @@ export class Game {
       }
 
       if (this.isGhostEdible(ghost)) {
+        if ((ghost.hitCooldown || 0) > 0) continue;
         this.biteGhost(ghost);
         if (this.state !== 'playing') return;
       } else if (this.aegisTimer > 0) {
@@ -4640,6 +4728,11 @@ export class Game {
         ghost.waypoints = [];
         this.addFrenzy(15);
         this.emit('aegisBounce', { id: ghost.id, x: ghost.x, y: ghost.y });
+      } else if (this.mode === 'zen') {
+        ghost.state = 'eaten';
+        ghost.waypoints = [];
+        this.invulnTimer = Math.max(this.invulnTimer, 1.2);
+        this.emit('zenBump', { id: ghost.id, x: this.pac.x, y: this.pac.y });
       } else if (this.shield > 0) {
         this.breakShield();
       } else {
@@ -4658,6 +4751,15 @@ export class Game {
       );
       const before = ghost.armor;
       ghost.armor = Math.max(0, ghost.armor - dmg);
+      ghost.hitCooldown = 0.85;
+      // Recoil boss/armored ghost away from Pac-Man so 1 touch cracks 1 plate.
+      const rdx = ghost.x - this.pac.x;
+      const rdy = ghost.y - this.pac.y;
+      if (Math.abs(rdx) >= Math.abs(rdy)) {
+        ghost.dir = cloneDir({ x: rdx >= 0 ? 1 : -1, y: 0 });
+      } else {
+        ghost.dir = cloneDir({ x: 0, y: rdy >= 0 ? 1 : -1 });
+      }
       const broken = before - ghost.armor;
       this.runStats.armorBreaks += broken;
       const base = (ghost.boss ? 250 : 120) * broken * this.stats.ghostValueMult * (ghost.pointsMult || 1);
@@ -4894,6 +4996,12 @@ export class Game {
   }
 
   killPac() {
+    if (this.mode === 'zen') {
+      this.invulnTimer = Math.max(this.invulnTimer, 1.2);
+      this.reverseNormalGhosts();
+      this.emit('zenBump', { x: this.pac.x, y: this.pac.y });
+      return;
+    }
     // Druga Szansa: once per stack per run, revive at the last life.
     if (
       this.lives <= 1 &&

@@ -52,6 +52,7 @@ export function weeklyHistoryRows(save) {
       time: Math.max(0, Number(entry && entry.time) || 0),
       character: (entry && entry.character) || 'classic',
       runs: Math.max(1, Math.floor(Number(entry && entry.runs) || 1)),
+      medal: entry && (entry.medal === 'gold' || entry.medal === 'silver' || entry.medal === 'bronze') ? entry.medal : null,
     }))
     .sort((a, b) => (a.week < b.week ? 1 : -1));
 }

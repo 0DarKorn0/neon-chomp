@@ -97,7 +97,17 @@ export function cosmeticSparksForRun(summary = {}) {
   const ascension = Math.max(0, Math.min(10, Math.floor(Number(summary.ascension) || 0)));
   const bosses = Math.max(0, Math.floor(Number(summary.bosses) || 0));
   const mode = summary.mode || 'roguelite';
-  const modeMult = mode === 'daily' ? 1.25 : mode === 'bossrush' ? 1.1 : mode === 'classic' ? 0.75 : 1;
+  const modeMult = mode === 'daily'
+    ? 1.25
+    : mode === 'bossrush'
+      ? 1.1
+      : mode === 'precision'
+        ? 1.35
+        : mode === 'zen'
+          ? 0.5
+          : mode === 'classic'
+            ? 0.75
+            : 1;
   const base = Math.floor(score / 500) + level + bosses * 4 + ascension * 5;
   let milestone = 0;
   if (level >= 24) milestone = 40;

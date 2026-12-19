@@ -157,6 +157,7 @@ function sanitizeWeekly(raw) {
       time: toNum(entry.time, 0, 0, 1e7),
       character: typeof entry.character === 'string' && entry.character.length > 0 ? entry.character.slice(0, 24) : 'classic',
       runs: toInt(entry.runs, 1, 1),
+      medal: entry.medal === 'gold' || entry.medal === 'silver' || entry.medal === 'bronze' ? entry.medal : null,
     };
   }
   return out;
@@ -204,9 +205,12 @@ export function recordWeeklyRun(save, weekKey, entry = {}) {
   const level = toInt(entry.level, 1, 1);
   const time = toNum(entry.time, 0, 0, 1e7);
   const character = typeof entry.character === 'string' && entry.character.length > 0 ? entry.character.slice(0, 24) : 'classic';
+  const medal = entry.medal === 'gold' || entry.medal === 'silver' || entry.medal === 'bronze'
+    ? entry.medal
+    : (score >= 30000 ? 'gold' : score >= 15000 ? 'silver' : score >= 5000 ? 'bronze' : null);
   const prev = isPlainObject(save.weekly[weekKey]) ? save.weekly[weekKey] : null;
   if (!prev) {
-    save.weekly[weekKey] = { score, level, time, character, runs: 1 };
+    save.weekly[weekKey] = { score, level, time, character, runs: 1, medal };
   } else {
     const isBetter = score > (prev.score || 0);
     save.weekly[weekKey] = {
@@ -215,6 +219,7 @@ export function recordWeeklyRun(save, weekKey, entry = {}) {
       time: isBetter ? time : (prev.time || 0),
       character: isBetter ? character : (prev.character || 'classic'),
       runs: (prev.runs || 1) + 1,
+      medal: isBetter ? medal : (prev.medal || medal || null),
     };
   }
   const keys = Object.keys(save.weekly).sort();
@@ -276,7 +281,7 @@ function sanitizeStats(raw) {
   return base;
 }
 
-export const MODE_STAT_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush']);
+export const MODE_STAT_IDS = Object.freeze(['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen']);
 export const CHAR_STAT_IDS = Object.freeze(['classic', 'glutton', 'engineer', 'wraith', 'collector', 'alchemist', 'none']);
 
 export const CODEX_CATEGORIES = Object.freeze(['augments', 'evolutions', 'synergies', 'bosses', 'curses']);
@@ -662,11 +667,12 @@ export const CHARACTERS = Object.freeze({
     title: 'Kapsuła Klasyczna',
     color: '#ffe14a',
     icon: 'i-star',
-    desc: '+1 tarcza na starcie każdej fali.',
+    desc: '+1 tarcza na starcie każdej fali i +0,3 s nietykalności po jej pęknięciu.',
     flavor: 'Stary, dobry żółty. Zawsze ma plan B.',
     unlock: null,
     apply(stats) {
       stats.startShieldBonus += 1;
+      stats.invulnBonus += 0.3;
     },
   },
   glutton: {
@@ -675,12 +681,13 @@ export const CHARACTERS = Object.freeze({
     title: 'Kapsuła Apetytu',
     color: '#ff8a3d',
     icon: 'i-frenzy',
-    desc: 'Puls Szału ładuje się +15% szybciej, a start ma +10% ładunku.',
+    desc: 'Puls Szału ładuje się +20% szybciej, start ma +15% ładunku, a Szał trwa +0,5 s dłużej.',
     flavor: 'Kropki to tylko przystawka.',
     unlock: 'deepDiver',
     apply(stats) {
-      stats.frenzyRateMult += 0.15;
-      stats.startCharge += 0.1;
+      stats.frenzyRateMult += 0.2;
+      stats.startCharge += 0.15;
+      stats.frenzyDuration += 0.5;
     },
   },
   engineer: {

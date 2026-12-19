@@ -421,6 +421,7 @@ test('boss armor absorbs bites in power mode, then the boss is eaten and defeate
   let guard = 0;
   while (boss2.armor > 0 && guard++ < 10) {
     run.invulnTimer = 0;
+    boss2.hitCooldown = 0;
     placeGhostOnPac(run, boss2);
     const before = boss2.armor;
     run.resolveCollisions();
@@ -440,6 +441,7 @@ test('boss armor absorbs bites in power mode, then the boss is eaten and defeate
 
   // Final bite: eaten, boss counter and event fire.
   run.invulnTimer = 0;
+  boss2.hitCooldown = 0;
   placeGhostOnPac(run, boss2);
   run.resolveCollisions();
   assert.equal(boss2.state, 'eaten');
@@ -468,6 +470,7 @@ test('elite and warden armor works the same way; boss augments reward boss kills
   game.drainEvents();
   for (let i = 0; i < 2; i++) {
     game.invulnTimer = 0;
+    warden.hitCooldown = 0;
     placeGhostOnPac(game, warden);
     game.resolveCollisions();
   }
@@ -494,10 +497,12 @@ test('elite and warden armor works the same way; boss augments reward boss kills
   let guard = 0;
   while (boss.armor > 0 && guard++ < 10) {
     run.invulnTimer = 0;
+    boss.hitCooldown = 0;
     placeGhostOnPac(run, boss);
     run.resolveCollisions();
   }
   run.invulnTimer = 0;
+  boss.hitCooldown = 0;
   placeGhostOnPac(run, boss);
   run.resolveCollisions();
   assert.equal(boss.state, 'eaten');

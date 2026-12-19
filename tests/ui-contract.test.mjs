@@ -275,7 +275,7 @@ test('data-i18n attributes reference keys present in both PL and EN tables', () 
 });
 
 test('mode tabs, starter capsules, abilities and key remap expose sprite icons', () => {
-  assert.deepEqual([...MODE_IDS], ['roguelite', 'classic', 'daily', 'bossrush']);
+  assert.deepEqual([...MODE_IDS], ['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen']);
   for (const id of MODE_IDS) {
     assert.ok(htmlIds.has(MODE_DEFS[id].icon), `mode ${id} icon ${MODE_DEFS[id].icon} exists in sprite`);
   }

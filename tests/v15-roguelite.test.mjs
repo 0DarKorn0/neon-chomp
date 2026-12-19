@@ -424,3 +424,120 @@ test('v1.6 14-power 2-slot active deck: equip, level I-III, swap, Wave 1 guarant
   assert.equal(restored.powerZones.length, 1);
   assert.ok(restored.activeBeam);
 });
+
+test('v1.6 balance sanity: all 14 powers have fair CDs, bounded Lv III scaling & anti-abuse caps', async () => {
+  const { ABILITY_IDS, getAbilityParams } = await import('../src/abilities.js');
+  for (const id of ABILITY_IDS) {
+    const p1 = getAbilityParams(id, {}, 1);
+    const p3 = getAbilityParams(id, {}, 3);
+    const cd1 = 100 / p1.chargePerSec;
+    const cd3 = 100 / p3.chargePerSec;
+    assert.ok(cd1 >= 10 && cd1 <= 32, `${id} base CD ${cd1.toFixed(1)}s out of [10, 32]`);
+    assert.ok(cd3 >= 10 && cd3 < cd1, `${id} Lv3 CD ${cd3.toFixed(1)}s invalid vs Lv1 ${cd1.toFixed(1)}s`);
+  }
+  assert.ok(getAbilityParams('vacuum', {}, 3).radius <= 5.2, 'vacuum Lv3 radius capped');
+  assert.ok(getAbilityParams('bomb', {}, 3).radius <= 5.8, 'bomb Lv3 radius capped');
+  assert.ok(getAbilityParams('gravity', {}, 3).radius <= 4.4, 'gravity Lv3 radius capped');
+  assert.ok(getAbilityParams('surge', {}, 3).frenzyGain <= 58, 'surge Lv3 frenzy capped');
+  assert.ok(getAbilityParams('surge', {}, 3).otherCharge <= 50, 'surge Lv3 otherCharge capped');
+  assert.ok(getAbilityParams('fury', {}, 3).duration <= 4.2, 'fury Lv3 duration capped');
+  assert.ok(getAbilityParams('aegis', {}, 3).duration <= 3.8, 'aegis Lv3 duration capped');
+});
+
+test('v1.6.0 core: boss hitCooldown stops 4-frame 1-shot death', () => {
+  const game = createGame({ seed: 'BOSS-CD' });
+  game.level = 4;
+  game.prepareLevel();
+  game.state = 'playing';
+  game.powerTimer = 5;
+  game.invulnTimer = 0;
+  const boss = game.ghosts.find((g) => g.boss);
+  assert.ok(boss && boss.armor >= 3);
+  const startArmor = boss.armor;
+  for (const g of game.ghosts) if (g !== boss) g.state = 'house';
+  boss.state = 'normal';
+  boss.x = game.pac.x;
+  boss.y = game.pac.y;
+  boss.hitCooldown = 0;
+
+  // Simulate 4 consecutive collision checks (like 4 frames / 64ms) on the same spot.
+  game.resolveCollisions();
+  game.resolveCollisions();
+  game.resolveCollisions();
+  game.resolveCollisions();
+  assert.equal(boss.armor, startArmor - 1, 'only 1 armor plate cracked during hitCooldown');
+  assert.ok(boss.hitCooldown > 0.5, 'boss hitCooldown set');
+  assert.equal(boss.state, 'normal', 'boss not 1-shot killed');
+});
+
+test('v1.6.0 core: 10 POWER_COMBOS, findPowerCombo, getPowerComboPreview & engine trigger', async () => {
+  const { POWER_COMBOS, findPowerCombo, getPowerComboPreview } = await import('../src/abilities.js');
+  assert.equal(POWER_COMBOS.length, 10);
+  const combo = findPowerCombo([{ id: 'dash' }, { id: 'aegis' }]);
+  assert.ok(combo && combo.id === 'rammingGuard');
+  assert.equal(findPowerCombo([{ id: 'dash' }, { id: 'bomb' }]), null);
+
+  const preview = getPowerComboPreview('aegis', [{ id: 'dash' }]);
+  assert.ok(preview && preview.id === 'rammingGuard');
+  assert.equal(getPowerComboPreview('dash', [{ id: 'dash' }]), null);
+
+  const game = createGame({ seed: 'COMBO-1' });
+  game.state = 'playing';
+  game.equippedAbilities = [
+    { id: 'dash', level: 1, charge: 100, activeTimer: 0 },
+    { id: 'aegis', level: 1, charge: 0, activeTimer: 0 },
+  ];
+  game.syncAbilitiesMap();
+  game.drainEvents();
+  assert.equal(game.useAbility('dash'), true);
+  assert.ok(game.aegisTimer >= 1.2, 'rammingGuard activates aegis on dash');
+  assert.ok(game.drainEvents().some((e) => e.type === 'powerCombo' && e.id === 'rammingGuard'));
+});
+
+test('v1.6.0 core: precision (1 life, no shields, +10% speed) & zen (no death) modes', () => {
+  const prec = new Game({ seed: 'PREC-1', mode: 'precision' });
+  assert.equal(prec.lives, 1);
+  assert.equal(prec.getMaxLives(), 1);
+  assert.equal(prec.shield, 0);
+  assert.equal(prec.addShield(2, 'test'), 0);
+  assert.equal(prec.shield, 0);
+  assert.equal(prec.isRogueliteLike(), true);
+  const normal = new Game({ seed: 'PREC-1', mode: 'roguelite', ascension: 1 });
+  assert.ok(prec.getPacSpeed() > normal.getPacSpeed());
+
+  const zen = new Game({ seed: 'ZEN-1', mode: 'zen' });
+  zen.state = 'playing';
+  zen.invulnTimer = 0;
+  zen.powerTimer = 0;
+  zen.frenzyTimer = 0;
+  zen.shield = 0;
+  const g = zen.ghosts[0];
+  g.state = 'normal';
+  g.x = zen.pac.x;
+  g.y = zen.pac.y;
+  for (let i = 1; i < zen.ghosts.length; i++) zen.ghosts[i].state = 'house';
+  const startLives = zen.lives;
+  zen.drainEvents();
+  zen.resolveCollisions();
+  assert.equal(zen.lives, startLives, 'zen never loses a life');
+  assert.equal(zen.runStats.deaths, 0, 'zen never counts deaths');
+  assert.equal(g.state, 'eaten', 'ghost gently sent home');
+  assert.ok(zen.invulnTimer >= 1.2);
+  assert.ok(zen.drainEvents().some((e) => e.type === 'zenBump'));
+});
+
+test('v1.6.0 core: weekly challenge preset & medals', async () => {
+  const { WEEKLY_MEDALS, weeklyMedalForScore, getWeeklyChallenge } = await import('../src/modes.js');
+  assert.equal(WEEKLY_MEDALS.bronze, 5000);
+  assert.equal(WEEKLY_MEDALS.silver, 15000);
+  assert.equal(WEEKLY_MEDALS.gold, 30000);
+  assert.equal(weeklyMedalForScore(1000), null);
+  assert.equal(weeklyMedalForScore(5000), 'bronze');
+  assert.equal(weeklyMedalForScore(15000), 'silver');
+  assert.equal(weeklyMedalForScore(30000), 'gold');
+  const chA = getWeeklyChallenge('W202651');
+  const chB = getWeeklyChallenge('W202651');
+  assert.deepEqual(chA, chB);
+  assert.equal(chA.seed, 'W202651');
+  assert.ok(chA.capsule && chA.mutatorId && chA.medals);
+});

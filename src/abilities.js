@@ -37,8 +37,8 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Krótki zryw z nietykalnością. Przebija się przez korytarze.',
     descEn: 'Short invulnerable burst that zips through corridors.',
-    chargePerSec: 5.5,
-    chargeRate: 5.5,
+    chargePerSec: 6.2,
+    chargeRate: 6.2,
     duration: 0.38,
     invuln: 0.45,
     speedMult: 1.6,
@@ -55,8 +55,8 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Skok przez ścianę do najbliższego korytarza przed Tobą (lub 3 kratki w przód) z krótką nietykalnością.',
     descEn: 'Phase across one wall tile ahead (or 3 tiles forward) with brief invulnerability.',
-    chargePerSec: 5.0,
-    chargeRate: 5.0,
+    chargePerSec: 6.0,
+    chargeRate: 6.0,
     distance: 3,
     invuln: 0.35,
   },
@@ -72,8 +72,8 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Cofa Pac-Mana o ~2,5 s w historii ruchu, daje 0,8 s nietykalności i odpycha bliskie duchy.',
     descEn: 'Rewinds ~2.5s back along your path with 0.8s invulnerability and knockback.',
-    chargePerSec: 4.2,
-    chargeRate: 4.2,
+    chargePerSec: 5.2,
+    chargeRate: 5.2,
     invuln: 0.8,
     radius: 2.2,
   },
@@ -89,8 +89,8 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'mobility',
     desc: 'Przez 3 s zwiększa prędkość o +35% i włącza magnes na kropki (1,5 kratki).',
     descEn: 'Grants +35% speed and a 1.5-tile dot magnet for 3s.',
-    chargePerSec: 4.8,
-    chargeRate: 4.8,
+    chargePerSec: 5.6,
+    chargeRate: 5.6,
     duration: 3.0,
     speedBoost: 0.35,
     magnetRadius: 1.5,
@@ -107,9 +107,9 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'offense',
     desc: 'Fala energii odsyła zwykłe duchy do domu i uszkadza pancerz bossów.',
     descEn: 'Shockwave sends normal ghosts home and strips boss armor.',
-    chargePerSec: 3.4,
-    chargeRate: 3.4,
-    radius: 4.2,
+    chargePerSec: 4.0,
+    chargeRate: 4.0,
+    radius: 4.0,
     armorDamage: 1,
   },
   freeze: {
@@ -124,9 +124,9 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'control',
     desc: 'Spowalnia wszystkie duchy na kilka sekund i wydłuża aktywną Moc o +1 s.',
     descEn: 'Slows all ghosts for several seconds and extends active Power by +1s.',
-    chargePerSec: 4.0,
-    chargeRate: 4.0,
-    duration: 4.2,
+    chargePerSec: 4.4,
+    chargeRate: 4.4,
+    duration: 3.8,
     slow: 0.42,
     powerExtend: 1.0,
   },
@@ -142,8 +142,8 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'control',
     desc: 'Stawia hologram na 4 s, który przyciąga zwykłe duchy i odsyła je do domu po dotyku.',
     descEn: 'Places a 4s hologram that lures nearby ghosts and sends them home on contact.',
-    chargePerSec: 3.8,
-    chargeRate: 3.8,
+    chargePerSec: 5.0,
+    chargeRate: 5.0,
     duration: 4.0,
     radius: 1.4,
   },
@@ -157,11 +157,11 @@ export const ABILITY_DEFS = Object.freeze({
     color: '#ffd45c',
     keyLabel: 'E',
     category: 'defense',
-    desc: '2,5 s tarczy odbijającej: dotyk groźnego ducha odsyła go do domu i daje +15 Pulsu.',
-    descEn: '2.5s reflective guard: lethal ghost contact bounces it home and grants +15 Frenzy.',
-    chargePerSec: 3.6,
-    chargeRate: 3.6,
-    duration: 2.5,
+    desc: '2,4 s tarczy odbijającej: dotyk groźnego ducha odsyła go do domu i daje +15 Pulsu.',
+    descEn: '2.4s reflective guard: lethal ghost contact bounces it home and grants +15 Frenzy.',
+    chargePerSec: 4.1,
+    chargeRate: 4.1,
+    duration: 2.4,
     frenzyGain: 15,
   },
   fury: {
@@ -174,11 +174,11 @@ export const ABILITY_DEFS = Object.freeze({
     color: '#ff4f6d',
     keyLabel: 'E',
     category: 'offense',
-    desc: 'Włącza 3 s mini-Mocy: duchy stają się jadalne bez kulki energii.',
-    descEn: 'Triggers 3s of mini-Power, turning ghosts edible without a power pellet.',
-    chargePerSec: 3.2,
-    chargeRate: 3.2,
-    duration: 3.0,
+    desc: 'Włącza 2,8 s mini-Mocy: duchy stają się jadalne bez kulki energii.',
+    descEn: 'Triggers 2.8s of mini-Power, turning ghosts edible without a power pellet.',
+    chargePerSec: 3.8,
+    chargeRate: 3.8,
+    duration: 2.8,
   },
   beam: {
     id: 'beam',
@@ -192,8 +192,8 @@ export const ABILITY_DEFS = Object.freeze({
     category: 'offense',
     desc: 'Wiązka wzdłuż korytarza do ściany: zjada wszystkie kropki, ogłusza duchy i zdejmuje 1 pancerz bossa.',
     descEn: 'Corridor laser to the wall: eats all dots, stuns ghosts, and strips 1 boss armor.',
-    chargePerSec: 3.7,
-    chargeRate: 3.7,
+    chargePerSec: 5.0,
+    chargeRate: 5.0,
     armorDamage: 1,
     duration: 0.45,
   },
@@ -207,12 +207,12 @@ export const ABILITY_DEFS = Object.freeze({
     color: '#b58cff',
     keyLabel: 'E',
     category: 'control',
-    desc: 'Tworzy strefę grawitacji (4 s, promień 3,2): spowalnia duchy o 65% i przyciąga kropki oraz kryształy.',
-    descEn: 'Creates a 4s gravity well (radius 3.2) that slows ghosts 65% and pulls dots & crystals.',
-    chargePerSec: 3.5,
-    chargeRate: 3.5,
+    desc: 'Tworzy strefę grawitacji (4 s, promień 3,0): spowalnia duchy o 65% i przyciąga kropki oraz kryształy.',
+    descEn: 'Creates a 4s gravity well (radius 3.0) that slows ghosts 65% and pulls dots & crystals.',
+    chargePerSec: 4.2,
+    chargeRate: 4.2,
     duration: 4.0,
-    radius: 3.2,
+    radius: 3.0,
     slow: 0.65,
   },
   vacuum: {
@@ -225,11 +225,11 @@ export const ABILITY_DEFS = Object.freeze({
     color: '#5ce1e6',
     keyLabel: 'Q',
     category: 'economy',
-    desc: 'Natychmiast pochłania wszystkie kropki i aktywne kryształy w promieniu 4,5 kratki.',
-    descEn: 'Instantly collects every dot and active crystal within 4.5 tiles.',
-    chargePerSec: 3.9,
-    chargeRate: 3.9,
-    radius: 4.5,
+    desc: 'Natychmiast pochłania wszystkie kropki i aktywne kryształy w promieniu 3,6 kratki.',
+    descEn: 'Instantly collects every dot and active crystal within 3.6 tiles.',
+    chargePerSec: 4.1,
+    chargeRate: 4.1,
+    radius: 3.6,
   },
   midas: {
     id: 'midas',
@@ -241,11 +241,11 @@ export const ABILITY_DEFS = Object.freeze({
     color: '#ffd45c',
     keyLabel: 'E',
     category: 'economy',
-    desc: 'Zamienia do 12 pobliskich kropek w Złote i przywołuje kryształ, jeśli żaden nie jest aktywny.',
-    descEn: 'Turns up to 12 nearby dots golden and spawns a bonus crystal if none is active.',
-    chargePerSec: 3.3,
-    chargeRate: 3.3,
-    count: 12,
+    desc: 'Zamienia do 10 pobliskich kropek w Złote i przywołuje kryształ (maks. 1 bonusowy na falę).',
+    descEn: 'Turns up to 10 nearby dots golden and spawns a crystal (max 1 bonus per wave).',
+    chargePerSec: 3.9,
+    chargeRate: 3.9,
+    count: 10,
   },
   surge: {
     id: 'surge',
@@ -257,12 +257,12 @@ export const ABILITY_DEFS = Object.freeze({
     color: '#ffe14a',
     keyLabel: 'Q',
     category: 'economy',
-    desc: 'Daje +45 Pulsu Szału i ładuje drugi slot mocy o +40%.',
-    descEn: 'Adds +45 Frenzy charge and charges your other equipped power slot by +40%.',
-    chargePerSec: 3.6,
-    chargeRate: 3.6,
-    frenzyGain: 45,
-    otherCharge: 40,
+    desc: 'Daje +35 Pulsu Szału i ładuje drugi slot mocy o +32%.',
+    descEn: 'Adds +35 Frenzy charge and charges your other equipped power slot by +32%.',
+    chargePerSec: 4.0,
+    chargeRate: 4.0,
+    frenzyGain: 35,
+    otherCharge: 32,
   },
 });
 
@@ -333,13 +333,26 @@ export function getAbilityParams(id, stats = {}, level = 1) {
     out.invuln = (def.invuln + (stats.dashDurationBonus || 0) * 0.5) * (1 + (lv - 1) * 0.15);
     out.speedMult = def.speedMult + (stats.dashSpeedBonus || 0) + (lv - 1) * 0.15;
   } else if (id === 'bomb') {
-    out.radius = (def.radius + (stats.bombRadiusBonus || 0)) * mult;
+    out.radius = (def.radius + (stats.bombRadiusBonus || 0)) * (1 + (lv - 1) * 0.2) * Math.sqrt(statPower);
     out.armorDamage = 1 + Math.floor(stats.bombArmorBonus || 0) + (lv >= 3 ? 1 : 0);
   } else if (id === 'freeze') {
-    out.duration = (def.duration + (stats.freezeDurationBonus || 0)) * lvScale;
+    out.duration = (def.duration + (stats.freezeDurationBonus || 0)) * (1 + (lv - 1) * 0.21);
     out.slow = Math.max(0.18, Math.min(0.75, def.slow / Math.sqrt(statPower * lvScale)));
   } else if (id === 'beam') {
     out.armorDamage = 1 + Math.floor(stats.bombArmorBonus || 0) + (lv >= 3 ? 1 : 0);
+  } else if (id === 'vacuum') {
+    out.radius = (def.radius + (lv - 1) * 0.7) * Math.sqrt(statPower);
+  } else if (id === 'gravity') {
+    out.radius = (def.radius + (lv - 1) * 0.6) * Math.sqrt(statPower);
+  } else if (id === 'fury') {
+    out.duration = def.duration + (lv - 1) * 0.6;
+  } else if (id === 'aegis') {
+    out.duration = def.duration + (lv - 1) * 0.6;
+  } else if (id === 'midas') {
+    out.count = def.count + (lv - 1) * 3;
+  } else if (id === 'surge') {
+    out.frenzyGain = Math.min(58, Math.round((def.frenzyGain + (lv - 1) * 8.5) * Math.sqrt(statPower)));
+    out.otherCharge = Math.min(50, def.otherCharge + (lv - 1) * 8);
   }
 
   return out;
@@ -363,4 +376,119 @@ export function abilityValues(id, stats = {}, level = 1) {
 
 export function chargeLabel(charge) {
   return `${Math.max(0, Math.min(100, Math.floor(charge || 0)))}%`;
+}
+
+// ---------------------------------------------------------------------------
+// 10 Dual-Power Combos (when both powers in a pair are equipped together)
+// ---------------------------------------------------------------------------
+export const POWER_COMBOS = Object.freeze([
+  {
+    id: 'baitTrap',
+    pair: Object.freeze(['decoy', 'bomb']),
+    name: 'Pułapka Wybuchowa',
+    nameEn: 'Explosive Trap',
+    desc: 'Bomba detonuje też przy aktywnym Wabiku, odsyłając pobliskie duchy.',
+    descEn: 'Bomb also detonates at your active Decoy, banishing nearby ghosts.',
+  },
+  {
+    id: 'prismVortex',
+    pair: Object.freeze(['gravity', 'beam']),
+    name: 'Pryzmatyczny Wir',
+    nameEn: 'Prism Vortex',
+    desc: 'Promień aktywuje Grawitację: wciąga dodatkowe kropki z okolic końcówki.',
+    descEn: 'Beam triggers Gravity pull, collecting extra dots near the beam end.',
+  },
+  {
+    id: 'shadowStrike',
+    pair: Object.freeze(['blink', 'fury']),
+    name: 'Cieniowy Atak',
+    nameEn: 'Shadow Strike',
+    desc: 'Przeskok daje 1,5 s mini-Mocy; duchy przy miejscu lądowania są jadalne.',
+    descEn: 'Blink grants 1.5s mini-Power, making nearby ghosts edible.',
+  },
+  {
+    id: 'rammingGuard',
+    pair: Object.freeze(['dash', 'aegis']),
+    name: 'Taran Egidy',
+    nameEn: 'Aegis Ram',
+    desc: 'Dash automatycznie włącza 1,2 s Egidy, odbijając groźne duchy.',
+    descEn: 'Dash automatically triggers 1.2s of Aegis reflective guard.',
+  },
+  {
+    id: 'shatterBlast',
+    pair: Object.freeze(['freeze', 'bomb']),
+    name: 'Lodowy Roztrzask',
+    nameEn: 'Shatter Blast',
+    desc: 'Bomba podczas Zamrożenia zdejmuje bossom +1 pancerza i daje +150 pkt.',
+    descEn: 'Bomb during Freeze strips +1 extra boss armor and awards +150 pts.',
+  },
+  {
+    id: 'gildedVacuum',
+    pair: Object.freeze(['vacuum', 'midas']),
+    name: 'Złote Ssanie',
+    nameEn: 'Gilded Vacuum',
+    desc: 'Odkurzacz ozłaca co trzecią pochłoniętą kropkę (+20 pkt za każdą).',
+    descEn: 'Vacuum gilds every third dot it eats (+20 bonus pts each).',
+  },
+  {
+    id: 'mirageRecall',
+    pair: Object.freeze(['recall', 'decoy']),
+    name: 'Miraż',
+    nameEn: 'Mirage',
+    desc: 'Cofnięcie zostawia darmowy 2,5 s Wabik w miejscu, z którego uciekasz.',
+    descEn: 'Recall leaves a free 2.5s Decoy behind at your previous spot.',
+  },
+  {
+    id: 'cycloneSprint',
+    pair: Object.freeze(['sprint', 'vacuum']),
+    name: 'Cyklon',
+    nameEn: 'Cyclone',
+    desc: 'Odkurzacz daje też 1,5 s Sprintu (+30% prędkości).',
+    descEn: 'Vacuum also grants 1.5s of Sprint (+30% speed).',
+  },
+  {
+    id: 'overdriveFury',
+    pair: Object.freeze(['surge', 'fury']),
+    name: 'Furia Przepięcia',
+    nameEn: 'Overdrive Fury',
+    desc: 'Furia ładuje +15 Pulsu, a Przepięcie daje 1,2 s mini-Mocy.',
+    descEn: 'Fury grants +15 Frenzy and Surge grants 1.2s of mini-Power.',
+  },
+  {
+    id: 'photonDash',
+    pair: Object.freeze(['dash', 'beam']),
+    name: 'Fotonowy Zryw',
+    nameEn: 'Photon Dash',
+    desc: 'Dash wystrzeliwuje krótki impuls energii: +60 pkt i +8 Pulsu.',
+    descEn: 'Dash unleashes a photon pulse for +60 pts and +8 Frenzy.',
+  },
+]);
+
+/** Return the active dual-power combo for the currently equipped slots, or null. */
+export function findPowerCombo(equippedAbilities = []) {
+  if (!Array.isArray(equippedAbilities) || equippedAbilities.length < 2) return null;
+  const ids = new Set(
+    equippedAbilities.map((s) => (typeof s === 'string' ? s : s && s.id)).filter(Boolean),
+  );
+  if (ids.size < 2) return null;
+  for (const combo of POWER_COMBOS) {
+    if (ids.has(combo.pair[0]) && ids.has(combo.pair[1])) return combo;
+  }
+  return null;
+}
+
+/** Return the dual-power combo that would activate by equipping `powerId`, or null. */
+export function getPowerComboPreview(powerId, equippedAbilities = []) {
+  if (!powerId || !Array.isArray(equippedAbilities) || equippedAbilities.length === 0) return null;
+  const equippedIds = new Set(
+    equippedAbilities.map((s) => (typeof s === 'string' ? s : s && s.id)).filter(Boolean),
+  );
+  if (equippedIds.has(powerId)) return null;
+  for (const combo of POWER_COMBOS) {
+    const [a, b] = combo.pair;
+    if ((a === powerId && equippedIds.has(b)) || (b === powerId && equippedIds.has(a))) {
+      return combo;
+    }
+  }
+  return null;
 }

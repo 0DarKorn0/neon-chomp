@@ -288,7 +288,7 @@ test('meta v2: defaults, v1 migration, cosmetics validation and import/export', 
   assert.deepEqual(base.charStats, {});
   assert.equal(base.activeRun, null);
   assert.equal(base.stats.totalEvents, 0);
-  assert.deepEqual(MODE_STAT_IDS, ['roguelite', 'classic', 'daily', 'bossrush']);
+  assert.deepEqual(MODE_STAT_IDS, ['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen']);
   assert.ok(CHAR_STAT_IDS.includes('classic') && CHAR_STAT_IDS.includes('none'));
 
   // A v1.x save without v1.2 fields migrates with safe defaults.
