@@ -3228,15 +3228,8 @@ kbd {
 }
 
 .page-atmosphere::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.22;
-  /* Printed grain is a static texture behind the page; no blend mode, which
-     would force the compositor to re-blend the whole screen every frame. */
-  mix-blend-mode: normal;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
-  pointer-events: none;
+  content: none;
+  background-image: none;
 }
 
 .blob {
@@ -3253,6 +3246,23 @@ kbd {
 }
 
 /* ---------------------------- Masthead ------------------------------------ */
+/* Containment & tabular numerals prevent dynamic HUD text ticks from
+   invalidating layout across the whole page (zero transform/filter on .cabinet*). */
+.topbar,
+.card,
+.panel-card {
+  contain: layout style;
+}
+
+.hud-stat,
+.stat-value,
+.dial-pct,
+.ability-pct,
+.effect-chip b,
+.meter-meta {
+  font-variant-numeric: tabular-nums;
+}
+
 .topbar {
   background: rgba(8, 11, 21, 0.97);
   -webkit-backdrop-filter: none;
@@ -4254,14 +4264,14 @@ kbd {
 #gameCanvas {
   border-radius: 5px;
   background: #05070f;
+  contain: layout style paint;
 }
 
 .screen-fx {
   border-radius: 5px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 11%),
-    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.4) 100%),
-    repeating-linear-gradient(0deg, rgba(3, 5, 12, 0.18) 0 1px, transparent 1px 3px);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 10%),
+    radial-gradient(ellipse at 50% 50%, transparent 64%, rgba(0, 0, 0, 0.36) 100%);
 }
 
 /* The legacy travelling glare animated `left` (layout + repaint above the
@@ -4273,9 +4283,8 @@ kbd {
 
 .app.frenzy-active .screen-fx {
   background:
-    linear-gradient(180deg, rgba(255, 225, 160, 0.06), transparent 11%),
-    radial-gradient(ellipse at 50% 50%, transparent 54%, rgba(70, 10, 50, 0.34) 100%),
-    repeating-linear-gradient(0deg, rgba(12, 2, 20, 0.18) 0 1px, transparent 1px 3px);
+    linear-gradient(180deg, rgba(255, 225, 160, 0.05), transparent 10%),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(70, 10, 50, 0.3) 100%);
 }
 
 .cabinet-deck {
@@ -12787,6 +12796,118 @@ body.high-contrast .event-foot {
   align-items: center;
 }
 
+
+/* ==========================================================================
+   NEON CHOMP v1.5.1 — screenshot UI polish: crisp power badge, 2 empty slots,
+   fixed-height menu detail (zero hover jump), clean 4+3 menu rows
+   ========================================================================== */
+.upgrade-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.upgrade-top .upgrade-rarity {
+  margin-left: auto;
+}
+
+.card-special-power {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 2px solid var(--ink);
+  background: #3ff2ff;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.ability-chip.is-empty {
+  border-style: dashed;
+  border-color: rgba(11, 10, 31, 0.55);
+  background: #f4ecd8;
+  color: var(--ink);
+  opacity: 1;
+  cursor: default;
+}
+
+.ability-chip.is-empty .ability-ico-empty {
+  background: rgba(11, 10, 31, 0.1);
+  border: 1.5px dashed rgba(11, 10, 31, 0.45);
+  color: #1a1636;
+}
+
+.ability-chip.is-empty .ability-name {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.ability-empty-sub {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  color: #201c3d;
+  line-height: 1.15;
+}
+
+/* Zero hover jump / clipping in start menu */
+.menu-content-v11 .character-detail {
+  height: 62px;
+  min-height: 62px;
+  max-height: 62px;
+  overflow: hidden;
+  align-items: center;
+}
+
+.menu-content-v11 .asc-detail {
+  min-height: 36px;
+}
+
+.menu-content-v11 .menu-actions-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.menu-content-v11 .menu-actions-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.menu-content-v11 .menu-actions-row-4 .btn,
+.menu-content-v11 .menu-actions-row-3 .btn {
+  min-width: 0;
+  padding-inline: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 760px) {
+  .menu-content-v11 .menu-actions-row-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .menu-content-v11 .menu-actions-row-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .menu-content-v11 .character-detail {
+    height: auto;
+    min-height: 62px;
+    max-height: none;
+  }
+}
+
 </style>
   </head>
   <body>
@@ -13059,7 +13180,7 @@ body.high-contrast .event-foot {
               </span>
             </button>
             <p class="card-hint" id="uiFrenzyHint">Zbieraj kropki, duchy i kryształy, aby naładować Puls.</p>
-            <div class="key-hint"><kbd id="uiFrenzyKey">SPACJA</kbd><span id="uiFrenzyCharges">aktywuj, gdy dial płonie</span></div>
+            <div class="key-hint"><kbd id="uiFrenzyKey">SPACJA</kbd><span id="uiFrenzyCharges">aktywuj przy 100% Pulsu</span></div>
           </section>
 
           <!-- Active abilities directly under Frenzy gauge -->
@@ -13069,7 +13190,6 @@ body.high-contrast .event-foot {
               <span class="pill token-pill" title="Żetony zdobyte w tym biegu"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="uiTokens">0</b></span>
             </div>
             <div id="abilityRow" class="ability-row ability-dock-row"></div>
-            <p id="uiAbilityEmpty" class="ability-empty-hint" data-i18n="power.emptyHint">0/2 moce — wybierz pierwszą w drafcie</p>
           </section>
 
           <section class="hud-card combo-card">
@@ -13152,9 +13272,9 @@ body.high-contrast .event-foot {
                     </h1>
                     <p class="menu-tagline">Zjedz kropki. Przechytrz duchy.<br /><em>Wpadnij w szał.</em></p>
                     <div class="menu-features">
-                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 140 augmentów, 22 ewolucje, 56 synergii</span>
+                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 140 augmentów, 29 ewolucji, 78 synergii, 14 mocy</span>
                       <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, proceduralne labirynty</span>
-                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> Ascension 0–10, 20 osiągnięć, iskry i kosmetyki</span>
+                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> Ascension 0–10, 24 osiągnięcia, 6 kapsuł, misje i Kodeks</span>
                     </div>
 
                     <div class="menu-setup">
@@ -13200,17 +13320,7 @@ body.high-contrast .event-foot {
                         <svg class="icon"><use href="#i-play"></use></svg>
                         <span class="btn-label">ROZPOCZNIJ GRĘ</span>
                       </button>
-                      <div class="menu-actions-row">
-                        <button id="btnHow" class="btn btn-ghost" type="button">
-                          <svg class="icon"><use href="#i-help"></use></svg>
-                          <span class="btn-label">JAK GRAĆ?</span>
-                        </button>
-                        <button id="btnTutorial" class="btn btn-ghost" type="button">
-                          <svg class="icon"><use href="#i-spark"></use></svg>
-                          <span data-i18n="menu.tutorial">SAMOUCZEK</span>
-                        </button>
-                      </div>
-                      <div class="menu-actions-row menu-actions-quiet">
+                      <div class="menu-actions-row menu-actions-quiet menu-actions-row-4">
                         <button id="btnCosmetics" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-diamond"></use></svg>
                           <span data-i18n="menu.cosmetics">SZATA NEONÓW</span>
@@ -13226,6 +13336,16 @@ body.high-contrast .event-foot {
                         <button id="btnSettings" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-overclock"></use></svg>
                           <span data-i18n="menu.settings">USTAWIENIA</span>
+                        </button>
+                      </div>
+                      <div class="menu-actions-row menu-actions-quiet menu-actions-row-3">
+                        <button id="btnHow" class="btn btn-ghost btn-sm" type="button">
+                          <svg class="icon icon-xs"><use href="#i-help"></use></svg>
+                          <span class="btn-label">JAK GRAĆ?</span>
+                        </button>
+                        <button id="btnTutorial" class="btn btn-ghost btn-sm" type="button">
+                          <svg class="icon icon-xs"><use href="#i-spark"></use></svg>
+                          <span data-i18n="menu.tutorial">SAMOUCZEK</span>
                         </button>
                         <button id="btnReplay" class="btn btn-ghost btn-sm" type="button" disabled>
                           <svg class="icon icon-xs"><use href="#i-play"></use></svg>
@@ -13654,7 +13774,7 @@ body.high-contrast .event-foot {
                     <div class="help-grid">
                       <div class="help-block">
                         <h3><span>01</span> Cel i rozwój</h3>
-                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>140 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>22 ewolucje</strong>. Fala 12 to finał biegu: po pokonaniu Władcy Popiołu możesz kontynuować bez końca albo zakończyć bieg, a zwycięstwo odblokowuje kolejny poziom <strong>Ascension (0–10)</strong>. Bieg możesz zapisać w pauzie i wznowić z menu.</p>
+                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>140 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>29 ewolucji</strong>. Fala 12 to finał biegu: po pokonaniu Władcy Popiołu możesz kontynuować bez końca albo zakończyć bieg, a zwycięstwo odblokowuje kolejny poziom <strong>Ascension (0–10)</strong>. Bieg możesz zapisać w pauzie i wznowić z menu.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>02</span> Sterowanie i zdolności</h3>
@@ -13662,7 +13782,7 @@ body.high-contrast .event-foot {
                       </div>
                       <div class="help-block help-highlight">
                         <h3><span>03</span> Puls Szału i synergie <svg class="icon icon-xs"><use href="#i-frenzy"></use></svg></h3>
-                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>56 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji. Niektóre karty zmieniają ekonomię żetonów, zostawiają fałszywe cienie, kaskadują kryształy albo wymagają wyboru: pełny Puls, oszczędzanie w automacie lub finisz fali w Szałie.</p>
+                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>78 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji. Niektóre karty zmieniają ekonomię żetonów, zostawiają fałszywe cienie, kaskadują kryształy albo wymagają wyboru: pełny Puls, oszczędzanie w automacie lub finisz fali w Szałie.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>04</span> Duchy, elity, bossy i mini-bossy</h3>
@@ -28862,7 +28982,7 @@ __mods["src/renderer.js"] = function (__m, __e, __require) {
 const TAU = Math.PI * 2;
 const DOT_SPRITE_SIZE = 48;
 const BASE_TILE = 22;
-const MAX_DPR = 2;
+const MAX_DPR = 1.5;
 const GLOW_SPRITE_SIZE = 128;
 const PANEL_SPRITE_SIZE = 64;
 
@@ -28975,6 +29095,7 @@ class Renderer {
     this.dotSpriteCache = new Map();
     this.bgLayerCache = new Map();
     this.bgBaseCache = new Map();
+    this.staticLayerCache = new Map();
     this.glowSpriteCache = new Map();
     this.orbSpriteCache = new Map();
     this._pacGradCache = new Map();
@@ -29041,6 +29162,7 @@ class Renderer {
     this.wallLayerCache.clear();
     this.bgLayerCache.clear();
     this.bgBaseCache.clear();
+    this.staticLayerCache.clear();
     this._pacGradCache.clear();
     this._ghostGradCache.clear();
     this._doorGradCache.clear();
@@ -31419,6 +31541,31 @@ class Renderer {
     }
   }
 
+  /**
+   * Single pre-baked background + wall layer per biome, board size and exact
+   * maze rows. Cuts full-screen offscreen blits from 2 to 1 per frame on every
+   * non-shaking, non-mirrored frame.
+   */
+  getStaticLayer(biome, mazeRows) {
+    const key = `${biome.id}:${this.cols}x${this.rowCount}:${this.dpr}`;
+    const cached = this.staticLayerCache.get(key);
+    if (cached && cached.rows === mazeRows) {
+      this.staticLayerCache.delete(key);
+      this.staticLayerCache.set(key, cached);
+      return cached.canvas;
+    }
+    const dpr = this.dpr;
+    const layer = document.createElement('canvas');
+    layer.width = Math.round(VIEW_W * dpr);
+    layer.height = Math.round(VIEW_H * dpr);
+    const g = layer.getContext('2d', { alpha: false });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(this.getBackgroundLayer(biome), 0, 0);
+    g.drawImage(this.getWallLayer(biome, mazeRows), 0, 0);
+    cacheSetLimited(this.staticLayerCache, key, { rows: mazeRows, canvas: layer }, 4);
+    return layer;
+  }
+
   // -------------------------------------------------------------------------
   // Frame
   // -------------------------------------------------------------------------
@@ -31434,23 +31581,28 @@ class Renderer {
     ctx.globalCompositeOperation = 'source-over';
     ctx.shadowBlur = 0;
 
-    this.drawBackground(ctx, biome);
-
     const mirror = !!(game.mutator && game.mutator.mods && game.mutator.mods.mirrorBoard);
     this.mirrorActive = mirror;
     const shake = fx.getShakeOffset();
-    ctx.save();
-    ctx.translate(shake.x, shake.y);
-    // "Lustrzany Labirynt": the whole scene is drawn mirrored; controls stay
-    // screen-relative because main.js flips left/right before the engine.
-    if (mirror) {
-      ctx.translate(VIEW_W, 0);
-      ctx.scale(-1, 1);
+    const flatStatic = !mirror && shake.x === 0 && shake.y === 0;
+
+    if (flatStatic) {
+      ctx.drawImage(this.getStaticLayer(biome, game.maze.rows), 0, 0, VIEW_W, VIEW_H);
+    } else {
+      this.drawBackground(ctx, biome);
     }
 
-    // Maze walls.
-    const layer = this.getWallLayer(biome, game.maze.rows);
-    ctx.drawImage(layer, 0, 0, VIEW_W, VIEW_H);
+    ctx.save();
+    if (!flatStatic) {
+      ctx.translate(shake.x, shake.y);
+      // "Lustrzany Labirynt": the whole scene is drawn mirrored; controls stay
+      // screen-relative because main.js flips left/right before the engine.
+      if (mirror) {
+        ctx.translate(VIEW_W, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(this.getWallLayer(biome, game.maze.rows), 0, 0, VIEW_W, VIEW_H);
+    }
 
     this.drawHazards(ctx, game);
     this.drawPellets(ctx, game, biome);
@@ -35577,14 +35729,17 @@ const STRINGS = Object.freeze({
     'fx.synergyActivated': 'SYNERGIA: {name}!',
     'fx.trioActivated': 'TRIO: {name}!',
     'stats.masteredCapsules': 'Zdobyte kapsuły',
-    'power.emptyHint': '0/2 moce — wybierz pierwszą w drafcie',
+    'power.emptyHint': 'Wybierz w drafcie',
+    'power.slotEmpty': 'SLOT {slot} · PUSTY',
     'power.newBadge': 'NOWA MOC',
     'power.upgradeBadge': 'ULEPSZ MOC: POZ. {lv}',
     'power.swapBadge': 'PODMIEŃ MOC',
     'power.replaceSlot': 'Zastąp Slot {slot}: {name}',
     'power.cancelSwap': 'Anuluj',
+    'power.levelTag': '(Poz. {lv} / III)',
     'fx.powerEquipped': 'NOWA MOC: {name}!',
     'fx.powerUpgraded': '{name} POZ. {lv}!',
+    'frenzy.idleHint': 'aktywuj przy 100% Pulsu',
   },
   en: {
     'menu.start': 'START GAME',
@@ -35735,14 +35890,17 @@ const STRINGS = Object.freeze({
     'fx.synergyActivated': 'SYNERGY: {name}!',
     'fx.trioActivated': 'TRIO: {name}!',
     'stats.masteredCapsules': 'Mastered capsules',
-    'power.emptyHint': '0/2 powers — pick your first in draft',
+    'power.emptyHint': 'Pick in draft',
+    'power.slotEmpty': 'SLOT {slot} · EMPTY',
     'power.newBadge': 'NEW POWER',
     'power.upgradeBadge': 'UPGRADE: LV {lv}',
     'power.swapBadge': 'SWAP POWER',
     'power.replaceSlot': 'Replace Slot {slot}: {name}',
     'power.cancelSwap': 'Cancel',
+    'power.levelTag': '(Lv. {lv} / III)',
     'fx.powerEquipped': 'EQUIPPED: {name}!',
     'fx.powerUpgraded': '{name} LV {lv}!',
+    'frenzy.idleHint': 'activate at 100% Pulse',
   },
 });
 
@@ -36687,13 +36845,13 @@ const PWA_ASSETS = Object.freeze([
 ]);
 
 const PWA_ASSET_VERSIONS = Object.freeze({
-  './': '49039e92b0',
-  './index.html': '49039e92b0',
+  './': 'c1fe69161a',
+  './index.html': 'c1fe69161a',
   './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': '089ec130ef',
-  './src/styles.css': '9a39895760',
+  './src/main.js': 'bb319367bd',
+  './src/styles.css': '8fc2a96a7d',
   './src/engine.js': '891891dae6',
-  './src/renderer.js': '4b0aa77efa',
+  './src/renderer.js': 'e85d93bd6a',
   './src/audio.js': '2a49198b76',
   './src/fx.js': 'aa9e4dfb44',
   './src/constants.js': '5749a2464c',
@@ -36720,7 +36878,7 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './src/shop.js': '9c8851fffe',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
-  './src/i18n.js': '95fb65c15b',
+  './src/i18n.js': 'cf01f6ef1c',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
   './src/pwa.js': '3c524e465e',
@@ -36984,7 +37142,6 @@ const E = {
   abilitiesCard: $('abilitiesCard'),
   uiTokens: $('uiTokens'),
   abilityRow: $('abilityRow'),
-  uiAbilityEmpty: $('uiAbilityEmpty'),
   touchAbilities: $('touchAbilities'),
 
   uiComboPips: $('uiComboPips'),
@@ -38486,7 +38643,10 @@ function renderUpgradeCard(id, index) {
   const synergyHtml = hints.length
     ? `<span class="card-synergies">${hints.slice(0, 3).map(renderSynergyHint).join('')}</span>`
     : '';
-  const desc = upgradeDescription(upgrade, owned);
+  const rawDesc = upgradeDescription(upgrade, owned);
+  const desc = isPower
+    ? rawDesc.replace(/\s*\((?:stos|stack)\s*\d+\s*\/\s*\d+\)/i, ` ${tr('power.levelTag', '(Poz. {lv} / III)').replace('{lv}', abilityRomanLevel(equippedMatch ? Math.min(3, (equippedMatch.level || 1) + 1) : 1))}`)
+    : rawDesc;
   const aria = `${upgrade.name}, ${rarity.label}: ${desc}${hints.length ? ' Synergie: ' + hints.map((h) => `${h.name}${h.activeIfPicked ? ' (aktywuje się)' : ''}`).join(', ') + '.' : ''} Wybierz klawiszem ${index + 1}.`;
   const classes = [
     'upgrade-card',
@@ -38529,9 +38689,9 @@ function renderUpgradeCard(id, index) {
       style="--card-color:${upgrade.color};--rarity-color:${rarity.color};--card-delay:${index}" aria-label="${escapeAttr(aria)}">
       <span class="upgrade-top">
         <span class="upgrade-icon"><svg class="icon" aria-hidden="true"><use href="#${upgrade.icon}"></use></svg></span>
+        ${badge}
         <span class="upgrade-rarity">${escapeHtml(rarity.label)}</span>
       </span>
-      ${badge}
       <span class="upgrade-name">${escapeHtml(upgrade.name)}</span>
       <span class="upgrade-desc">${escapeHtml(desc)}</span>
       ${previewHtml}
@@ -40089,11 +40249,25 @@ function buildAbilityChips() {
   const equipped = Array.isArray(game.equippedAbilities) ? game.equippedAbilities.slice(0, 2) : [];
   const equippedKey = equipped.map((s) => `${s.id}:${s.level || 1}`).join('|');
   ui._equippedKey = equippedKey;
-  if (E.uiAbilityEmpty) {
-    E.uiAbilityEmpty.hidden = equipped.length > 0 || game.mode === 'classic';
-  }
   const nodes = [];
-  E.abilityRow.innerHTML = equipped.map((slot, slotIdx) => {
+  const slotHtml = [0, 1].map((slotIdx) => {
+    const slot = equipped[slotIdx];
+    const hint = abilityKeyHint(slotIdx);
+    if (!slot) {
+      const emptyTitle = tr('power.slotEmpty', 'SLOT {slot} · PUSTY').replace('{slot}', String(slotIdx + 1));
+      const emptySub = tr('power.emptyHint', 'Wybierz w drafcie');
+      return `
+        <button type="button" class="ability-chip is-empty" data-slot="${slotIdx}" aria-label="${escapeAttr(`${emptyTitle} — ${emptySub}`)}" disabled>
+          <span class="ability-ico ability-ico-empty"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
+          <span class="ability-info">
+            <span class="ability-top">
+              <strong class="ability-name">${escapeHtml(emptyTitle)}</strong>
+              <kbd class="ability-key" data-role="key">${escapeHtml(hint)}</kbd>
+            </span>
+            <span class="ability-empty-sub">${escapeHtml(emptySub)}</span>
+          </span>
+        </button>`;
+    }
     const def = abilityDef(slot.id) || ABILITY_DEFS.dash;
     const shortName = abilityShortName(slot.id);
     const lv = abilityRomanLevel(slot.level || 1);
@@ -40103,15 +40277,16 @@ function buildAbilityChips() {
         <span class="ability-info">
           <span class="ability-top">
             <strong class="ability-name">${escapeHtml(shortName)} <em class="ability-lv">${lv}</em></strong>
-            <kbd class="ability-key" data-role="key">${escapeHtml(abilityKeyHint(slotIdx))}</kbd>
+            <kbd class="ability-key" data-role="key">${escapeHtml(hint)}</kbd>
           </span>
           <span class="ability-bar"><i class="ability-fill" data-role="fill"></i></span>
           <span class="ability-meta"><b data-role="pct">0%</b></span>
         </span>
       </button>`;
   }).join('');
+  E.abilityRow.innerHTML = slotHtml;
   const touchFrag = document.createDocumentFragment();
-  for (const btn of E.abilityRow.querySelectorAll('.ability-chip')) {
+  for (const btn of E.abilityRow.querySelectorAll('.ability-chip:not(.is-empty)')) {
     const id = btn.dataset.ability;
     const slotIdx = Number(btn.dataset.slot) || 0;
     const slot = equipped[slotIdx] || { id, level: 1, charge: 0 };
@@ -40159,12 +40334,12 @@ function buildAbilityChips() {
 function syncAbilityChips(playingState) {
   const equipped = Array.isArray(game.equippedAbilities) ? game.equippedAbilities.slice(0, 2) : [];
   const equippedKey = equipped.map((s) => `${s.id}:${s.level || 1}`).join('|');
-  if (ui._equippedKey !== equippedKey) buildAbilityChips();
+  if (ui._equippedKey !== equippedKey || ui._abilityBuildLang !== lang()) {
+    ui._abilityBuildLang = lang();
+    buildAbilityChips();
+  }
   if (!ui.abilityNodes) return;
   const classic = game.mode === 'classic';
-  if (E.uiAbilityEmpty) {
-    E.uiAbilityEmpty.hidden = equipped.length > 0 || classic;
-  }
   const blocked = classic || !playingState || game.paused || !!ui.overlay || ui.helpOpen || ui.replay.active;
   const resetCache = ui.abilitiesSig === '';
   if (E.abilitiesCard && E.abilitiesCard.classList.contains('is-disabled') !== classic) {
@@ -40352,7 +40527,7 @@ function updateHUD(force = false) {
     E.uiFrenzyCharges,
     maxCharges > 1
       ? `ładunki: ${Math.floor(rawMeter / 100)} / ${maxCharges}${frenzyActive ? ' + aktywny' : ''}`
-      : 'aktywuj, gdy dial płonie',
+      : tr('frenzy.idleHint', 'aktywuj przy 100% Pulsu'),
   );
   E.frenzyCard.classList.toggle('is-ready', frenzyReady);
   E.frenzyCard.classList.toggle('is-active', frenzyActive);
@@ -42777,7 +42952,7 @@ function bindEvents() {
 // of seconds, step the canvas backing resolution down (2 → 1.5 → 1). The
 // poster UI stays vector-sharp; only the game canvas re-renders at a lower DPR.
 // ---------------------------------------------------------------------------
-const perf = { acc: 0, frames: 0, cooldown: 1800 };
+const perf = { acc: 0, frames: 0, cooldown: 800 };
 function monitorPerformance(rawMs) {
   if (document.hidden) return;
   if (perf.cooldown > 0) {
@@ -42787,13 +42962,13 @@ function monitorPerformance(rawMs) {
   if (!Number.isFinite(rawMs) || rawMs <= 0 || rawMs > 200) return;
   perf.acc += rawMs;
   perf.frames++;
-  if (perf.frames < 75) return;
+  if (perf.frames < 45) return;
   const avg = perf.acc / perf.frames;
   perf.acc = 0;
   perf.frames = 0;
-  if (avg > 24 && renderer.dprCap > 1) {
-    renderer.setDprCap(renderer.dprCap > 1.5 ? 1.5 : 1);
-    perf.cooldown = 2200;
+  if (avg > 17 && renderer.dprCap > 1) {
+    renderer.setDprCap(renderer.dprCap > 1.25 ? 1.0 : 1);
+    perf.cooldown = 1500;
   }
 }
 
@@ -42874,8 +43049,17 @@ function frame(now) {
     }
   }
 
-  renderer.render(game, fx, game.paused || ui.replay.active ? (ui.replay.active && !ui.replay.finished ? dt * (ui.replay.speed || 1) : 0) : dt);
-  updateHUD();
+  const coveredByOverlay = !!(ui.overlay || ui.helpOpen);
+  if (!coveredByOverlay || now - (ui._lastIdleRenderAt || 0) >= 100) {
+    ui._lastIdleRenderAt = now;
+    renderer.render(game, fx, game.paused || ui.replay.active ? (ui.replay.active && !ui.replay.finished ? dt * (ui.replay.speed || 1) : 0) : dt);
+  }
+  const hudKey = `${game.state}|${game.paused ? 1 : 0}|${game.score}|${game.lives}|${game.pelletsRemaining}|${game.frenzyTimer > 0 ? 1 : 0}|${game.powerTimer > 0 ? 1 : 0}|${game.frenzyMeter >= 100 ? 1 : 0}|${game.ghostCombo}`;
+  if (hudKey !== ui._lastHudKey || now - (ui._lastHudAt || 0) >= 100) {
+    ui._lastHudKey = hudKey;
+    ui._lastHudAt = now;
+    updateHUD();
+  }
   window.requestAnimationFrame(frame);
 }
 

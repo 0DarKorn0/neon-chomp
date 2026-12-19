@@ -282,7 +282,7 @@
               </span>
             </button>
             <p class="card-hint" id="uiFrenzyHint">Zbieraj kropki, duchy i kryształy, aby naładować Puls.</p>
-            <div class="key-hint"><kbd id="uiFrenzyKey">SPACJA</kbd><span id="uiFrenzyCharges">aktywuj, gdy dial płonie</span></div>
+            <div class="key-hint"><kbd id="uiFrenzyKey">SPACJA</kbd><span id="uiFrenzyCharges">aktywuj przy 100% Pulsu</span></div>
           </section>
 
           <!-- Active abilities directly under Frenzy gauge -->
@@ -292,7 +292,6 @@
               <span class="pill token-pill" title="Żetony zdobyte w tym biegu"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="uiTokens">0</b></span>
             </div>
             <div id="abilityRow" class="ability-row ability-dock-row"></div>
-            <p id="uiAbilityEmpty" class="ability-empty-hint" data-i18n="power.emptyHint">0/2 moce — wybierz pierwszą w drafcie</p>
           </section>
 
           <section class="hud-card combo-card">
@@ -375,9 +374,9 @@
                     </h1>
                     <p class="menu-tagline">Zjedz kropki. Przechytrz duchy.<br /><em>Wpadnij w szał.</em></p>
                     <div class="menu-features">
-                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 140 augmentów, 22 ewolucje, 56 synergii</span>
+                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 140 augmentów, 29 ewolucji, 78 synergii, 14 mocy</span>
                       <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, proceduralne labirynty</span>
-                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> Ascension 0–10, 20 osiągnięć, iskry i kosmetyki</span>
+                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> Ascension 0–10, 24 osiągnięcia, 6 kapsuł, misje i Kodeks</span>
                     </div>
 
                     <div class="menu-setup">
@@ -423,17 +422,7 @@
                         <svg class="icon"><use href="#i-play"></use></svg>
                         <span class="btn-label">ROZPOCZNIJ GRĘ</span>
                       </button>
-                      <div class="menu-actions-row">
-                        <button id="btnHow" class="btn btn-ghost" type="button">
-                          <svg class="icon"><use href="#i-help"></use></svg>
-                          <span class="btn-label">JAK GRAĆ?</span>
-                        </button>
-                        <button id="btnTutorial" class="btn btn-ghost" type="button">
-                          <svg class="icon"><use href="#i-spark"></use></svg>
-                          <span data-i18n="menu.tutorial">SAMOUCZEK</span>
-                        </button>
-                      </div>
-                      <div class="menu-actions-row menu-actions-quiet">
+                      <div class="menu-actions-row menu-actions-quiet menu-actions-row-4">
                         <button id="btnCosmetics" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-diamond"></use></svg>
                           <span data-i18n="menu.cosmetics">SZATA NEONÓW</span>
@@ -449,6 +438,16 @@
                         <button id="btnSettings" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-overclock"></use></svg>
                           <span data-i18n="menu.settings">USTAWIENIA</span>
+                        </button>
+                      </div>
+                      <div class="menu-actions-row menu-actions-quiet menu-actions-row-3">
+                        <button id="btnHow" class="btn btn-ghost btn-sm" type="button">
+                          <svg class="icon icon-xs"><use href="#i-help"></use></svg>
+                          <span class="btn-label">JAK GRAĆ?</span>
+                        </button>
+                        <button id="btnTutorial" class="btn btn-ghost btn-sm" type="button">
+                          <svg class="icon icon-xs"><use href="#i-spark"></use></svg>
+                          <span data-i18n="menu.tutorial">SAMOUCZEK</span>
                         </button>
                         <button id="btnReplay" class="btn btn-ghost btn-sm" type="button" disabled>
                           <svg class="icon icon-xs"><use href="#i-play"></use></svg>
@@ -877,7 +876,7 @@
                     <div class="help-grid">
                       <div class="help-block">
                         <h3><span>01</span> Cel i rozwój</h3>
-                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>140 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>22 ewolucje</strong>. Fala 12 to finał biegu: po pokonaniu Władcy Popiołu możesz kontynuować bez końca albo zakończyć bieg, a zwycięstwo odblokowuje kolejny poziom <strong>Ascension (0–10)</strong>. Bieg możesz zapisać w pauzie i wznowić z menu.</p>
+                        <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>140 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>29 ewolucji</strong>. Fala 12 to finał biegu: po pokonaniu Władcy Popiołu możesz kontynuować bez końca albo zakończyć bieg, a zwycięstwo odblokowuje kolejny poziom <strong>Ascension (0–10)</strong>. Bieg możesz zapisać w pauzie i wznowić z menu.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>02</span> Sterowanie i zdolności</h3>
@@ -885,7 +884,7 @@
                       </div>
                       <div class="help-block help-highlight">
                         <h3><span>03</span> Puls Szału i synergie <svg class="icon icon-xs"><use href="#i-frenzy"></use></svg></h3>
-                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>56 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji. Niektóre karty zmieniają ekonomię żetonów, zostawiają fałszywe cienie, kaskadują kryształy albo wymagają wyboru: pełny Puls, oszczędzanie w automacie lub finisz fali w Szałie.</p>
+                        <p>Kropki, kulki energii, duchy i kryształy ładują <strong>Puls Szału</strong>. Pełny wskaźnik uruchamia Szał: duchy są jadalne i wolniejsze, Ty szybszy, a punkty liczą się mocniej. <strong>78 synergii</strong> (pary i trio) daje potężne premie wykraczające poza zwykłe sumowanie augmentów — karty dopełniające synergię są częstsze i oznaczone na aukcji. Niektóre karty zmieniają ekonomię żetonów, zostawiają fałszywe cienie, kaskadują kryształy albo wymagają wyboru: pełny Puls, oszczędzanie w automacie lub finisz fali w Szałie.</p>
                       </div>
                       <div class="help-block">
                         <h3><span>04</span> Duchy, elity, bossy i mini-bossy</h3>

@@ -46,7 +46,7 @@ Wydanie „Mistrz Labiryntu”: przebudowa generatora labiryntów proceduralnych
 
 7. **System 14 aktywnych mocy w 2 slotach z draftu (`src/abilities.js`, `src/upgrades.js`, `src/engine.js`, `src/renderer.js`)** — wbudowany Szał (`Space`) bez zmian; zamiast 3 stałych zdolności masz **2 otwarte sloty mocy** (start `0/2` dla łagodnej Fali 1; Inżynier i Boss Rush startują z 1 losową mocą) oraz **14 draftowalnych kart mocy** (`dash`, `blink`, `recall`, `sprint`, `bomb`, `freeze`, `decoy`, `aegis`, `fury`, `beam`, `gravity`, `vacuum`, `midas`, `surge`), ulepszanych w biegu (`I → II → III`) i podmienianych przy pełnych slotach `2/2`, z gwarancją karty mocy w drafcie Fali 1 oraz nowymi efektami graficznymi (`decoy`, `gravity`, `beam`, `aegis`).
 
-Stan wydania: **254 testy** (`npm test`) w 15 plikach, **15/15 e2e** (`npm run e2e`), **6/6 viewportów** w testach wizualnych (`npm run visual`), offline `neon-chomp-offline.html` z 40 modułami (1753 KB), cache PWA `neon-chomp-v1.5.0`.
+Stan wydania: **254 testy** (`npm test`) w 15 plikach, **15/15 e2e** (`npm run e2e`), **6/6 viewportów** w testach wizualnych (`npm run visual`), offline `neon-chomp-offline.html` z 40 modułami (1758 KB), cache PWA `neon-chomp-v1.5.0`.
 
 ## Co nowego w wersji 1.4.1
 

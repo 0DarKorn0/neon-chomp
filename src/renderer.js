@@ -23,7 +23,7 @@ import { COSMETIC_PALETTE_COLORS, TRAIL_STYLES, DEFAULT_EQUIPPED } from './cosme
 const TAU = Math.PI * 2;
 const DOT_SPRITE_SIZE = 48;
 const BASE_TILE = 22;
-const MAX_DPR = 2;
+const MAX_DPR = 1.5;
 const GLOW_SPRITE_SIZE = 128;
 const PANEL_SPRITE_SIZE = 64;
 
@@ -136,6 +136,7 @@ export class Renderer {
     this.dotSpriteCache = new Map();
     this.bgLayerCache = new Map();
     this.bgBaseCache = new Map();
+    this.staticLayerCache = new Map();
     this.glowSpriteCache = new Map();
     this.orbSpriteCache = new Map();
     this._pacGradCache = new Map();
@@ -202,6 +203,7 @@ export class Renderer {
     this.wallLayerCache.clear();
     this.bgLayerCache.clear();
     this.bgBaseCache.clear();
+    this.staticLayerCache.clear();
     this._pacGradCache.clear();
     this._ghostGradCache.clear();
     this._doorGradCache.clear();
@@ -2580,6 +2582,31 @@ export class Renderer {
     }
   }
 
+  /**
+   * Single pre-baked background + wall layer per biome, board size and exact
+   * maze rows. Cuts full-screen offscreen blits from 2 to 1 per frame on every
+   * non-shaking, non-mirrored frame.
+   */
+  getStaticLayer(biome, mazeRows) {
+    const key = `${biome.id}:${this.cols}x${this.rowCount}:${this.dpr}`;
+    const cached = this.staticLayerCache.get(key);
+    if (cached && cached.rows === mazeRows) {
+      this.staticLayerCache.delete(key);
+      this.staticLayerCache.set(key, cached);
+      return cached.canvas;
+    }
+    const dpr = this.dpr;
+    const layer = document.createElement('canvas');
+    layer.width = Math.round(VIEW_W * dpr);
+    layer.height = Math.round(VIEW_H * dpr);
+    const g = layer.getContext('2d', { alpha: false });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(this.getBackgroundLayer(biome), 0, 0);
+    g.drawImage(this.getWallLayer(biome, mazeRows), 0, 0);
+    cacheSetLimited(this.staticLayerCache, key, { rows: mazeRows, canvas: layer }, 4);
+    return layer;
+  }
+
   // -------------------------------------------------------------------------
   // Frame
   // -------------------------------------------------------------------------
@@ -2595,23 +2622,28 @@ export class Renderer {
     ctx.globalCompositeOperation = 'source-over';
     ctx.shadowBlur = 0;
 
-    this.drawBackground(ctx, biome);
-
     const mirror = !!(game.mutator && game.mutator.mods && game.mutator.mods.mirrorBoard);
     this.mirrorActive = mirror;
     const shake = fx.getShakeOffset();
-    ctx.save();
-    ctx.translate(shake.x, shake.y);
-    // "Lustrzany Labirynt": the whole scene is drawn mirrored; controls stay
-    // screen-relative because main.js flips left/right before the engine.
-    if (mirror) {
-      ctx.translate(VIEW_W, 0);
-      ctx.scale(-1, 1);
+    const flatStatic = !mirror && shake.x === 0 && shake.y === 0;
+
+    if (flatStatic) {
+      ctx.drawImage(this.getStaticLayer(biome, game.maze.rows), 0, 0, VIEW_W, VIEW_H);
+    } else {
+      this.drawBackground(ctx, biome);
     }
 
-    // Maze walls.
-    const layer = this.getWallLayer(biome, game.maze.rows);
-    ctx.drawImage(layer, 0, 0, VIEW_W, VIEW_H);
+    ctx.save();
+    if (!flatStatic) {
+      ctx.translate(shake.x, shake.y);
+      // "Lustrzany Labirynt": the whole scene is drawn mirrored; controls stay
+      // screen-relative because main.js flips left/right before the engine.
+      if (mirror) {
+        ctx.translate(VIEW_W, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(this.getWallLayer(biome, game.maze.rows), 0, 0, VIEW_W, VIEW_H);
+    }
 
     this.drawHazards(ctx, game);
     this.drawPellets(ctx, game, biome);

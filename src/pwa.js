@@ -75,13 +75,13 @@ export const PWA_ASSETS = Object.freeze([
 ]);
 
 export const PWA_ASSET_VERSIONS = Object.freeze({
-  './': '49039e92b0',
-  './index.html': '49039e92b0',
+  './': 'c1fe69161a',
+  './index.html': 'c1fe69161a',
   './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': '089ec130ef',
-  './src/styles.css': '9a39895760',
+  './src/main.js': 'bb319367bd',
+  './src/styles.css': '8fc2a96a7d',
   './src/engine.js': '891891dae6',
-  './src/renderer.js': '4b0aa77efa',
+  './src/renderer.js': 'e85d93bd6a',
   './src/audio.js': '2a49198b76',
   './src/fx.js': 'aa9e4dfb44',
   './src/constants.js': '5749a2464c',
@@ -108,7 +108,7 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
   './src/shop.js': '9c8851fffe',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
-  './src/i18n.js': '95fb65c15b',
+  './src/i18n.js': 'cf01f6ef1c',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
   './src/pwa.js': '3c524e465e',

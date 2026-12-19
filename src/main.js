@@ -184,7 +184,6 @@ const E = {
   abilitiesCard: $('abilitiesCard'),
   uiTokens: $('uiTokens'),
   abilityRow: $('abilityRow'),
-  uiAbilityEmpty: $('uiAbilityEmpty'),
   touchAbilities: $('touchAbilities'),
 
   uiComboPips: $('uiComboPips'),
@@ -1686,7 +1685,10 @@ function renderUpgradeCard(id, index) {
   const synergyHtml = hints.length
     ? `<span class="card-synergies">${hints.slice(0, 3).map(renderSynergyHint).join('')}</span>`
     : '';
-  const desc = upgradeDescription(upgrade, owned);
+  const rawDesc = upgradeDescription(upgrade, owned);
+  const desc = isPower
+    ? rawDesc.replace(/\s*\((?:stos|stack)\s*\d+\s*\/\s*\d+\)/i, ` ${tr('power.levelTag', '(Poz. {lv} / III)').replace('{lv}', abilityRomanLevel(equippedMatch ? Math.min(3, (equippedMatch.level || 1) + 1) : 1))}`)
+    : rawDesc;
   const aria = `${upgrade.name}, ${rarity.label}: ${desc}${hints.length ? ' Synergie: ' + hints.map((h) => `${h.name}${h.activeIfPicked ? ' (aktywuje się)' : ''}`).join(', ') + '.' : ''} Wybierz klawiszem ${index + 1}.`;
   const classes = [
     'upgrade-card',
@@ -1729,9 +1731,9 @@ function renderUpgradeCard(id, index) {
       style="--card-color:${upgrade.color};--rarity-color:${rarity.color};--card-delay:${index}" aria-label="${escapeAttr(aria)}">
       <span class="upgrade-top">
         <span class="upgrade-icon"><svg class="icon" aria-hidden="true"><use href="#${upgrade.icon}"></use></svg></span>
+        ${badge}
         <span class="upgrade-rarity">${escapeHtml(rarity.label)}</span>
       </span>
-      ${badge}
       <span class="upgrade-name">${escapeHtml(upgrade.name)}</span>
       <span class="upgrade-desc">${escapeHtml(desc)}</span>
       ${previewHtml}
@@ -3289,11 +3291,25 @@ function buildAbilityChips() {
   const equipped = Array.isArray(game.equippedAbilities) ? game.equippedAbilities.slice(0, 2) : [];
   const equippedKey = equipped.map((s) => `${s.id}:${s.level || 1}`).join('|');
   ui._equippedKey = equippedKey;
-  if (E.uiAbilityEmpty) {
-    E.uiAbilityEmpty.hidden = equipped.length > 0 || game.mode === 'classic';
-  }
   const nodes = [];
-  E.abilityRow.innerHTML = equipped.map((slot, slotIdx) => {
+  const slotHtml = [0, 1].map((slotIdx) => {
+    const slot = equipped[slotIdx];
+    const hint = abilityKeyHint(slotIdx);
+    if (!slot) {
+      const emptyTitle = tr('power.slotEmpty', 'SLOT {slot} · PUSTY').replace('{slot}', String(slotIdx + 1));
+      const emptySub = tr('power.emptyHint', 'Wybierz w drafcie');
+      return `
+        <button type="button" class="ability-chip is-empty" data-slot="${slotIdx}" aria-label="${escapeAttr(`${emptyTitle} — ${emptySub}`)}" disabled>
+          <span class="ability-ico ability-ico-empty"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg></span>
+          <span class="ability-info">
+            <span class="ability-top">
+              <strong class="ability-name">${escapeHtml(emptyTitle)}</strong>
+              <kbd class="ability-key" data-role="key">${escapeHtml(hint)}</kbd>
+            </span>
+            <span class="ability-empty-sub">${escapeHtml(emptySub)}</span>
+          </span>
+        </button>`;
+    }
     const def = abilityDef(slot.id) || ABILITY_DEFS.dash;
     const shortName = abilityShortName(slot.id);
     const lv = abilityRomanLevel(slot.level || 1);
@@ -3303,15 +3319,16 @@ function buildAbilityChips() {
         <span class="ability-info">
           <span class="ability-top">
             <strong class="ability-name">${escapeHtml(shortName)} <em class="ability-lv">${lv}</em></strong>
-            <kbd class="ability-key" data-role="key">${escapeHtml(abilityKeyHint(slotIdx))}</kbd>
+            <kbd class="ability-key" data-role="key">${escapeHtml(hint)}</kbd>
           </span>
           <span class="ability-bar"><i class="ability-fill" data-role="fill"></i></span>
           <span class="ability-meta"><b data-role="pct">0%</b></span>
         </span>
       </button>`;
   }).join('');
+  E.abilityRow.innerHTML = slotHtml;
   const touchFrag = document.createDocumentFragment();
-  for (const btn of E.abilityRow.querySelectorAll('.ability-chip')) {
+  for (const btn of E.abilityRow.querySelectorAll('.ability-chip:not(.is-empty)')) {
     const id = btn.dataset.ability;
     const slotIdx = Number(btn.dataset.slot) || 0;
     const slot = equipped[slotIdx] || { id, level: 1, charge: 0 };
@@ -3359,12 +3376,12 @@ function buildAbilityChips() {
 function syncAbilityChips(playingState) {
   const equipped = Array.isArray(game.equippedAbilities) ? game.equippedAbilities.slice(0, 2) : [];
   const equippedKey = equipped.map((s) => `${s.id}:${s.level || 1}`).join('|');
-  if (ui._equippedKey !== equippedKey) buildAbilityChips();
+  if (ui._equippedKey !== equippedKey || ui._abilityBuildLang !== lang()) {
+    ui._abilityBuildLang = lang();
+    buildAbilityChips();
+  }
   if (!ui.abilityNodes) return;
   const classic = game.mode === 'classic';
-  if (E.uiAbilityEmpty) {
-    E.uiAbilityEmpty.hidden = equipped.length > 0 || classic;
-  }
   const blocked = classic || !playingState || game.paused || !!ui.overlay || ui.helpOpen || ui.replay.active;
   const resetCache = ui.abilitiesSig === '';
   if (E.abilitiesCard && E.abilitiesCard.classList.contains('is-disabled') !== classic) {
@@ -3552,7 +3569,7 @@ function updateHUD(force = false) {
     E.uiFrenzyCharges,
     maxCharges > 1
       ? `ładunki: ${Math.floor(rawMeter / 100)} / ${maxCharges}${frenzyActive ? ' + aktywny' : ''}`
-      : 'aktywuj, gdy dial płonie',
+      : tr('frenzy.idleHint', 'aktywuj przy 100% Pulsu'),
   );
   E.frenzyCard.classList.toggle('is-ready', frenzyReady);
   E.frenzyCard.classList.toggle('is-active', frenzyActive);
@@ -5977,7 +5994,7 @@ function bindEvents() {
 // of seconds, step the canvas backing resolution down (2 → 1.5 → 1). The
 // poster UI stays vector-sharp; only the game canvas re-renders at a lower DPR.
 // ---------------------------------------------------------------------------
-const perf = { acc: 0, frames: 0, cooldown: 1800 };
+const perf = { acc: 0, frames: 0, cooldown: 800 };
 function monitorPerformance(rawMs) {
   if (document.hidden) return;
   if (perf.cooldown > 0) {
@@ -5987,13 +6004,13 @@ function monitorPerformance(rawMs) {
   if (!Number.isFinite(rawMs) || rawMs <= 0 || rawMs > 200) return;
   perf.acc += rawMs;
   perf.frames++;
-  if (perf.frames < 75) return;
+  if (perf.frames < 45) return;
   const avg = perf.acc / perf.frames;
   perf.acc = 0;
   perf.frames = 0;
-  if (avg > 24 && renderer.dprCap > 1) {
-    renderer.setDprCap(renderer.dprCap > 1.5 ? 1.5 : 1);
-    perf.cooldown = 2200;
+  if (avg > 17 && renderer.dprCap > 1) {
+    renderer.setDprCap(renderer.dprCap > 1.25 ? 1.0 : 1);
+    perf.cooldown = 1500;
   }
 }
 
@@ -6074,8 +6091,17 @@ function frame(now) {
     }
   }
 
-  renderer.render(game, fx, game.paused || ui.replay.active ? (ui.replay.active && !ui.replay.finished ? dt * (ui.replay.speed || 1) : 0) : dt);
-  updateHUD();
+  const coveredByOverlay = !!(ui.overlay || ui.helpOpen);
+  if (!coveredByOverlay || now - (ui._lastIdleRenderAt || 0) >= 100) {
+    ui._lastIdleRenderAt = now;
+    renderer.render(game, fx, game.paused || ui.replay.active ? (ui.replay.active && !ui.replay.finished ? dt * (ui.replay.speed || 1) : 0) : dt);
+  }
+  const hudKey = `${game.state}|${game.paused ? 1 : 0}|${game.score}|${game.lives}|${game.pelletsRemaining}|${game.frenzyTimer > 0 ? 1 : 0}|${game.powerTimer > 0 ? 1 : 0}|${game.frenzyMeter >= 100 ? 1 : 0}|${game.ghostCombo}`;
+  if (hudKey !== ui._lastHudKey || now - (ui._lastHudAt || 0) >= 100) {
+    ui._lastHudKey = hudKey;
+    ui._lastHudAt = now;
+    updateHUD();
+  }
   window.requestAnimationFrame(frame);
 }
 

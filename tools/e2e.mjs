@@ -669,6 +669,10 @@ async function main() {
         const lockedChip = lockedChips[0];
         if (lockedChip) lockedChip.click();
         const afterLockedClick = document.querySelector('#ascSelect .asc-chip[aria-checked="true"]');
+        const widmoSlot = document.querySelector('.character-card[data-character="ghost"]')?.closest('.character-slot');
+        const menuBeforeHover = document.documentElement.scrollHeight;
+        if (widmoSlot) widmoSlot.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false }));
+        const menuAfterHover = document.documentElement.scrollHeight;
         return {
           classic,
           daily,
@@ -685,6 +689,8 @@ async function main() {
           lockedDisabled: beforeLocked.every(Boolean),
           selected: document.querySelector('.character-card.is-selected')?.dataset.character || null,
           cardCount: cards.length,
+          menuBeforeHover,
+          menuAfterHover,
         };
       })()`);
       assert.equal(info.classic.mode, 'classic');
@@ -712,6 +718,7 @@ async function main() {
       assert.ok(info.lockedCount >= 1);
       assert.equal(info.lockedDisabled, true);
       assert.equal(info.selected, 'classic', 'locked capsule cannot be selected');
+      assert.equal(info.menuAfterHover, info.menuBeforeHover, 'hovering Widmo must not shift menu height');
     });
 
     // --- 4. Menu panels ----------------------------------------------------
@@ -808,7 +815,7 @@ async function main() {
           menuHidden: document.getElementById('menuOverlay').hidden,
           overlay: E.ui.overlay,
           chips: document.querySelectorAll('.ability-chip').length,
-          abilityEmptyHidden: document.getElementById('uiAbilityEmpty').hidden,
+          emptyChips: document.querySelectorAll('.ability-chip.is-empty').length,
           wave: document.getElementById('uiWave').textContent.trim(),
           biome: document.getElementById('uiBiome').textContent.trim(),
           contract: E.ui.draftInfo,
@@ -820,8 +827,8 @@ async function main() {
       assert.equal(info.level, 1);
       assert.equal(info.menuHidden, true);
       assert.equal(info.overlay, null);
-      assert.equal(info.chips, 0);
-      assert.equal(info.abilityEmptyHidden, false);
+      assert.equal(info.chips, 2, 'two power slots are always visible under Frenzy dial');
+      assert.equal(info.emptyChips, 2, 'both slots start empty on Wave 1');
       assert.equal(info.wave, '01');
       assert.ok(info.biome.length > 2);
       await cdp.waitFor(`window.__NEON_CHOMP__.game.state === 'playing'`, { timeout: 6000, label: 'playing' });
@@ -1486,7 +1493,7 @@ async function main() {
         seed: window.__NEON_CHOMP__.game.seed,
         canvasW: document.getElementById('gameCanvas').width,
       }))()`);
-      assert.equal(play.chips, 0);
+      assert.equal(play.chips, 2, 'offline run shows two empty power slots');
       assert.equal(play.menuHidden, true);
       assert.ok(play.seed && play.seed.length >= 4);
       assert.ok(play.canvasW > 100);
