@@ -1,6 +1,6 @@
 # NEON CHOMP
 
-Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.4.0** z przebudowaną oprawą dźwiękową (8 utworów w 6 autorskich stylach + 41 SFX): **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **170 kart** (140 augmentów + 22 ewolucje + 8 Przeciążeń), **56 synergii** (44 pary + 12 trio), **proceduralne labirynty** w biegach z seedem, **6 światów** (w tym Stopiony Reaktor z bramami laserowymi), **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **wydarzenia między falami**, **automat między falami**, **pakt klątwa za legendę** (9 klątw + 3 elitarne), **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **zapis i wznowienie biegu w środku fali**, **progresywny Ascension 0–10** z ekranem zwycięstwa po 12. fali, **20 osiągnięć**, **Iskry i Szata Neonów** (14 kosmetyków), **4 kapsuły startowe**, **statystyki per tryb i kapsuła**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
+Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.4.1** (poprawka generatora labiryntów: tunele jednoklatkowe bez pomieszczeń, wszystkie pelety osiągalne, budżety peletów per rozmiar planszy, jeden tunel teleportujący; zawiera oprawę dźwiękową 1.4.0 — 8 utworów w 6 autorskich stylach + 41 SFX): **4 tryby gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush), **170 kart** (140 augmentów + 22 ewolucje + 8 Przeciążeń), **56 synergii** (44 pary + 12 trio), **proceduralne labirynty** w biegach z seedem, **6 światów** (w tym Stopiony Reaktor z bramami laserowymi), **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **wydarzenia między falami**, **automat między falami**, **pakt klątwa za legendę** (9 klątw + 3 elitarne), **aktywne zdolności Dash / Bomba / Zamrożenie**, **kontrakty fal**, **zapis i wznowienie biegu w środku fali**, **progresywny Ascension 0–10** z ekranem zwycięstwa po 12. fali, **20 osiągnięć**, **Iskry i Szata Neonów** (14 kosmetyków), **4 kapsuły startowe**, **statystyki per tryb i kapsuła**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
 
 Całość działa w czystym JavaScripcie (ES modules + Canvas 2D + Web Audio), **bez żadnych zależności runtime** i bez build-stepu. Oprawa to autorski styl **riso-arcade'owego plakatu na CRT-owym automacie**: atramentowe tło z półtonami i ziarnem, kremowe karty z twardym cieniem, jaskrawe plamy czerwieni, cyjanu, żółci i magenty oraz fonty Bungee / Saira Condensed / Space Mono.
 
@@ -33,7 +33,21 @@ Alternatywnie na Windows: kliknij dwukrotnie `start.cmd`. Inny port: `npm start 
 
 > Nie otwieraj `index.html` dwuklikiem (`file://`) — przeglądarki blokują wtedy zewnętrzne moduły ES i fonty. Do otwierania z dysku służy `neon-chomp-offline.html`; `index.html` wymaga `http://` lub `https://`. PWA (manifest, ikony dotykowe, service worker) ładuje się wyłącznie na `http:`/`https:` — plik offline pozostaje w 100% samowystarczalny i nie wykonuje żadnych żądań sieciowych.
 
+## Co nowego w wersji 1.4.1
+
+Poprawka generatora labiryntów proceduralnych (`src/maze.js`): poprzednia wersja robiła tunele szersze niż jedna kratka i „pomieszczenia”, a przy okazji miała martwe dolne rzędy planszy. Nowy generator pracuje według twardych, egzekwowanych zasad (walidator `validateProceduralMaze`, ponawianie budowy z solonym seedem do skutku):
+
+1. **Tunele mają dokładnie jedną kratkę szerokości** — linie korytarzy są zawsze co najmniej 2 kratki od siebie, więc nie powstaje żaden blok 2×2 otwarty poza wnętrzem domu duchów; nie ma już „plazów” ani szerokich łączników przy domu.
+2. **Do każdego peletu da się dojść** — cała sieć korytarzy (poza wnętrzem domu duchów, do którego duchy wchodzą skryptowo) jest jednym spójnym obszarem osiągalnym ze startu Pac-Mana; wyjście domu i miejsce owocu też są osiągalne. Środek Pac-Mana i duchów nigdy nie wchodzi w komórkę ściany (ruch na sztywno sprawdza docelową kratkę).
+3. **Budżet peletów zależy od wielkości planszy** (łącznie z 4 kulkami energii): 28×31 → 265–325, 34×37 → 395–465, 40×43 → 545–635. Zakresy się nie nakładają, więc większa plansza ma zawsze więcej peletów niż mniejsza.
+4. **Dokładnie jeden tunel teleportujący** — rząd tunelu przebija obie boczne granice (wejście z lewej wyrzuca po prawej); pozostałe granice są pełnymi murami.
+5. **Wysoka grywalność** — symetria lustrzana, wymuszona pętla obwodowa i dodatkowe pętle (braid), naprawa ślepych zaułków (limit 10/14/18 zależnie od rozmiaru), cztery symetryczne kulki energii w zewnętrznych pasach; plansza jest deterministyczna dla pary (seed, fala).
+
+Stan wydania: **230 testów** (`npm test`) w 13 plikach, **15/15 e2e** (`npm run e2e`), **6/6 viewportów** w testach wizualnych (`npm run visual`), offline `neon-chomp-offline.html` z 39 modułami, cache PWA `neon-chomp-v1.4.1`.
+
 ## Co nowego w wersji 1.4.0
+
+> Sekcja historyczna — liczby (228 testów, `neon-chomp-v1.4.0`) dotyczą wydania 1.4.0.
 
 Wydanie „Oprawa dźwiękowa”: wszystkie 8 utworów i 41 SFX zostały przebudowane w `src/audio.js` (nadal zero plików audio, zero zależności, wszystko proceduralnie w Web Audio) tak, by muzyka miała wyrazisty charakter każdego biomu i nie męczyła po dłuższym słuchaniu.
 
@@ -271,12 +285,12 @@ Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany 
 ## Testy
 
 ```bash
-npm test         # 228 testów node:test w 13 plikach
+npm test         # 230 testów node:test w 13 plikach
 npm run e2e      # 15 kroków e2e w Chromium (headless, zero zależności) + zrzuty w e2e-shots/
 npm run visual   # testy wizualne CDP na 6 viewportach (1024×768–2560×1440) + zrzuty w e2e-shots/
 ```
 
-Testy jednostkowe i kontraktowe (`node --test`, **228 testów w 13 plikach** + `helpers.mjs`):
+Testy jednostkowe i kontraktowe (`node --test`, **230 testów w 13 plikach** + `helpers.mjs`):
 
 - `engine.test.mjs` (37) — start, pauza, kropki, kryty, kulki energii, Moc, Szał, combo, tarcze, śmierć, kryształy, życia, magnes, powrót duchów do bazy i augmenty,
 - `upgrades.test.mjs` (16) — katalog 140 + 8 Przeciążeń (170 kart), 56 synergii z realnym efektem, `computeStats`, limit kryta i magnesu, losowanie i ważenie ofert, boost kart dopełniających synergię, puste pule, `Szeroki Wybór`, limit `extraLife`,
@@ -297,7 +311,7 @@ Testy jednostkowe i kontraktowe (`node --test`, **228 testów w 13 plikach** + `
 `npm run e2e` (`node tools/e2e.mjs`) nie wymaga żadnych paczek npm ani Playwrighta: sam szuka Chrome/Edge (`CHROME_PATH` ma priorytet), uruchamia go headless z losowym profilem, podnosi `createStaticServer()` na efemerycznym porcie `127.0.0.1` i steruje stroną przez CDP (własny, minimalny klient WebSocket na `node:net`). 15 kroków:
 
 1. start po `http://` w menu, linki PWA, mieszczenie się menu na 1440×900, zrzut `e2e-01-menu.png`,
-2. rejestracja service workera, cache powłoki `neon-chomp-v1.4.0` (≥50 pozycji, `index.html`) i osobny cache 66 plików wersjonowanych (`?v=`),
+2. rejestracja service workera, cache powłoki `neon-chomp-v1.4.1` (≥50 pozycji, `index.html`) i osobny cache 66 plików wersjonowanych (`?v=`),
 3. tryby w menu, normalizacja seeda, ascension, zablokowane kapsuły,
 4. nakładki: ustawienia (suwaki, checkboxy, remap 8 akcji, język), osiągnięcia (20 kart), statystyki (także per tryb/kapsuła), samouczek, pomoc,
 5. start biegu roguelite z seeda `E2E42`, zrzut `e2e-02-run.png`,

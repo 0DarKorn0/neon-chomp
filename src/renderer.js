@@ -654,9 +654,10 @@ export class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // Halo from the cached glow sprite.
-    const haloR = (30 + pulse * 6) * k;
-    ctx.globalAlpha = 0.9;
+    // Halo from the cached glow sprite (kept inside the corridor tile so the
+    // orb never spills over the surrounding walls).
+    const haloR = (15 + pulse * 3) * k;
+    ctx.globalAlpha = 0.75;
     ctx.drawImage(this.getGlowSprite(biome.power), x - haloR, y - haloR, haloR * 2, haloR * 2);
     ctx.globalAlpha = 1;
 
@@ -666,7 +667,7 @@ export class Renderer {
     ctx.lineCap = 'round';
     for (let j = 0; j < 2; j++) {
       const rot = t * (j === 0 ? 1.4 : -1.1) + phase + j * Math.PI;
-      const r = (11.5 + pulse * 2.2 + j * 3.4) * k;
+      const r = (8.5 + pulse * 1.6 + j * 2.4) * k;
       ctx.beginPath();
       ctx.arc(x, y, r, rot, rot + Math.PI * 0.95);
       ctx.stroke();
@@ -680,7 +681,7 @@ export class Renderer {
     ctx.beginPath();
     for (let j = 0; j < 8; j++) {
       const a = (j / 8) * TAU;
-      const rr = (j % 2 === 0 ? 17 + pulse * 3 : 3.2) * k;
+      const rr = (j % 2 === 0 ? 11 + pulse * 2 : 3.2) * k;
       const px = Math.cos(a) * rr;
       const py = Math.sin(a) * rr;
       if (j === 0) ctx.moveTo(px, py);
@@ -1260,13 +1261,13 @@ export class Renderer {
     const R = (
       isBoss
         ? miniboss
-          ? 12.2
-          : 13.6
+          ? 11.6
+          : 12.8
         : ghost.isSplitling
           ? 7.4
           : ghost.isMinion
-            ? 8.8
-            : 10.2
+            ? 8.4
+            : 9.8
     ) * k;
     const eaten = ghost.state === 'eaten' || ghost.state === 'entering';
     const edible = game.isGhostEdible(ghost);
@@ -1332,7 +1333,7 @@ export class Renderer {
     if (eaten) {
       const dx = ghost.dir?.x || 0;
       const dy = ghost.dir?.y || 0;
-      this.drawGlow(ctx, isBoss ? '#ffcf3f' : '#9fefff', x, y, R * 2.1, 0.4, true);
+      this.drawGlow(ctx, isBoss ? '#ffcf3f' : '#9fefff', x, y, R * 1.45, 0.3, true);
       if (isBoss) {
         // Even as a disembodied pair of eyes the boss keeps its crown.
         ctx.save();
@@ -1425,18 +1426,20 @@ export class Renderer {
     const glow = this.getGlowSprite(glowColor);
 
     // Aura + body bloom, both from the cached glow sprite (replaces shadowBlur).
-    const auraR = R * 2.9;
+    // Radii stay close to the body so the halo fits inside the corridor tile
+    // instead of painting over the walls around it.
+    const auraR = R * 1.55;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = frenzy ? 0.46 : 0.34;
+    ctx.globalAlpha = frenzy ? 0.38 : 0.24;
     ctx.drawImage(glow, x - auraR, y - auraR, auraR * 2, auraR * 2);
     ctx.restore();
 
     // Body.
     ctx.save();
-    const bloomR = R * 2.5;
+    const bloomR = R * 1.35;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = frenzy ? 0.72 : 0.56;
+    ctx.globalAlpha = frenzy ? 0.5 : 0.36;
     ctx.drawImage(glow, x - bloomR, y - bloomR, bloomR * 2, bloomR * 2);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
@@ -1816,8 +1819,8 @@ export class Renderer {
       const x = pos.x;
       const y = pos.y;
       const pulse = 0.78 + 0.22 * Math.sin(t * 9 + shadow.id * 1.7);
-      const R = 10.2 * k;
-      this.drawGlow(ctx, '#9ff7ff', x, y, 34 * k, 0.38 * pulse, true);
+      const R = 9.8 * k;
+      this.drawGlow(ctx, '#9ff7ff', x, y, 18 * k, 0.28 * pulse, true);
       ctx.save();
       ctx.globalAlpha = (0.42 + 0.36 * ratio) * pulse;
       ctx.fillStyle = '#bff8ff';
@@ -1848,7 +1851,7 @@ export class Renderer {
     const pos = this.w2s(pac.x, pac.y);
     const x = pos.x;
     const y = pos.y;
-    const R = 10.4 * k;
+    const R = 9.8 * k;
     const t = this.time;
     const powerActive = game.powerTimer > 0;
     const frenzy = game.frenzyTimer > 0;
@@ -1861,7 +1864,7 @@ export class Renderer {
       const shrink = 1 - clamp01((progress - 0.52) / 0.44);
       if (half < Math.PI - 0.03 && shrink > 0.02) {
         const radius = R * (0.5 + 0.5 * shrink) * (1 + 0.35 * Math.sin(Math.min(1, progress * 1.3) * Math.PI));
-        this.drawGlow(ctx, '#ff5252', x, y, radius * 2.6, 0.55, true);
+        this.drawGlow(ctx, '#ff5252', x, y, radius * 1.8, 0.45, true);
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(progress * 5.4 - Math.PI / 2);
@@ -1898,8 +1901,8 @@ export class Renderer {
         : game.dashTimer > 0
           ? '#3ff2ff'
           : '#4f8cff';
-      const auraR = frenzy ? 48 + Math.sin(t * 12) * 5 : game.dashTimer > 0 ? 42 : 34 + Math.sin(t * 7) * 3;
-      this.drawGlow(ctx, auraColor, x, y, auraR * 1.25, frenzy ? 0.52 : game.dashTimer > 0 ? 0.5 : 0.36, true);
+      const auraR = frenzy ? 34 + Math.sin(t * 12) * 4 : game.dashTimer > 0 ? 30 : 24 + Math.sin(t * 7) * 2;
+      this.drawGlow(ctx, auraColor, x, y, auraR * 0.9, frenzy ? 0.36 : game.dashTimer > 0 ? 0.32 : 0.24, true);
     }
 
     // Pac body.
@@ -1917,8 +1920,8 @@ export class Renderer {
       frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : '#ffe14a',
       0,
       0,
-      R * 2.75,
-      frenzy ? 0.8 : 0.64,
+      R * 1.5,
+      frenzy ? 0.5 : 0.36,
       true,
     );
     ctx.globalAlpha = blink;

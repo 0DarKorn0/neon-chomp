@@ -592,7 +592,7 @@ async function main() {
           const cache = await caches.open(key);
           cached[key] = (await cache.keys()).length;
         }
-        const filesKey = 'neon-chomp-v1.4.0-files';
+        const filesKey = 'neon-chomp-v1.4.1-files';
         let versioned = [];
         if (keys.includes(filesKey)) {
           const filesCache = await caches.open(filesKey);
@@ -613,10 +613,10 @@ async function main() {
       assert.equal(pwa.supported, true, 'service workers supported');
       assert.equal(pwa.ready, true, 'navigator.serviceWorker.ready resolved');
       assert.equal(pwa.active, true);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.4.0'), `cache name present (${pwa.keys.join(', ')})`);
-      const count = pwa.cached['neon-chomp-v1.4.0'] || 0;
+      assert.ok(pwa.keys.includes('neon-chomp-v1.4.1'), `cache name present (${pwa.keys.join(', ')})`);
+      const count = pwa.cached['neon-chomp-v1.4.1'] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.4.0-files'), 'versioned per-file cache present');
+      assert.ok(pwa.keys.includes('neon-chomp-v1.4.1-files'), 'versioned per-file cache present');
       assert.equal(pwa.versioned.length, 66, 'per-file cache holds 66 content-hashed assets');
       assert.ok(
         pwa.versioned.every((u) => /\?v=[0-9a-f]{10}$/.test(u)),

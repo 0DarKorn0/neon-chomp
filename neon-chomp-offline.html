@@ -14095,87 +14095,159 @@ function createMaze(rows = MAZE) {
 }
 
 /**
- * Procedural, mirror-symmetric board for a given ring count and seed. A
- * seeded randomized spanning tree on a lattice of walkable nodes is braided
- * with extra loops and 1–2 open "plazas" (2×2 node squares); the ghost house
- * block (with its gate, frame and tunnel row) is stamped in the middle so the
- * metadata contract of `inferMazeMeta` always holds. Deterministic for a
- * given (rings, seedInt); every result passes `validateMaze`.
+ * Procedural seeded boards follow strict rules (enforced by
+ * `validateProceduralMaze`, which `buildProceduralRows` retries against):
+ *
+ * 1. Corridors are exactly one tile wide: no 2x2 all-walkable block anywhere
+ *    outside the ghost-house interior. Parallel corridor lines are always at
+ *    least two tiles apart, so a wall tile always separates parallel runs.
+ * 2. The Pac-Man-accessible walkable network is a single connected component
+ *    (BFS from the start tile, wrapping at the tunnel); every pellet, the
+ *    house exit and the fruit spot are reachable. Only the ghost-house
+ *    interior is separate, entered through the gate by scripted movement.
+ * 3. Pellet budget scales with board size (PROCEDURAL_PELLET_RANGES):
+ *    28x31 -> 265-325, 34x37 -> 395-465, 40x43 -> 545-635 (incl. 4 powers).
+ *    Ranges are disjoint, so bigger boards always carry more pellets.
+ * 4. Exactly one wrap tunnel pair: the tunnel row punches through both
+ *    borders (cols 0 / cols-1 open), every other border cell is a wall, and
+ *    wrapping left from col 0 lands on the right-hand tunnel segment.
+ * 5. Exactly four symmetric power pellets in the outer lanes, mirror
+ *    symmetry of the wall pattern, and a low dead-end count (braided loops
+ *    plus a repair pass) so runs keep escape routes and replay value.
+ *
+ * Construction: corridor lines (columns/rows) are placed 2-4 tiles apart,
+ * a randomized spanning tree over the intersection lattice (built on the
+ * left-half quotient graph and mirrored) guarantees connectivity, extra
+ * braided edges add loops, the house block and tunnel row are stamped in,
+ * guarded connectors tie the house ring to the lattice, dead ends are
+ * repaired, and the pellet budget is trimmed/padded deterministically.
  */
-function buildProceduralRows(rings, seedInt) {
+const PROCEDURAL_PELLET_RANGES = Object.freeze([
+  Object.freeze({ min: 265, max: 325 }),
+  Object.freeze({ min: 395, max: 465 }),
+  Object.freeze({ min: 545, max: 635 }),
+]);
+
+const PROCEDURAL_MAX_DEAD_ENDS = Object.freeze([10, 14, 18]);
+
+function buildProceduralRowsOnce(rings, seedInt, attempt) {
   const dims = getMazeDimensions(rings);
   const { cols, rowCount, pad } = dims;
   const dx = pad;
   const dy = pad;
-  const rng = mulberry32(seedInt >>> 0);
-  const half = cols / 2;
-  const colPos = [];
-  for (let c = 1; c < half; c += 4) colPos.push(c);
-  if (colPos[colPos.length - 1] !== half - 1) colPos.push(half - 1);
-  const rowPos = [];
-  for (let r = 1; r <= rowCount - 3; r += 4) rowPos.push(r);
-  const W = colPos.length;
-  const H = rowPos.length;
+  const rng = mulberry32(((seedInt >>> 0) ^ Math.imul(attempt + 1, 0x9e3779b1)) >>> 0);
+  const mirrorC = (c) => cols - 1 - c;
   const exC0 = 9 + dx;
   const exC1 = 18 + dx;
   const exR0 = 11 + dy;
   const exR1 = 17 + dy;
-  const inZone = (c, r) => c >= exC0 && c <= exC1 && r >= exR0 && r <= exR1;
-  const mirrorC = (c) => cols - 1 - c;
-  const g = Array.from({ length: rowCount }, () => Array(cols).fill('#'));
+  const tunnelRow = 14 + dy;
+  const startRow = 23 + dy;
+  const mC0 = exC0 - 1;
+  const mC1 = exC1 + 1;
+  const mR0 = exR0 - 1;
+  const mR1 = exR1 + 1;
+  const inMargin = (c, r) => c >= mC0 && c <= mC1 && r >= mR0 && r <= mR1;
+  const inInterior = (c, r) => c >= exC0 + 2 && c <= exC1 - 2 && r >= exR0 + 2 && r <= exR1 - 2;
+  const ringIdx = Math.max(0, Math.min(MAX_MAZE_RINGS, dims.rings));
 
+  // Corridor lines with 2-4 tile gaps (never adjacent parallel lines).
+  // Larger gaps are favoured so the natural corridor length (and pellet
+  // count) lands inside the budget instead of needing heavy trimming.
+  const fillSegment = (a, b) => {
+    const pts = [a];
+    let cur = a;
+    while (cur < b) {
+      const remain = b - cur;
+      let gap;
+      if (remain <= 4) {
+        gap = remain;
+      } else {
+        const roll = rng();
+        gap = roll < 0.12 ? 2 : roll < 0.44 ? 3 : 4;
+        if (remain - gap === 1) gap -= 1;
+      }
+      cur += gap;
+      pts.push(cur);
+    }
+    return pts;
+  };
+  const fillLines = (required) => {
+    const pts = [];
+    for (let i = 0; i < required.length - 1; i++) {
+      pts.push(...fillSegment(required[i], required[i + 1]).slice(0, -1));
+    }
+    pts.push(required[required.length - 1]);
+    return pts;
+  };
+  const leftCentreCol = 12 + dx;
+  const leftCols = fillSegment(1, leftCentreCol);
+  const colPos = [...leftCols, ...leftCols.map(mirrorC).reverse()];
+  const rowPos = fillLines([1, exR0 - 2, tunnelRow, exR1 + 2, startRow, rowCount - 2]);
+  const W = colPos.length;
+  const H = rowPos.length;
+  const iCentre = leftCols.length - 1;
+
+  const g = Array.from({ length: rowCount }, () => Array(cols).fill('#'));
+  const openCell = (c, r, ch = '.') => {
+    if (r <= 0 || r >= rowCount - 1 || c <= 0 || c >= cols - 1) return;
+    g[r][c] = ch;
+  };
   const nodeOpen = Array.from({ length: H }, () => Array(W).fill(false));
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
-      if (!inZone(colPos[i], rowPos[j])) nodeOpen[j][i] = true;
+      nodeOpen[j][i] = !inMargin(colPos[i], rowPos[j]);
+      if (nodeOpen[j][i]) openCell(colPos[i], rowPos[j], '.');
     }
   }
-  const openCell = (c, r, ch = '.') => {
-    if (r <= 0 || r >= rowCount - 1) return;
-    if (c <= 0 || c >= cols - 1) return;
-    g[r][c] = ch;
+
+  const shuffle = (arr) => {
+    for (let k = arr.length - 1; k > 0; k--) {
+      const r = Math.floor(rng() * (k + 1));
+      [arr[k], arr[r]] = [arr[r], arr[k]];
+    }
+    return arr;
   };
-  const carveEdge = (i, j, ni, nj, ch = '.') => {
-    const c1 = colPos[i];
-    const r1 = rowPos[j];
-    const c2 = colPos[ni];
-    const r2 = rowPos[nj];
+  const carveEdge = (e) => {
+    const c1 = colPos[e.i];
+    const r1 = rowPos[e.j];
+    const c2 = colPos[e.ni];
+    const r2 = rowPos[e.nj];
     if (c1 === c2) {
-      for (let r = r1 + 1; r < r2; r++) {
-        openCell(c1, r, ch);
-        openCell(mirrorC(c1), r, ch);
+      for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+        openCell(c1, r, '.');
+        openCell(mirrorC(c1), r, '.');
       }
     } else {
-      for (let c = c1 + 1; c < c2; c++) {
-        openCell(c, r1, ch);
-        openCell(mirrorC(c), r1, ch);
+      for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
+        openCell(c, r1, '.');
+        openCell(mirrorC(c), r1, '.');
       }
     }
   };
 
+  // Quotient graph (left half) representative edges + centre-crossing edges.
+  const reps = [];
+  const repKey = (e) => `${e.i},${e.j}|${e.ni},${e.nj}`;
   for (let j = 0; j < H; j++) {
-    for (let i = 0; i < W; i++) {
-      if (!nodeOpen[j][i]) continue;
-      openCell(colPos[i], rowPos[j], '.');
-      openCell(mirrorC(colPos[i]), rowPos[j], '.');
+    for (let i = 0; i < iCentre; i++) {
+      if (nodeOpen[j][i] && nodeOpen[j][i + 1]) reps.push({ i, j, ni: i + 1, nj: j });
+    }
+  }
+  for (let i = 0; i <= iCentre; i++) {
+    for (let j = 0; j < H - 1; j++) {
+      if (nodeOpen[j][i] && nodeOpen[j + 1][i]) reps.push({ i, j, ni: i, nj: j + 1 });
+    }
+  }
+  const centreEdges = [];
+  for (let j = 0; j < H; j++) {
+    if (nodeOpen[j][iCentre] && nodeOpen[j][iCentre + 1]) {
+      centreEdges.push({ i: iCentre, j, ni: iCentre + 1, nj: j, centre: true });
     }
   }
 
-  const edges = [];
-  const idx = (i, j) => j * W + i;
-  for (let j = 0; j < H; j++) {
-    for (let i = 0; i < W; i++) {
-      if (!nodeOpen[j][i]) continue;
-      if (i + 1 < W && nodeOpen[j][i + 1]) edges.push({ i, j, ni: i + 1, nj: j });
-      if (j + 1 < H && nodeOpen[j + 1][i]) edges.push({ i, j, ni: i, nj: j + 1 });
-    }
-  }
-  const order = edges.map((e, k) => k);
-  for (let k = order.length - 1; k > 0; k--) {
-    const r = Math.floor(rng() * (k + 1));
-    [order[k], order[r]] = [order[r], order[k]];
-  }
-  const par = Array.from({ length: W * H }, (_, k) => k);
+  const qid = (i, j) => j * (iCentre + 1) + i;
+  const par = Array.from({ length: (iCentre + 1) * H }, (_, k) => k);
   const find = (x) => {
     while (par[x] !== x) {
       par[x] = par[par[x]];
@@ -14184,64 +14256,56 @@ function buildProceduralRows(rings, seedInt) {
     return x;
   };
   const union = (a, b) => {
-    a = find(a);
-    b = find(b);
-    if (a === b) return false;
-    par[a] = b;
+    const ra = find(a);
+    const rb = find(b);
+    if (ra === rb) return false;
+    par[ra] = rb;
     return true;
   };
+
   const carved = new Set();
-  for (const k of order) {
-    const e = edges[k];
-    if (union(idx(e.i, e.j), idx(e.ni, e.nj))) {
-      carved.add(k);
-      carveEdge(e.i, e.j, e.ni, e.nj, '.');
+  const carveRep = (e) => {
+    carved.add(repKey(e));
+    carveEdge(e);
+  };
+  // Forced perimeter (top/bottom rows, left column; mirrors cover the rest)
+  // and forced centre crossings above/below the house and on the start row.
+  for (const e of reps) {
+    const onTop = e.j === 0 && e.nj === 0;
+    const onBottom = e.j === H - 1 && e.nj === H - 1;
+    const onLeft = e.i === 0 && e.ni === 0;
+    if (onTop || onBottom || onLeft) {
+      carveRep(e);
+      union(qid(e.i, e.j), qid(e.ni, e.nj));
     }
   }
-  // Braid: open a few extra non-tree edges so the board has loops, not just
-  // dead ends (about 7–22% of the remaining lattice edges).
-  const openProb = 0.07 + rng() * 0.15;
-  for (let k = 0; k < edges.length; k++) {
-    if (carved.has(k)) continue;
-    if (rng() < openProb) {
-      const e = edges[k];
-      carveEdge(e.i, e.j, e.ni, e.nj, '.');
+  const forcedCentreRows = new Set([1, exR0 - 2, exR1 + 2, startRow, rowCount - 2]);
+  const carvedCentre = new Set();
+  for (const e of centreEdges) {
+    if (forcedCentreRows.has(rowPos[e.j])) {
+      carvedCentre.add(e.j);
+      carveEdge(e);
     }
   }
-  // Plazas: open 2×2 node squares (with the pillar between them removed).
-  const plazaCandidates = [];
-  for (let j = 0; j < H - 1; j++) {
-    for (let i = 0; i < W - 2; i++) {
-      if (!nodeOpen[j][i] || !nodeOpen[j][i + 1] || !nodeOpen[j + 1][i] || !nodeOpen[j + 1][i + 1]) continue;
-      if (colPos[i + 1] - colPos[i] === 1) continue;
-      const bc0 = colPos[i] - 1;
-      const bc1 = colPos[i + 1] + 1;
-      const br0 = rowPos[j] - 1;
-      const br1 = rowPos[j + 1] + 1;
-      if (bc0 <= exC1 + 1 && bc1 >= exC0 - 1 && br0 <= exR1 + 1 && br1 >= exR0 - 1) continue;
-      plazaCandidates.push({ i, j });
-    }
+  // Randomized spanning tree (Kruskal) over the quotient graph.
+  for (const e of shuffle(reps.slice())) {
+    if (carved.has(repKey(e))) continue;
+    if (union(qid(e.i, e.j), qid(e.ni, e.nj))) carveRep(e);
   }
-  for (let k = plazaCandidates.length - 1; k > 0; k--) {
-    const r = Math.floor(rng() * (k + 1));
-    [plazaCandidates[k], plazaCandidates[r]] = [plazaCandidates[r], plazaCandidates[k]];
+  // Braid extra loops, mirrored by carveEdge.
+  const braidP = 0.2 + rng() * 0.14;
+  for (const e of reps) {
+    if (!carved.has(repKey(e)) && rng() < braidP) carveRep(e);
   }
-  const plazas = Math.min(plazaCandidates.length, 1 + Math.floor(rng() * 2.3));
-  for (let p = 0; p < plazas; p++) {
-    const { i, j } = plazaCandidates[p];
-    carveEdge(i, j, i + 1, j);
-    carveEdge(i, j + 1, i + 1, j + 1);
-    carveEdge(i, j, i, j + 1);
-    carveEdge(i + 1, j, i + 1, j + 1);
-    for (let c = colPos[i] + 1; c < colPos[i + 1]; c++) {
-      for (let r = rowPos[j] + 1; r < rowPos[j + 1]; r++) {
-        openCell(c, r, '.');
-        openCell(mirrorC(c), r, '.');
-      }
+  for (const e of centreEdges) {
+    if (!carvedCentre.has(e.j) && rng() < 0.3) {
+      carvedCentre.add(e.j);
+      carveEdge(e);
     }
   }
 
-  // Stamp the ghost-house anchor zone (frame lanes + house + gate).
+  // Stamp the ghost-house anchor zone (frame lanes + house + gate) and the
+  // tunnel row, exactly as the metadata contract expects.
   const set = (c, r, ch) => {
     if (r >= 0 && r < rowCount && c >= 0 && c < cols) g[r][c] = ch;
   };
@@ -14264,84 +14328,396 @@ function buildProceduralRows(rings, seedInt) {
     set(exC1 - 1, r, '#');
     for (let c = exC0 + 2; c <= exC1 - 2; c++) set(c, r, ' ');
   }
-  // Tunnel row.
-  const tunnelRow = 14 + dy;
   set(0, tunnelRow, ' ');
   set(cols - 1, tunnelRow, ' ');
   for (let c = 1; c <= exC0 - 1; c++) set(c, tunnelRow, '.');
   for (let c = exC1 + 1; c <= cols - 2; c++) set(c, tunnelRow, '.');
 
-  // Carve connectors from the house frame out to the outer lattice.
-  const carve = (c, r, ch = '.') => {
-    if (r <= 0 || r >= rowCount - 1 || c <= 0 || c >= cols - 1) return;
-    if (g[r][c] === '#') g[r][c] = ch;
+  // Width-guarded carving: never create a 2x2 all-walkable block outside the
+  // ghost-house interior.
+  const isWalkCell = (c, r) =>
+    r >= 0 && r < rowCount && g[r][wrapCol(c, cols)] !== '#' && g[r][wrapCol(c, cols)] !== '-';
+  const wideBlockAfter = (cells) => {
+    const added = new Set(cells.map(([c, r]) => `${wrapCol(c, cols)},${r}`));
+    const openAfter = (c, r) => {
+      if (r < 0 || r >= rowCount) return false;
+      const k = `${wrapCol(c, cols)},${r}`;
+      if (added.has(k)) return true;
+      const ch = g[r][wrapCol(c, cols)];
+      return ch !== '#' && ch !== '-';
+    };
+    for (const [c0, r0] of cells) {
+      const c = wrapCol(c0, cols);
+      for (const dc of [-1, 0]) {
+        for (const dr of [-1, 0]) {
+          const bc = c + dc;
+          const br = r0 + dr;
+          const blockCells = [
+            [bc, br],
+            [bc + 1, br],
+            [bc, br + 1],
+            [bc + 1, br + 1],
+          ];
+          if (blockCells.every(([cc, rr]) => inInterior(cc, rr))) continue;
+          if (blockCells.every(([cc, rr]) => openAfter(cc, rr))) return true;
+        }
+      }
+    }
+    return false;
   };
-  const isOpen = (c, r) => r > 0 && r < rowCount - 1 && c >= 0 && c < cols && g[r][c] !== '#';
+  const withMirror = (cells) => {
+    const seen = new Set();
+    const out = [];
+    for (const [c, r] of cells) {
+      for (const cc of [c, mirrorC(c)]) {
+        const k = `${cc},${r}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push([cc, r]);
+        }
+      }
+    }
+    return out;
+  };
+  const tryCarve = (cells, allowMargin = false) => {
+    const list = [];
+    for (const [c, r] of cells) {
+      if (r <= 0 || r >= rowCount - 1 || c <= 0 || c >= cols - 1) return false;
+      if (inInterior(c, r)) return false;
+      if (!allowMargin && inMargin(c, r)) return false;
+      list.push([c, r]);
+    }
+    if (wideBlockAfter(list)) return false;
+    for (const [c, r] of list) {
+      if (g[r][c] === '#') g[r][c] = '.';
+    }
+    return true;
+  };
+
+  // Guarded connectors tying the house ring to the lattice (top/bottom at
+  // the frame columns, sides at the top/bottom frame rows). The tunnel row
+  // already joins the ring on both sides.
+  const connectStraight = (c0, r0, c1, r1) => {
+    const cells = [];
+    const dc = Math.sign(c1 - c0);
+    const dr = Math.sign(r1 - r0);
+    let c = c0;
+    let r = r0;
+    for (;;) {
+      cells.push([c, r]);
+      if (c === c1 && r === r1) break;
+      c += dc;
+      r += dr;
+    }
+    tryCarve(withMirror(cells), true);
+  };
+  for (const dir of [-1, 1]) {
+    const edgeRow = dir < 0 ? exR0 : exR1;
+    for (let step = 1; step <= 6; step++) {
+      const r = edgeRow + dir * step;
+      if (r <= 0 || r >= rowCount - 1) break;
+      if (g[r][exC0] !== '#') {
+        connectStraight(exC0, edgeRow, exC0, r);
+        break;
+      }
+    }
+  }
   for (const rEdge of [exR0, exR1]) {
-    const dir = rEdge === exR0 ? -1 : 1;
-    for (let c = exC0; c <= exC1; c++) {
-      for (let step = 1; step <= 4; step++) {
-        const r = rEdge + dir * step;
-        if (r <= 0 || r >= rowCount - 1) break;
-        if (g[r][c] !== '#') {
-          for (let k = 1; k < step; k++) carve(c, rEdge + dir * k, '.');
-          break;
-        }
-      }
-    }
-  }
-  for (const cEdge of [exC0, exC1]) {
-    const dir = cEdge === exC0 ? -1 : 1;
-    for (let r = exR0; r <= exR1; r++) {
-      for (let step = 1; step <= 4; step++) {
-        const c = cEdge + dir * step;
-        if (c <= 0 || c >= cols - 1) break;
-        if (g[r][c] !== '#') {
-          for (let k = 1; k < step; k++) carve(cEdge + dir * k, r, '.');
-          break;
-        }
+    for (let step = 1; step <= 6; step++) {
+      const c = exC0 - step;
+      if (c <= 0) break;
+      if (g[rEdge][c] !== '#') {
+        connectStraight(exC0, rEdge, c, rEdge);
+        break;
       }
     }
   }
 
-  // Pac-Man start pair (13/14 + dx, 23 + dy) — always open and connected.
-  const py = 23 + dy;
-  const cc0 = 13 + dx;
-  const cc1 = 14 + dx;
-  carve(cc0, py, '.');
-  carve(cc1, py, '.');
-  for (const cc of [cc0, cc1]) {
-    if (!isOpen(cc, py - 1)) {
-      for (let step = 2; step <= 5; step++) {
-        if (g[py - step] && isOpen(cc, py - step)) {
-          for (let k = 1; k < step; k++) carve(cc, py - k, '.');
-          break;
-        }
-      }
-    } else if (!isOpen(cc, py + 1)) {
-      for (let step = 2; step <= 5; step++) {
-        if (g[py + step] && isOpen(cc, py + step)) {
-          for (let k = 1; k < step; k++) carve(cc, py + k, '.');
-          break;
-        }
-      }
+  // Dead-end repair: carve a guarded straight stub from each dead-end cell
+  // to the nearest open cell in a cardinal direction (mirrored too).
+  const degreeAt = (c, r) => {
+    let deg = 0;
+    for (const [dc, dr] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (isWalkCell(c + dc, r + dr)) deg++;
     }
-  }
-
-  // Symmetric power pellets in the outer lanes (always on open '.' cells).
-  const topChoices = [rowPos[1] || rowPos[0], rowPos[0], rowPos[2] || rowPos[0]];
-  const bottomChoices = [rowPos[H - 2], rowPos[H - 1], rowPos[H - 3]];
-  const topRow = topChoices[Math.floor(rng() * topChoices.length)];
-  const botRow = bottomChoices[Math.floor(rng() * bottomChoices.length)];
-  const setPower = (c, r) => {
-    if (g[r] && g[r][c] === '.') g[r][c] = 'o';
+    return deg;
   };
-  setPower(1, topRow);
-  setPower(cols - 2, topRow);
-  setPower(1, botRow);
-  setPower(cols - 2, botRow);
+  const deadEndCells = () => {
+    const out = [];
+    for (let r = 1; r < rowCount - 1; r++) {
+      for (let c = 1; c < cols - 1; c++) {
+        if (g[r][c] === '#' || g[r][c] === '-') continue;
+        if (inInterior(c, r)) continue;
+        if (degreeAt(c, r) <= 1) out.push([c, r]);
+      }
+    }
+    return out;
+  };
+  const maxDead = PROCEDURAL_MAX_DEAD_ENDS[ringIdx];
+  for (let pass = 0; pass < 3; pass++) {
+    const dead = shuffle(deadEndCells());
+    if (dead.length <= maxDead) break;
+    for (const [c, r] of dead) {
+      if (degreeAt(c, r) > 1) continue;
+      const dirs = shuffle([
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]);
+      for (const [dc, dr] of dirs) {
+        const path = [];
+        let done = false;
+        for (let step = 1; step <= 4; step++) {
+          const nc = c + dc * step;
+          const nr = r + dr * step;
+          if (nr <= 0 || nr >= rowCount - 1 || nc <= 0 || nc >= cols - 1) break;
+          if (isWalkCell(nc, nr)) {
+            if (path.length > 0) tryCarve(withMirror(path));
+            done = true;
+            break;
+          }
+          if (g[nr][nc] !== '#') break;
+          path.push([nc, nr]);
+        }
+        if (done) break;
+      }
+    }
+  }
 
+  // Power pellets: four symmetric outer-lane spots (protected from trimming).
+  const topRow = rowPos[Math.floor(rng() * Math.min(2, H))];
+  const botRow = rowPos[H - 1 - Math.floor(rng() * Math.min(2, H))];
+  const powerCells = new Set([
+    `1,${topRow}`,
+    `${cols - 2},${topRow}`,
+    `1,${botRow}`,
+    `${cols - 2},${botRow}`,
+  ]);
+  const isProtected = (c, r) => {
+    if (powerCells.has(`${c},${r}`)) return true;
+    if (r === tunnelRow) return true;
+    if (inMargin(c, r)) return true;
+    if (r === startRow && (c === 13 + dx || c === 14 + dx)) return true;
+    return false;
+  };
+
+  // Pellet budget: trim symmetric pairs to the max, pad with guarded extra
+  // lattice edges up to the min. Spaces stay walkable, only dots are blanked.
+  const range = PROCEDURAL_PELLET_RANGES[ringIdx];
+  const countPellets = () => {
+    let n = 0;
+    for (let r = 1; r < rowCount - 1; r++) {
+      for (let c = 1; c < cols - 1; c++) if (g[r][c] === '.' || g[r][c] === 'o') n++;
+    }
+    return n;
+  };
+  let pellets = countPellets();
+  if (pellets > range.max) {
+    const pairs = [];
+    for (let r = 1; r < rowCount - 1; r++) {
+      for (let c = 1; c < cols / 2; c++) {
+        if (g[r][c] !== '.' || g[r][mirrorC(c)] !== '.') continue;
+        if (isProtected(c, r) || isProtected(mirrorC(c), r)) continue;
+        pairs.push([c, r]);
+      }
+    }
+    shuffle(pairs);
+    for (const [c, r] of pairs) {
+      if (pellets <= range.max) break;
+      if (pellets - 2 >= range.min) {
+        g[r][c] = ' ';
+        g[r][mirrorC(c)] = ' ';
+        pellets -= 2;
+      } else if (pellets - 1 >= range.min) {
+        g[r][c] = ' ';
+        pellets -= 1;
+      }
+    }
+  }
+  if (pellets < range.min) {
+    const padEdges = shuffle([
+      ...reps.filter((e) => !carved.has(repKey(e))),
+      ...centreEdges.filter((e) => !carvedCentre.has(e.j)),
+    ]);
+    for (const e of padEdges) {
+      if (pellets >= range.min) break;
+      const cells = [];
+      const c1 = colPos[e.i];
+      const r1 = rowPos[e.j];
+      const c2 = colPos[e.ni];
+      const r2 = rowPos[e.nj];
+      if (c1 === c2) {
+        for (let r = Math.min(r1, r2) + 1; r < Math.max(r1, r2); r++) cells.push([c1, r]);
+      } else {
+        for (let c = Math.min(c1, c2) + 1; c < Math.max(c1, c2); c++) cells.push([c, r1]);
+      }
+      if (cells.length > 0 && tryCarve(withMirror(cells))) pellets = countPellets();
+    }
+  }
+
+  for (const key of powerCells) {
+    const [c, r] = key.split(',').map(Number);
+    if (g[r] && g[r][c] === '.') g[r][c] = 'o';
+  }
   return g.map((row) => row.join(''));
+}
+
+/** Build procedural rows, retrying with salted seeds until the strict
+ *  procedural rules pass (deterministic for a given rings + seedInt). */
+function buildProceduralRows(rings, seedInt) {
+  const norm = getMazeDimensions(rings).rings;
+  let last = null;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    last = buildProceduralRowsOnce(norm, seedInt, attempt);
+    if (validateProceduralMaze(last).length === 0) return last;
+  }
+  return last;
+}
+
+/**
+ * Strict validation for procedural boards: everything `validateMaze` checks
+ * plus the procedural rules (1-wide corridors, single connected corridor
+ * network, one wrap tunnel, pellet budget per board size, four powers,
+ * dead-end cap, wall symmetry). Returns human-readable problems.
+ */
+function validateProceduralMaze(rows = MAZE) {
+  const issues = validateMaze(rows);
+  if (issues.length) return issues;
+  const meta = inferMazeMeta(rows);
+  const { cols, rowCount } = meta;
+  const dx = meta.dx;
+  const dy = meta.dy;
+  const rings = Math.max(0, Math.min(MAX_MAZE_RINGS, Math.round((rowCount - ROWS) / (RING_TILES * 2))));
+  const exC0 = 9 + dx;
+  const exC1 = 18 + dx;
+  const exR0 = 11 + dy;
+  const exR1 = 17 + dy;
+  const tunnelRow = meta.tunnelRow;
+  const walk = (c, r) =>
+    r >= 0 && r < rowCount && rows[r][wrapCol(c, cols)] !== '#' && rows[r][wrapCol(c, cols)] !== '-';
+  const inInterior = (c, r) => c >= exC0 + 2 && c <= exC1 - 2 && r >= exR0 + 2 && r <= exR1 - 2;
+
+  // Border is solid except the single tunnel pair; tunnel neighbours open.
+  for (let c = 0; c < cols; c++) {
+    if (rows[0][c] !== '#') issues.push(`Top border open at (${c},0)`);
+    if (rows[rowCount - 1][c] !== '#') issues.push(`Bottom border open at (${c},${rowCount - 1})`);
+  }
+  for (let r = 0; r < rowCount; r++) {
+    if (r === tunnelRow) continue;
+    if (rows[r][0] !== '#') issues.push(`Left border open at (0,${r})`);
+    if (rows[r][cols - 1] !== '#') issues.push(`Right border open at (${cols - 1},${r})`);
+  }
+  if (!walk(0, tunnelRow) || !walk(cols - 1, tunnelRow)) {
+    issues.push('Tunnel pair must be open on both borders');
+  }
+  if (!walk(1, tunnelRow) || !walk(cols - 2, tunnelRow)) {
+    issues.push('Tunnel neighbours must be open');
+  }
+
+  // Wall symmetry.
+  let asymReported = false;
+  for (let r = 0; r < rowCount && !asymReported; r++) {
+    for (let c = 0; c < cols; c++) {
+      if ((rows[r][c] === '#') !== (rows[r][cols - 1 - c] === '#')) {
+        issues.push(`Wall symmetry broken at (${c},${r})`);
+        asymReported = true;
+        break;
+      }
+    }
+  }
+
+  // No 2x2 all-walkable block outside the ghost-house interior.
+  for (let r = 0; r < rowCount - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const cells = [
+        [c, r],
+        [c + 1, r],
+        [c, r + 1],
+        [c + 1, r + 1],
+      ];
+      if (cells.every(([cc, rr]) => inInterior(cc, rr))) continue;
+      if (cells.every(([cc, rr]) => walk(cc, rr))) {
+        issues.push(`Corridor wider than one tile at (${c},${r})`);
+      }
+    }
+  }
+
+  // Single connected corridor network (house interior excluded).
+  const start = { c: Math.floor(meta.pacStart.x), r: meta.pacStart.y };
+  if (!walk(start.c, start.r) || !walk(start.c + 1, start.r)) {
+    issues.push('Pac-Man start pair is not walkable');
+  }
+  const seen = new Set();
+  if (walk(start.c, start.r)) {
+    const queue = [start];
+    seen.add(`${start.c},${start.r}`);
+    while (queue.length) {
+      const cur = queue.shift();
+      for (const [dc, dr] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const nr = cur.r + dr;
+        if (nr < 0 || nr >= rowCount) continue;
+        const nc = wrapCol(cur.c + dc, cols);
+        const key = `${nc},${nr}`;
+        if (seen.has(key) || !walk(nc, nr)) continue;
+        seen.add(key);
+        queue.push({ c: nc, r: nr });
+      }
+    }
+  }
+  for (let r = 0; r < rowCount; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!walk(c, r) || inInterior(c, r)) continue;
+      if (!seen.has(`${c},${r}`)) issues.push(`Corridor cell (${c},${r}) is disconnected`);
+    }
+  }
+
+  // Pellet budget + exactly four power pellets.
+  let dots = 0;
+  let powers = 0;
+  for (let r = 0; r < rowCount; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (rows[r][c] === '.') dots++;
+      else if (rows[r][c] === 'o') powers++;
+    }
+  }
+  const range = PROCEDURAL_PELLET_RANGES[rings];
+  if (dots + powers < range.min || dots + powers > range.max) {
+    issues.push(`Pellet count ${dots + powers} outside ${range.min}-${range.max} for rings=${rings}`);
+  }
+  if (powers !== 4) issues.push(`Expected 4 power pellets, found ${powers}`);
+
+  // Dead-end cap over the Pac-Man-accessible network.
+  let deadEnds = 0;
+  for (let r = 1; r < rowCount - 1; r++) {
+    for (let c = 1; c < cols - 1; c++) {
+      if (!walk(c, r) || inInterior(c, r)) continue;
+      let deg = 0;
+      for (const [dc, dr] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        if (walk(c + dc, r + dr)) deg++;
+      }
+      if (deg <= 1) deadEnds++;
+    }
+  }
+  const maxDead = PROCEDURAL_MAX_DEAD_ENDS[rings];
+  if (deadEnds > maxDead) issues.push(`Too many dead ends (${deadEnds} > ${maxDead})`);
+
+  return issues;
 }
 
 /** Procedural maze for a wave, deterministic from (seed, level). */
@@ -14453,7 +14829,9 @@ function validateMaze(rows = MAZE) {
   __e.getMazeRows = getMazeRows;
   __e.inferMazeMeta = inferMazeMeta;
   __e.createMaze = createMaze;
+  __e.PROCEDURAL_PELLET_RANGES = PROCEDURAL_PELLET_RANGES;
   __e.buildProceduralRows = buildProceduralRows;
+  __e.validateProceduralMaze = validateProceduralMaze;
   __e.createProceduralMaze = createProceduralMaze;
   __e.createMazeForLevel = createMazeForLevel;
   __e.ghostHomeFor = ghostHomeFor;
@@ -25657,9 +26035,10 @@ class Renderer {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // Halo from the cached glow sprite.
-    const haloR = (30 + pulse * 6) * k;
-    ctx.globalAlpha = 0.9;
+    // Halo from the cached glow sprite (kept inside the corridor tile so the
+    // orb never spills over the surrounding walls).
+    const haloR = (15 + pulse * 3) * k;
+    ctx.globalAlpha = 0.75;
     ctx.drawImage(this.getGlowSprite(biome.power), x - haloR, y - haloR, haloR * 2, haloR * 2);
     ctx.globalAlpha = 1;
 
@@ -25669,7 +26048,7 @@ class Renderer {
     ctx.lineCap = 'round';
     for (let j = 0; j < 2; j++) {
       const rot = t * (j === 0 ? 1.4 : -1.1) + phase + j * Math.PI;
-      const r = (11.5 + pulse * 2.2 + j * 3.4) * k;
+      const r = (8.5 + pulse * 1.6 + j * 2.4) * k;
       ctx.beginPath();
       ctx.arc(x, y, r, rot, rot + Math.PI * 0.95);
       ctx.stroke();
@@ -25683,7 +26062,7 @@ class Renderer {
     ctx.beginPath();
     for (let j = 0; j < 8; j++) {
       const a = (j / 8) * TAU;
-      const rr = (j % 2 === 0 ? 17 + pulse * 3 : 3.2) * k;
+      const rr = (j % 2 === 0 ? 11 + pulse * 2 : 3.2) * k;
       const px = Math.cos(a) * rr;
       const py = Math.sin(a) * rr;
       if (j === 0) ctx.moveTo(px, py);
@@ -26263,13 +26642,13 @@ class Renderer {
     const R = (
       isBoss
         ? miniboss
-          ? 12.2
-          : 13.6
+          ? 11.6
+          : 12.8
         : ghost.isSplitling
           ? 7.4
           : ghost.isMinion
-            ? 8.8
-            : 10.2
+            ? 8.4
+            : 9.8
     ) * k;
     const eaten = ghost.state === 'eaten' || ghost.state === 'entering';
     const edible = game.isGhostEdible(ghost);
@@ -26335,7 +26714,7 @@ class Renderer {
     if (eaten) {
       const dx = ghost.dir?.x || 0;
       const dy = ghost.dir?.y || 0;
-      this.drawGlow(ctx, isBoss ? '#ffcf3f' : '#9fefff', x, y, R * 2.1, 0.4, true);
+      this.drawGlow(ctx, isBoss ? '#ffcf3f' : '#9fefff', x, y, R * 1.45, 0.3, true);
       if (isBoss) {
         // Even as a disembodied pair of eyes the boss keeps its crown.
         ctx.save();
@@ -26428,18 +26807,20 @@ class Renderer {
     const glow = this.getGlowSprite(glowColor);
 
     // Aura + body bloom, both from the cached glow sprite (replaces shadowBlur).
-    const auraR = R * 2.9;
+    // Radii stay close to the body so the halo fits inside the corridor tile
+    // instead of painting over the walls around it.
+    const auraR = R * 1.55;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = frenzy ? 0.46 : 0.34;
+    ctx.globalAlpha = frenzy ? 0.38 : 0.24;
     ctx.drawImage(glow, x - auraR, y - auraR, auraR * 2, auraR * 2);
     ctx.restore();
 
     // Body.
     ctx.save();
-    const bloomR = R * 2.5;
+    const bloomR = R * 1.35;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = frenzy ? 0.72 : 0.56;
+    ctx.globalAlpha = frenzy ? 0.5 : 0.36;
     ctx.drawImage(glow, x - bloomR, y - bloomR, bloomR * 2, bloomR * 2);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
@@ -26819,8 +27200,8 @@ class Renderer {
       const x = pos.x;
       const y = pos.y;
       const pulse = 0.78 + 0.22 * Math.sin(t * 9 + shadow.id * 1.7);
-      const R = 10.2 * k;
-      this.drawGlow(ctx, '#9ff7ff', x, y, 34 * k, 0.38 * pulse, true);
+      const R = 9.8 * k;
+      this.drawGlow(ctx, '#9ff7ff', x, y, 18 * k, 0.28 * pulse, true);
       ctx.save();
       ctx.globalAlpha = (0.42 + 0.36 * ratio) * pulse;
       ctx.fillStyle = '#bff8ff';
@@ -26851,7 +27232,7 @@ class Renderer {
     const pos = this.w2s(pac.x, pac.y);
     const x = pos.x;
     const y = pos.y;
-    const R = 10.4 * k;
+    const R = 9.8 * k;
     const t = this.time;
     const powerActive = game.powerTimer > 0;
     const frenzy = game.frenzyTimer > 0;
@@ -26864,7 +27245,7 @@ class Renderer {
       const shrink = 1 - clamp01((progress - 0.52) / 0.44);
       if (half < Math.PI - 0.03 && shrink > 0.02) {
         const radius = R * (0.5 + 0.5 * shrink) * (1 + 0.35 * Math.sin(Math.min(1, progress * 1.3) * Math.PI));
-        this.drawGlow(ctx, '#ff5252', x, y, radius * 2.6, 0.55, true);
+        this.drawGlow(ctx, '#ff5252', x, y, radius * 1.8, 0.45, true);
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(progress * 5.4 - Math.PI / 2);
@@ -26901,8 +27282,8 @@ class Renderer {
         : game.dashTimer > 0
           ? '#3ff2ff'
           : '#4f8cff';
-      const auraR = frenzy ? 48 + Math.sin(t * 12) * 5 : game.dashTimer > 0 ? 42 : 34 + Math.sin(t * 7) * 3;
-      this.drawGlow(ctx, auraColor, x, y, auraR * 1.25, frenzy ? 0.52 : game.dashTimer > 0 ? 0.5 : 0.36, true);
+      const auraR = frenzy ? 34 + Math.sin(t * 12) * 4 : game.dashTimer > 0 ? 30 : 24 + Math.sin(t * 7) * 2;
+      this.drawGlow(ctx, auraColor, x, y, auraR * 0.9, frenzy ? 0.36 : game.dashTimer > 0 ? 0.32 : 0.24, true);
     }
 
     // Pac body.
@@ -26920,8 +27301,8 @@ class Renderer {
       frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : '#ffe14a',
       0,
       0,
-      R * 2.75,
-      frenzy ? 0.8 : 0.64,
+      R * 1.5,
+      frenzy ? 0.5 : 0.36,
       true,
     );
     ctx.globalAlpha = blink;
@@ -32210,7 +32591,7 @@ __mods["src/pwa.js"] = function (__m, __e, __require) {
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-const PWA_CACHE_NAME = 'neon-chomp-v1.4.0';
+const PWA_CACHE_NAME = 'neon-chomp-v1.4.1';
 
 const PWA_ASSETS = Object.freeze([
   './',
@@ -32289,11 +32670,11 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './src/main.js': '3ad8c23be8',
   './src/styles.css': 'b83ab26414',
   './src/engine.js': '31e5141f07',
-  './src/renderer.js': '7c9581a369',
+  './src/renderer.js': 'ad90340213',
   './src/audio.js': 'b65c8c1117',
   './src/fx.js': '796cfffe2b',
   './src/constants.js': '5749a2464c',
-  './src/maze.js': 'e0ef45064b',
+  './src/maze.js': '955bdda717',
   './src/maze-geometry.js': '1ade74366e',
   './src/biomes.js': '211339e8d3',
   './src/mutators.js': 'a42ea54e39',
@@ -32319,7 +32700,7 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './src/i18n.js': '284965f113',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': '58864167f6',
+  './src/pwa.js': 'af7437b0e2',
   './src/abilities.js': 'a2d9232eab',
   './src/ui/format.js': '79b4d840c5',
   './src/ui/tutorial.js': '75632785ec',

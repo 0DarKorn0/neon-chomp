@@ -13,7 +13,8 @@ Najpierw przeczytaj `AGENTS.md`, potem `ROADMAP.md` (aktualny plan i status), a 
 - Wersja `1.1.1` (8 poprawek UI/UX z feedbacku, zamiana stron sterowania dotykowego, skalowanie UI na dużych monitorach) jest na `main`, tag `v1.1.1` i release GitHub.
 - Wersja `1.2.0` („Neonowe kombinacje”: zapis/wznowienie biegu, 24 augmenty, 4 ewolucje, 6. świat Reaktor z laserami, wydarzenia między falami, 3 nowe klątwy, Iskry + Szata Neonów, statystyki per tryb/kapsuła, moduły `src/ui/*.js`, testy wizualne CDP, per-plikowy cache SW, offline 38 modułów) jest na `main`, tag `v1.2.0` i release GitHub.
 - Wersja `1.3.0` („Fala Rozwoju”: progresywny Ascension 0–10 + ekran zwycięstwa i kontynuacja bez końca, proceduralne labirynty z seeda, remont 34 płaskich augmentów, 8 nowych augmentów z `src/augments/v13.js`, 12 nowych par i 6 nowych triów synergii, 12 nowych ewolucji, 3 elitarne klątwy, offline 39 modułów) jest na `main`, tag `v1.3.0` i release GitHub.
-- Wersja `1.4.0` („Oprawa dźwiękowa”: 6 stylów muzycznych A–F, nowy kompilator utworów `SongBuilder` z pętlami 12–16 taktów i sekcjami A/B, barwy EP/dzwonków/smyczków/dęciaków/rogów i basów, mikser z kompresorem per utwór, trimem, pumpem, konwolucyjnym reverbem, podwójnym delayem i limiterem, warstwa Szału, 41 SFX bez zmian, offline 39 modułów) jest na `main`, tag `v1.4.0` i release GitHub. Kolejne zmiany planuj jako `1.5.0` (najpierw zaktualizuj `ROADMAP.md`).
+- Wersja `1.4.0` („Oprawa dźwiękowa”: 6 stylów muzycznych A–F, nowy kompilator utworów `SongBuilder` z pętlami 12–16 taktów i sekcjami A/B, barwy EP/dzwonków/smyczków/dęciaków/rogów i basów, mikser z kompresorem per utwór, trimem, pumpem, konwolucyjnym reverbem, podwójnym delayem i limiterem, warstwa Szału, 41 SFX bez zmian, offline 39 modułów) jest na `main`, tag `v1.4.0` i release GitHub.
+- Wersja `1.4.1` (poprawka generatora labiryntów proceduralnych: tunele jednoklatkowe bez bloków 2×2 i „pomieszczeń”, cała sieć korytarzy osiągalna z startu, budżety peletów per rozmiar planszy 265–325 / 395–465 / 545–635, dokładnie jeden tunel teleportujący, limit ślepych zaułków, ścisły `validateProceduralMaze` z ponawianiem budowy, mniejsze aureole sprite'ów w rendererze) jest na `main`, tag `v1.4.1` i release GitHub. Kolejne zmiany planuj jako `1.5.0` (najpierw zaktualizuj `ROADMAP.md`).
 
 ## 2. Komendy
 
@@ -29,7 +30,7 @@ npm run e2e            # 15 kroków e2e w Chromium (tools/e2e.mjs, zero zależno
 npm run visual         # testy wizualne CDP na 6 viewportach 1024–2560 (tools/visual.mjs)
 ```
 
-- Stan v1.4.0: **228 testów** w 13 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
+- Stan v1.4.1: **230 testów** w 13 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
 - Po zmianie plików w `src/`, `index.html` lub `assets/` odpal `npm run pwa-versions` (aktualizuje `PWA_ASSET_VERSIONS` w `src/pwa.js`), potem `npm run offline` i testy. `npm test` pilnuje spójności wersji z treścią plików.
 - Node 18+ (w praktyce testowane na Node 24), PowerShell na Windows.
 - **Po każdej zmianie w `src/`, `index.html`, `assets/` lub `index.html`-zależnych plikach: `npm run offline`**, inaczej test `offline.test.mjs` słusznie padnie.
@@ -69,7 +70,7 @@ tools/visual.mjs        testy wizualne CDP: 6 viewportów 1024×768–2560×1440
 .github/workflows/ci.yml CI: Node 20/22, npm test, offline diff, npm run e2e, npm run visual, artefakty
 assets/                 favicon.svg, icon-192.png, icon-512.png, fonts/ (Bungee, Saira Condensed, Space Mono + OFL)
 src/constants.js        stałe, tuning, 18 duchów (GHOST_ROSTER), bossy co 4. fala (getBossVariant rotuje co falę bossową), mini-bossy, harmonogram
-src/maze.js             plansze 28×31 / 34×37 / 40×43, proceduralny generator z seeda (createProceduralMaze), pellet grid, walidacja, getMazeRings, rysowanie siatki
+src/maze.js             plansze 28×31 / 34×37 / 40×43, proceduralny generator z seeda (createProceduralMaze) o ścisłych zasadach (validateProceduralMaze: tunele 1-klatkowe bez bloków 2×2, jeden tunel wrap, budżety peletów PROCEDURAL_PELLET_RANGES, pełna osiągalność, limit ślepych zaułków), pellet grid, walidacja, getMazeRings, rysowanie siatki
 src/maze-geometry.js    pętle ścian dla renderera
 src/biomes.js           6 światów (harbor, sunset, toxic, void, cathedral, reactor) + 8 tierów kryształów
 src/mutators.js         16 Zakłóceń (getMutator, MUTATORS); bez inwersji sterowania (mirror = tylko lustro planszy)
@@ -96,7 +97,7 @@ src/audio.js            Synth — kompilator 8 utworów (SongBuilder, style A–
 src/ui/*.js             czyste moduły bez DOM: format.js, tutorial.js, event-view.js, cosmetics-view.js, stats-view.js
 src/main.js             HUD, overlaye (draft/sklep/pakt/wydarzenie/kosmetyki/ustawienia/osiągnięcia/statystyki/samouczek/pomoc/replay), input, zapis/wznowienie, PWA, pętla, debug window.__NEON_CHOMP__
 src/styles.css          cały styl (riso-arcade poster, responsive, a11y)
-tests/*.test.mjs        testy node:test: 228 testów w 13 plikach (silnik, v11, v12, v13, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
+tests/*.test.mjs        testy node:test: 230 testów w 13 plikach (silnik, v11, v12, v13, moduły, overhaul, maze, upgrades, audio, UI, PWA, serwer, offline)
 AGENTS.md               ten plik
 ROADMAP.md              plan, checklista v1.2 i decyzje techniczne
 ```
@@ -142,7 +143,7 @@ ROADMAP.md              plan, checklista v1.2 i decyzje techniczne
 
 W `%TEMP%\opencode\neon-cdp\` jest pomocnik `cdp.mjs` (launchBrowser, setViewport, clickSelector, pressKey, evaluate, screenshot, getProblems). Serwer testowy zwykle działa na `http://localhost:4173` (jeśli nie — `npm start` w tle). Przed oddaniem większej zmiany:
 
-1. `npm test` — wszystko zielone (228/228).
+1. `npm test` — wszystko zielone (230/230).
 2. `npm run offline` — aktualny plik offline; `git diff --exit-code -- neon-chomp-offline.html` musi być czysty.
 3. `npm run e2e` — 15/15 kroków w Chromium (PWA z cache per plik, zapis/wznowienie po reloadzie, wydarzenie + draft, Szata Neonów, offline `file://` bez requestów, mobile 390×844, zrzuty w `e2e-shots/`).
 4. `npm run visual` — 6/6 viewportów (1024×768–2560×1440, zero overflow i błędów konsoli) + ręczny test nowych funkcji na Desktopie (1440×900, 1920×1080, 2560×1440) i mobile (390×844, 844×390) ze zrzutem; sprawdź `browser.getProblems()`.

@@ -6,6 +6,8 @@ import {
   createMazeForLevel,
   createProceduralMaze,
   validateMaze,
+  validateProceduralMaze,
+  PROCEDURAL_PELLET_RANGES,
   isPacWalkable,
   isGhostWalkable,
   wrapCol,
@@ -203,4 +205,99 @@ test('createMazeForLevel keeps the legacy static board unseeded and uses procedu
   assert.deepEqual(seeded.rows, createProceduralMaze(1, 'NEON2026').rows);
   assert.notDeepEqual(seeded.rows, MAZE);
   assert.equal(createMazeForLevel(9).rows.length, 37);
+});
+
+test('procedural mazes obey the strict rules: 1-wide corridors, one wrap tunnel, pellet budget', () => {
+  const levels = [1, 9, 17, 25];
+  const seeds = ['97D80W', 'NEON2026', 'ALPHA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECHO', 'FOXTROT'];
+  for (const level of levels) {
+    for (const seed of seeds) {
+      const maze = createProceduralMaze(level, seed);
+      const rows = maze.rows;
+      const { cols, rowCount } = maze;
+      assert.deepEqual(validateProceduralMaze(rows), [], `${seed} lvl ${level} strict-valid`);
+      // Pellet budget for this board size (grows with rings).
+      const range = PROCEDURAL_PELLET_RANGES[maze.rings];
+      assert.ok(maze.totalPellets >= range.min && maze.totalPellets <= range.max,
+        `${seed} lvl ${level}: pellets ${maze.totalPellets} within ${range.min}-${range.max}`);
+      assert.equal(maze.pellets.filter((p) => p.type === 'power').length, 4);
+      // Exactly one wrap tunnel pair on the tunnel row; borders solid elsewhere.
+      const tr = maze.tunnelRow;
+      assert.ok(isPacWalkable(rows, 0, tr) && isPacWalkable(rows, cols - 1, tr), 'tunnel pair open');
+      assert.ok(isPacWalkable(rows, 1, tr) && isPacWalkable(rows, cols - 2, tr), 'tunnel neighbours open');
+      for (let c = 0; c < cols; c++) {
+        assert.equal(rows[0][c], '#', `top border at ${c}`);
+        assert.equal(rows[rowCount - 1][c], '#', `bottom border at ${c}`);
+      }
+      for (let r = 0; r < rowCount; r++) {
+        if (r === tr) continue;
+        assert.equal(rows[r][0], '#', `left border at row ${r}`);
+        assert.equal(rows[r][cols - 1], '#', `right border at row ${r}`);
+      }
+      // No 2x2 all-walkable block outside the ghost-house interior.
+      const dx = maze.dx;
+      const dy = maze.dy;
+      const inInterior = (c, r) => c >= 11 + dx && c <= 16 + dx && r >= 13 + dy && r <= 15 + dy;
+      for (let r = 0; r < rowCount - 1; r++) {
+        for (let c = 0; c < cols - 1; c++) {
+          const block = [
+            [c, r],
+            [c + 1, r],
+            [c, r + 1],
+            [c + 1, r + 1],
+          ];
+          if (block.every(([cc, rr]) => inInterior(cc, rr))) continue;
+          const allOpen = block.every(([cc, rr]) => isPacWalkable(rows, cc, rr));
+          assert.equal(allOpen, false, `${seed} lvl ${level}: 2x2 open block at (${c},${r})`);
+        }
+      }
+    }
+  }
+  // Budgets are disjoint and grow with board size.
+  for (let i = 1; i < PROCEDURAL_PELLET_RANGES.length; i++) {
+    assert.ok(PROCEDURAL_PELLET_RANGES[i].min > PROCEDURAL_PELLET_RANGES[i - 1].max,
+      `range ${i} starts above previous max`);
+  }
+});
+
+test('validateProceduralMaze rejects widened corridors, closed tunnels and broken budgets', () => {
+  const maze = createProceduralMaze(1, '97D80W');
+  const rows = maze.rows.map((r) => r.split(''));
+
+  // Widen a corridor: fill the one wall cell of a 3-open 2x2 block.
+  let widened = false;
+  outer: for (let r = 0; r < rows.length - 1; r++) {
+    for (let c = 0; c < rows[0].length - 1; c++) {
+      const cells = [
+        [c, r],
+        [c + 1, r],
+        [c, r + 1],
+        [c + 1, r + 1],
+      ];
+      const open = cells.filter(([cc, rr]) => isPacWalkable(maze.rows, cc, rr));
+      const wall = cells.filter(([cc, rr]) => maze.rows[rr][cc] === '#');
+      if (open.length === 3 && wall.length === 1) {
+        const [wc, wr] = wall[0];
+        // Keep the widened block outside the ghost-house interior.
+        if (wc >= 11 && wc <= 16 && wr >= 13 && wr <= 15) continue;
+        rows[wr][wc] = '.';
+        widened = true;
+        break outer;
+      }
+    }
+  }
+  assert.ok(widened, 'found a 3-open block to widen');
+  const widenedRows = rows.map((r) => r.join(''));
+  const widenIssues = validateProceduralMaze(widenedRows);
+  assert.ok(widenIssues.some((i) => i.includes('wider than one tile')), `width issue reported: ${widenIssues}`);
+
+  // Close the tunnel pair.
+  const closed = maze.rows.slice();
+  const tr = maze.tunnelRow;
+  closed[tr] = '#' + closed[tr].slice(1);
+  assert.ok(validateProceduralMaze(closed).some((i) => i.includes('Tunnel')), 'closed tunnel reported');
+
+  // Blow the pellet budget by blanking most dots.
+  const sparse = maze.rows.map((r) => r.replace(/\./g, ' '));
+  assert.ok(validateProceduralMaze(sparse).some((i) => i.includes('Pellet count')), 'budget issue reported');
 });
