@@ -1,7 +1,7 @@
 // Persistent meta-progression: save shape + validation, starter characters,
 // achievements and run history helpers. Pure module (no DOM, no timers).
 import { MODE_IDS, ASCENSION_MAX } from './modes.js';
-import { normalizeCosmetics, cosmeticSparksForRun } from './cosmetics.js';
+import { normalizeCosmetics, cosmeticSparksForRun, COSMETIC_PALETTE_COLORS } from './cosmetics.js';
 
 export const SAVE_VERSION = 2;
 
@@ -671,10 +671,27 @@ export const CHARACTERS = Object.freeze({
     title: 'Kapsuła Klasyczna',
     color: '#ffe14a',
     icon: 'i-star',
-    desc: '+1 tarcza na starcie każdej fali i +0,3 s nietykalności po jej pęknięciu.',
+    desc: '+1 tarcza na starcie każdej fali i +0,3 s nietykalności po jej pęknięciu. W Precyzji zamiast tarczy: +0,8 s nietykalności na starcie fali.',
     flavor: 'Stary, dobry żółty. Zawsze ma plan B.',
     unlock: null,
-    apply(stats) {
+    look: {
+      motif: 'classic',
+      paletteAware: true,
+      hi: '#fffde2',
+      pac: '#ffe64f',
+      deep: '#ffc21f',
+      rim: '#ff9f0a',
+      glow: '#ff9f2e',
+      trail: '#ffe14a',
+      accent: '#3ff2ff',
+    },
+    apply(stats, ctx = {}) {
+      // Precision mode disables shields entirely, so the Classic capsule
+      // converts its shield into a short wave-start invulnerability window.
+      if (ctx && ctx.mode === 'precision') {
+        stats.startInvuln += 0.8;
+        return;
+      }
       stats.startShieldBonus += 1;
       stats.invulnBonus += 0.3;
     },
@@ -688,6 +705,17 @@ export const CHARACTERS = Object.freeze({
     desc: 'Puls Szału ładuje się +20% szybciej, start ma +15% ładunku, a Szał trwa +0,5 s dłużej.',
     flavor: 'Kropki to tylko przystawka.',
     unlock: 'deepDiver',
+    look: {
+      motif: 'chomp',
+      paletteAware: false,
+      hi: '#fff1d6',
+      pac: '#ff8a3d',
+      deep: '#ff6a1f',
+      rim: '#c94312',
+      glow: '#ff8a3d',
+      trail: '#ff8a3d',
+      accent: '#ffd45c',
+    },
     apply(stats) {
       stats.frenzyRateMult += 0.2;
       stats.startCharge += 0.15;
@@ -703,6 +731,17 @@ export const CHARACTERS = Object.freeze({
     desc: 'Ceny w automacie −25%, startujesz z +1 żetonem i 1 losową mocą aktywną.',
     flavor: 'Wszystko da się naprawić... albo przekręcić.',
     unlock: 'tinkerer',
+    look: {
+      motif: 'antenna',
+      paletteAware: false,
+      hi: '#effdff',
+      pac: '#3ff2ff',
+      deep: '#1ec8ec',
+      rim: '#0b7fb3',
+      glow: '#3ff2ff',
+      trail: '#3ff2ff',
+      accent: '#ffe14a',
+    },
     apply(stats) {
       stats.shopDiscount += 0.25;
       stats.startTokens += 1;
@@ -717,6 +756,17 @@ export const CHARACTERS = Object.freeze({
     desc: 'Zakłócenia specjalne (lustro, mgła, ślisko) działają co drugą falę, a kary pozostałych są o połowę mniejsze.',
     flavor: 'Trochę tu, trochę tam.',
     unlock: 'bossHunter',
+    look: {
+      motif: 'wisp',
+      paletteAware: false,
+      hi: '#f3ecff',
+      pac: '#b58cff',
+      deep: '#9366f0',
+      rim: '#5b34b0',
+      glow: '#b58cff',
+      trail: '#b58cff',
+      accent: '#e8ddff',
+    },
     apply(stats) {
       stats.mutatorResist += 0.5;
     },
@@ -730,6 +780,17 @@ export const CHARACTERS = Object.freeze({
     desc: '+1 karta do wyboru w drafcie (4 karty) oraz darmowy przerzut co 3 fale.',
     flavor: 'Im więcej kart, tym lepsza kombinacja.',
     unlock: 'synergySeeker',
+    look: {
+      motif: 'orbit',
+      paletteAware: false,
+      hi: '#fff0fc',
+      pac: '#ff7be8',
+      deep: '#f257d6',
+      rim: '#a82b93',
+      glow: '#ff7be8',
+      trail: '#ff7be8',
+      accent: '#ffd45c',
+    },
     apply(stats) {
       stats.draftOptionsBonus = (stats.draftOptionsBonus || 0) + 1;
       stats.periodicFreeReroll = 3;
@@ -744,6 +805,17 @@ export const CHARACTERS = Object.freeze({
     desc: 'Kryształy zostają na planszy +40% dłużej, pojawia się +1 kryształ na falę i każdy ładuje zdolności o +15%.',
     flavor: 'Z każdego błysku wyciąga czystą energię.',
     unlock: 'codexScholar',
+    look: {
+      motif: 'prism',
+      paletteAware: false,
+      hi: '#f2fffb',
+      pac: '#8dffdc',
+      deep: '#5fe9c4',
+      rim: '#1d8f7a',
+      glow: '#8dffdc',
+      trail: '#8dffdc',
+      accent: '#ffe14a',
+    },
     apply(stats) {
       stats.fruitDurationMult = (stats.fruitDurationMult || 1) + 0.4;
       stats.fruitCount = (stats.fruitCount || 0) + 1;
@@ -753,6 +825,31 @@ export const CHARACTERS = Object.freeze({
 });
 
 export const CHARACTER_IDS = Object.freeze(Object.keys(CHARACTERS));
+
+/**
+ * Resolve the in-game Pac-Man look for a starter capsule. The Classic capsule
+ * follows the equipped cosmetic palette when a non-default palette is active;
+ * the other capsules keep their own colors so every character reads at a glance.
+ */
+export function characterLookFor(id, palette, paletteId = null) {
+  const def = id && CHARACTERS[id] ? CHARACTERS[id] : CHARACTERS.classic;
+  const base = def.look || CHARACTERS.classic.look;
+  if (!base.paletteAware) return base;
+  const pal = palette && typeof palette === 'object' ? palette : COSMETIC_PALETTE_COLORS.default;
+  const isDefault =
+    paletteId === 'default' || (!paletteId && pal === COSMETIC_PALETTE_COLORS.default) || pal === COSMETIC_PALETTE_COLORS.default;
+  if (isDefault) return base;
+  return {
+    ...base,
+    hi: '#fffef2',
+    pac: pal.pac || base.pac,
+    deep: pal.trail || base.deep,
+    rim: pal.pacGlow || base.rim,
+    glow: pal.pacGlow || base.glow,
+    trail: pal.trail || base.trail,
+    accent: pal.accent || base.accent,
+  };
+}
 
 export function getCharacter(id) {
   return CHARACTERS[id] || CHARACTERS.classic;

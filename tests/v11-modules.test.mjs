@@ -488,7 +488,9 @@ test('shop: five items with discounts clamped and minimum price of one', () => {
   }
   const base = SHOP_BY_ID.life.cost;
   assert.equal(shopCost('life', 0), base);
-  assert.equal(shopCost('life', 0.25), Math.max(1, Math.round(base * 0.75)));
+  assert.equal(shopCost('life', 0.25), Math.max(1, Math.floor(base * 0.75)));
+  assert.equal(shopCost('reroll', 0.25), 1, 'cost 2 with 25% off floors to 1');
+  assert.equal(shopCost('discard', 0.25), 1, 'cost 1 with 25% off stays at the 1-token floor');
   assert.ok(shopCost('life', 0.6) >= 1);
   assert.ok(shopCost('life', 5) >= 1);
   assert.equal(shopCost('nope'), 0);

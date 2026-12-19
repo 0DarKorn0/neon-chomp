@@ -1,6 +1,6 @@
 # NEON CHOMP
 
-Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.6.0** („Synergie Mocy i Nowe Tryby” — **6 trybów gry**, **10 podwójnych kombosów mocy**, **medale wyzwań tygodniowych**, poprawka pancerza bossów oraz balans 14 mocy i 6 kapsuł): **6 trybów gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush, Precyzja, Zen), **191 kart w katalogu** (140 augmentów + 29 ewolucji + 8 Przeciążeń + 14 mocy aktywnych), **78 synergii** (66 par + 12 trio), **proceduralne labirynty** w biegach z seedem, **6 światów** (w tym Stopiony Reaktor z bramami laserowymi), **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **wydarzenia między falami**, **automat między falami** (6 pozycji), **pakt klątwa za legendę** (9 klątw + 3 elitarne), **14 draftowalnych mocy w 2 slotach + 10 kombosów**, **9 kontraktów fal**, **zapis i wznowienie biegu w środku fali**, **progresywny Ascension 0–10** z ekranem zwycięstwa po 12. fali, **24 osiągnięcia + 3 rotujące misje**, **Iskry i Szata Neonów** (18 kosmetyków), **6 kapsuł startowych z mistrzostwem**, **statystyki per tryb i kapsuła + Kodeks**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
+Neonowy roguelite inspirowany klasycznym Pac-Manem — w wersji **1.7.1** („Kapsuły w Nowych Realiach” — **znacznik wersji w ustawieniach**, **własny kolor i wygląd każdej z 6 kapsuł**, kapsuły w trybach Precyzja i Zen, Ascension w Precyzji, kompensata Klasyka, darmowy przerzut Kolekcjonera, podłoga cen w automacie i kara Widma): **6 trybów gry** (Roguelite, Klasyczny Arcade, Dzienny Bieg, Boss Rush, Precyzja, Zen), **191 kart w katalogu** (140 augmentów + 29 ewolucji + 8 Przeciążeń + 14 mocy aktywnych), **78 synergii** (66 par + 12 trio), **proceduralne labirynty** w biegach z seedem, **6 światów** (w tym Stopiony Reaktor z bramami laserowymi), **16 Zakłóceń**, **18 duchów** (w tym 4 bossy i 2 mini-bossy), **hazardy planszy**, **wydarzenia między falami**, **automat między falami** (6 pozycji), **pakt klątwa za legendę** (9 klątw + 3 elitarne), **14 draftowalnych mocy w 2 slotach + 10 kombosów**, **9 kontraktów fal**, **zapis i wznowienie biegu w środku fali**, **progresywny Ascension 0–10** z ekranem zwycięstwa po 12. fali, **24 osiągnięcia + 3 rotujące misje**, **Iskry i Szata Neonów** (18 kosmetyków), **6 kapsuł startowych z mistrzostwem**, **statystyki per tryb i kapsuła + Kodeks**, **samouczek**, **powtórki**, **karta wyniku PNG**, **PWA** i pełne **PL/EN**. Gra nie ma ostatniej fali.
 
 Całość działa w czystym JavaScripcie (ES modules + Canvas 2D + Web Audio), **bez żadnych zależności runtime** i bez build-stepu. Oprawa to autorski styl **riso-arcade'owego plakatu na CRT-owym automacie**: atramentowe tło z półtonami i ziarnem, kremowe karty z twardym cieniem, jaskrawe plamy czerwieni, cyjanu, żółci i magenty oraz fonty Bungee / Saira Condensed / Space Mono.
 
@@ -32,6 +32,18 @@ Alternatywnie na Windows: kliknij dwukrotnie `start.cmd`. Inny port: `npm start 
 - **Publiczny link (telefon poza domem, każdy komputer):** gra to zwykłe pliki statyczne — wrzuć folder na darmowy hosting: Netlify Drop (przeciągnij folder `neon-chomp` na https://app.netlify.com/drop), Cloudflare Pages, GitHub Pages lub itch.io (ZIP z `index.html` w środku, opcja „This file will be played in the browser”). Dostajesz adres HTTPS działający wszędzie; rekordy zapisują się osobno w każdej przeglądarce (`localStorage`). Na `http://localhost` / `https://` gra jest też **PWA**: rejestruje service worker, cache'uje powłokę (68 pozycji: 67 plików wersjonowanych per-plik + nawigacja) i pozwala dodać ją do ekranu głównego.
 
 > Nie otwieraj `index.html` dwuklikiem (`file://`) — przeglądarki blokują wtedy zewnętrzne moduły ES i fonty. Do otwierania z dysku służy `neon-chomp-offline.html`; `index.html` wymaga `http://` lub `https://`. PWA (manifest, ikony dotykowe, service worker) ładuje się wyłącznie na `http:`/`https:` — plik offline pozostaje w 100% samowystarczalny i nie wykonuje żadnych żądań sieciowych.
+
+## Co nowego w wersji 1.7.1
+
+Wydanie „Kapsuły w Nowych Realiach”: znacznik aktualnej wersji w ustawieniach, dostosowanie 6 kapsuł startowych do trybów Precyzja/Zen, Ascension i systemów z 1.6.0/1.7.0 oraz indywidualny wygląd i kolor każdej kapsuły.
+
+1. **Znacznik wersji w ustawieniach** — stopka panelu ustawień (`#settingsVersion`) pokazuje numer wersji gry czytany wprost z `PWA_CACHE_NAME` (obecnie `v1.7.1`), więc zawsze zgadza się z wydaniem.
+2. **Kapsuły w Precyzji i Zen + Ascension w Precyzji** — kapsuły startowe działają w trybach `roguelite`, `daily`, `precision` i `zen` (nadal są ignorowane w Klasycznym Arcade i Boss Rush); tryb Precyzja obsługuje progresywny Ascension 0–10, a snapshoty przywracają kapsułę, Ascension i planszę z seeda.
+3. **Kompensata Klasyka w Precyzji** — w Precyzji (gdzie tarcze są wyłączone) kapsuła Klasyk daje **+0,8 s nietykalności na starcie fali** zamiast startowej tarczy; kontrakty `noShieldBreak` nie są tam oferowane.
+4. **Poprawki kapsuł i automatu** — Kolekcjoner może użyć okresowego darmowego przerzutu (`draftFreeReroll`) także po wykorzystaniu zwykłego darmowego przerzutu (przycisk nie jest błędnie wyłączany), ceny w automacie są zaokrąglane w dół z podłogą 1 żetonu (`Math.floor`), a Widmo połowi karę do czasu trwania Szału w Zakłóceniu `frenzyStorm` (−0,15 → −0,075), zachowując pełny bonus +0,3 do ładowania Szału.
+5. **Własny wygląd i kolory 6 kapsuł** — każda kapsuła ma odrębną paletę (`look`) i płaski motyw rysowany na Pac-Manie (zero `shadowBlur`): Klasyk (żółć, podąża za paletą kosmetyczną), Głodny (pomarańcz, szersza paszcza), Inżynier (cyjan, antena z żółtą żarówką), Widmo (fiolet, półprzezroczyste ciało i duszki), Kolekcjoner (róż, krążące romby), Alchemik (mięta, krążące trójkąty). Kolory kapsuły wpływają też na poświatę, gradient ciała i ślad.
+
+Stan wydania: **272 testy** (`npm test`) w 17 plikach, **15/15 e2e**, **6/6 viewportów** w `npm run visual`, offline `neon-chomp-offline.html` z 40 modułami (1802 KB), cache PWA `neon-chomp-v1.7.1`.
 
 ## Co nowego w wersji 1.7.0
 
@@ -319,12 +331,12 @@ Silnik (`engine.js`) nie dotyka DOM ani `Math.random` w sposób niekontrolowany 
 ## Testy
 
 ```bash
-npm test         # 230 testów node:test w 13 plikach
+npm test         # 272 testy node:test w 17 plikach
 npm run e2e      # 15 kroków e2e w Chromium (headless, zero zależności) + zrzuty w e2e-shots/
 npm run visual   # testy wizualne CDP na 6 viewportach (1024×768–2560×1440) + zrzuty w e2e-shots/
 ```
 
-Testy jednostkowe i kontraktowe (`node --test`, **230 testów w 13 plikach** + `helpers.mjs`):
+Testy jednostkowe i kontraktowe (`node --test`, **272 testy w 17 plikach** + `helpers.mjs`):
 
 - `engine.test.mjs` (37) — start, pauza, kropki, kryty, kulki energii, Moc, Szał, combo, tarcze, śmierć, kryształy, życia, magnes, powrót duchów do bazy i augmenty,
 - `upgrades.test.mjs` (16) — katalog 140 + 8 Przeciążeń (170 kart), 56 synergii z realnym efektem, `computeStats`, limit kryta i magnesu, losowanie i ważenie ofert, boost kart dopełniających synergię, puste pule, `Szeroki Wybór`, limit `extraLife`,
@@ -338,16 +350,18 @@ Testy jednostkowe i kontraktowe (`node --test`, **230 testów w 13 plikach** + `
 - `ui-contract.test.mjs` (28) — spójność ID między `index.html` i `main.js`, semantyka nakładek (dialog/alertdialog/status, `hidden`), ikony SVG, klucze i18n PL/EN, brak inwersji sterowania, klasy CSS, czytelność kart augmentów (≥16 px, ciemny atrament), zero `shadowBlur` poza sprite'em, brak transform/filter na obudowie automatu, klawisze domyślne, fonty i licencje, zbilansowane nawiasy CSS, chipsy trybów, panel posiadanych augmentów w drafcie, podgląd zablokowanych kapsuł, `touchSwap`, progi desktopowe 1600/2200 px, a od 1.2.0: nakładki wydarzenia i Szaty Neonów, przycisk Kontynuuj i elementy kosmetyków,
 - `pwa.test.mjs` (10) — manifest zgodny z `MANIFEST`, ikony PNG 192/512, kompletność i unikalność `PWA_ASSETS` (67) i `PWA_ASSET_VERSIONS`, spójność `PWA_CACHE_NAME` z wersją `package.json`, kontrakt `sw.js` (w tym cache per plik), wstrzykiwanie linków tylko na http(s), workflow CI (testy, offline diff, e2e, visual), kontrakt harnessu e2e i narzędzia `pwa-versions`,
 - `server.test.mjs` (4) — typy MIME, ochrona przed path traversal, 404/405, adresy LAN i parsowanie opcji `--lan` / `--port` / `--host`,
-- `offline.test.mjs` (2) — samodzielny plik `neon-chomp-offline.html` (39 modułów, w tym 5 `src/ui/*.js`): brak zewnętrznych odwołań, fonty i ikona w data URI, poprawna składnia skryptu, zgodność pliku ze źródłami.
+- `offline.test.mjs` (2) — samodzielny plik `neon-chomp-offline.html` (40 modułów, w tym 6 `src/ui/*.js`): brak zewnętrznych odwołań, fonty i ikona w data URI, poprawna składnia skryptu, zgodność pliku ze źródłami,
+- `v17.test.mjs` (3) — Złoty Kurier, Strefa Przeciążenia, telegraf fazy 2 bossa z podpisowym twistem,
+- `v171.test.mjs` (8) — wygląd i kolory 6 kapsuł (`characterLookFor`, paleta Klasyka, brak `descEn`), kapsuły i Ascension w Precyzji/Zen, brak `noShieldBreak` w Precyzji, snapshoty z seedem planszy, darmowy przerzut Kolekcjonera, podłoga cen automatu, połowiona kara `frenzyStorm` Widma oraz kontrakty UI/renderera (motywy, znacznik wersji w ustawieniach).
 
 ### Testy e2e w przeglądarce
 
 `npm run e2e` (`node tools/e2e.mjs`) nie wymaga żadnych paczek npm ani Playwrighta: sam szuka Chrome/Edge (`CHROME_PATH` ma priorytet), uruchamia go headless z losowym profilem, podnosi `createStaticServer()` na efemerycznym porcie `127.0.0.1` i steruje stroną przez CDP (własny, minimalny klient WebSocket na `node:net`). 15 kroków:
 
 1. start po `http://` w menu, linki PWA, mieszczenie się menu na 1440×900, zrzut `e2e-01-menu.png`,
-2. rejestracja service workera, cache powłoki `neon-chomp-v1.4.1` (≥50 pozycji, `index.html`) i osobny cache 66 plików wersjonowanych (`?v=`),
+2. rejestracja service workera, cache powłoki `neon-chomp-v1.7.1` (≥50 pozycji, `index.html`) i osobny cache plików wersjonowanych (`?v=`),
 3. tryby w menu, normalizacja seeda, ascension, zablokowane kapsuły,
-4. nakładki: ustawienia (suwaki, checkboxy, remap 8 akcji, język), osiągnięcia (20 kart), statystyki (także per tryb/kapsuła), samouczek, pomoc,
+4. nakładki: ustawienia (suwaki, checkboxy, remap 8 akcji, język, znacznik wersji w stopce), osiągnięcia (20 kart), statystyki (także per tryb/kapsuła), samouczek, pomoc,
 5. start biegu roguelite z seeda `E2E42`, zrzut `e2e-02-run.png`,
 6. zdolności Dash/Bomba/Zamrożenie z klawiatury (`Q`/`E`/`R`) i licznik użyć,
 7. pauza `P` i powrót przyciskiem Wznów,

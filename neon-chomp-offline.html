@@ -8109,6 +8109,16 @@ kbd {
   font-size: 8px;
 }
 
+.settings-version {
+  margin: 10px 0 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #6b6f86;
+}
+
 .setting-row {
   display: flex;
   align-items: center;
@@ -13785,6 +13795,7 @@ html[data-ui-scale='115'] {
                         <p id="settingsNote" class="settings-hint">Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.</p>
                       </div>
                     </div>
+                    <p class="settings-version">NEON CHOMP <span id="settingsVersion">v1.7.1</span></p>
                     <div class="dialog-actions">
                       <button id="btnCloseSettingsBottom" class="btn btn-primary" type="button" data-i18n="settings.close">ZAMKNIJ</button>
                     </div>
@@ -21795,7 +21806,7 @@ function equippedOrDefault(equipped) {
 
 __mods["src/meta.js"] = function (__m, __e, __require) {
   const { MODE_IDS, ASCENSION_MAX } = __require("src/modes.js");
-  const { normalizeCosmetics, cosmeticSparksForRun } = __require("src/cosmetics.js");
+  const { normalizeCosmetics, cosmeticSparksForRun, COSMETIC_PALETTE_COLORS } = __require("src/cosmetics.js");
 // Persistent meta-progression: save shape + validation, starter characters,
 // achievements and run history helpers. Pure module (no DOM, no timers).
 
@@ -22469,10 +22480,27 @@ const CHARACTERS = Object.freeze({
     title: 'Kapsuła Klasyczna',
     color: '#ffe14a',
     icon: 'i-star',
-    desc: '+1 tarcza na starcie każdej fali i +0,3 s nietykalności po jej pęknięciu.',
+    desc: '+1 tarcza na starcie każdej fali i +0,3 s nietykalności po jej pęknięciu. W Precyzji zamiast tarczy: +0,8 s nietykalności na starcie fali.',
     flavor: 'Stary, dobry żółty. Zawsze ma plan B.',
     unlock: null,
-    apply(stats) {
+    look: {
+      motif: 'classic',
+      paletteAware: true,
+      hi: '#fffde2',
+      pac: '#ffe64f',
+      deep: '#ffc21f',
+      rim: '#ff9f0a',
+      glow: '#ff9f2e',
+      trail: '#ffe14a',
+      accent: '#3ff2ff',
+    },
+    apply(stats, ctx = {}) {
+      // Precision mode disables shields entirely, so the Classic capsule
+      // converts its shield into a short wave-start invulnerability window.
+      if (ctx && ctx.mode === 'precision') {
+        stats.startInvuln += 0.8;
+        return;
+      }
       stats.startShieldBonus += 1;
       stats.invulnBonus += 0.3;
     },
@@ -22486,6 +22514,17 @@ const CHARACTERS = Object.freeze({
     desc: 'Puls Szału ładuje się +20% szybciej, start ma +15% ładunku, a Szał trwa +0,5 s dłużej.',
     flavor: 'Kropki to tylko przystawka.',
     unlock: 'deepDiver',
+    look: {
+      motif: 'chomp',
+      paletteAware: false,
+      hi: '#fff1d6',
+      pac: '#ff8a3d',
+      deep: '#ff6a1f',
+      rim: '#c94312',
+      glow: '#ff8a3d',
+      trail: '#ff8a3d',
+      accent: '#ffd45c',
+    },
     apply(stats) {
       stats.frenzyRateMult += 0.2;
       stats.startCharge += 0.15;
@@ -22501,6 +22540,17 @@ const CHARACTERS = Object.freeze({
     desc: 'Ceny w automacie −25%, startujesz z +1 żetonem i 1 losową mocą aktywną.',
     flavor: 'Wszystko da się naprawić... albo przekręcić.',
     unlock: 'tinkerer',
+    look: {
+      motif: 'antenna',
+      paletteAware: false,
+      hi: '#effdff',
+      pac: '#3ff2ff',
+      deep: '#1ec8ec',
+      rim: '#0b7fb3',
+      glow: '#3ff2ff',
+      trail: '#3ff2ff',
+      accent: '#ffe14a',
+    },
     apply(stats) {
       stats.shopDiscount += 0.25;
       stats.startTokens += 1;
@@ -22515,6 +22565,17 @@ const CHARACTERS = Object.freeze({
     desc: 'Zakłócenia specjalne (lustro, mgła, ślisko) działają co drugą falę, a kary pozostałych są o połowę mniejsze.',
     flavor: 'Trochę tu, trochę tam.',
     unlock: 'bossHunter',
+    look: {
+      motif: 'wisp',
+      paletteAware: false,
+      hi: '#f3ecff',
+      pac: '#b58cff',
+      deep: '#9366f0',
+      rim: '#5b34b0',
+      glow: '#b58cff',
+      trail: '#b58cff',
+      accent: '#e8ddff',
+    },
     apply(stats) {
       stats.mutatorResist += 0.5;
     },
@@ -22528,6 +22589,17 @@ const CHARACTERS = Object.freeze({
     desc: '+1 karta do wyboru w drafcie (4 karty) oraz darmowy przerzut co 3 fale.',
     flavor: 'Im więcej kart, tym lepsza kombinacja.',
     unlock: 'synergySeeker',
+    look: {
+      motif: 'orbit',
+      paletteAware: false,
+      hi: '#fff0fc',
+      pac: '#ff7be8',
+      deep: '#f257d6',
+      rim: '#a82b93',
+      glow: '#ff7be8',
+      trail: '#ff7be8',
+      accent: '#ffd45c',
+    },
     apply(stats) {
       stats.draftOptionsBonus = (stats.draftOptionsBonus || 0) + 1;
       stats.periodicFreeReroll = 3;
@@ -22542,6 +22614,17 @@ const CHARACTERS = Object.freeze({
     desc: 'Kryształy zostają na planszy +40% dłużej, pojawia się +1 kryształ na falę i każdy ładuje zdolności o +15%.',
     flavor: 'Z każdego błysku wyciąga czystą energię.',
     unlock: 'codexScholar',
+    look: {
+      motif: 'prism',
+      paletteAware: false,
+      hi: '#f2fffb',
+      pac: '#8dffdc',
+      deep: '#5fe9c4',
+      rim: '#1d8f7a',
+      glow: '#8dffdc',
+      trail: '#8dffdc',
+      accent: '#ffe14a',
+    },
     apply(stats) {
       stats.fruitDurationMult = (stats.fruitDurationMult || 1) + 0.4;
       stats.fruitCount = (stats.fruitCount || 0) + 1;
@@ -22551,6 +22634,31 @@ const CHARACTERS = Object.freeze({
 });
 
 const CHARACTER_IDS = Object.freeze(Object.keys(CHARACTERS));
+
+/**
+ * Resolve the in-game Pac-Man look for a starter capsule. The Classic capsule
+ * follows the equipped cosmetic palette when a non-default palette is active;
+ * the other capsules keep their own colors so every character reads at a glance.
+ */
+function characterLookFor(id, palette, paletteId = null) {
+  const def = id && CHARACTERS[id] ? CHARACTERS[id] : CHARACTERS.classic;
+  const base = def.look || CHARACTERS.classic.look;
+  if (!base.paletteAware) return base;
+  const pal = palette && typeof palette === 'object' ? palette : COSMETIC_PALETTE_COLORS.default;
+  const isDefault =
+    paletteId === 'default' || (!paletteId && pal === COSMETIC_PALETTE_COLORS.default) || pal === COSMETIC_PALETTE_COLORS.default;
+  if (isDefault) return base;
+  return {
+    ...base,
+    hi: '#fffef2',
+    pac: pal.pac || base.pac,
+    deep: pal.trail || base.deep,
+    rim: pal.pacGlow || base.rim,
+    glow: pal.pacGlow || base.glow,
+    trail: pal.trail || base.trail,
+    accent: pal.accent || base.accent,
+  };
+}
 
 function getCharacter(id) {
   return CHARACTERS[id] || CHARACTERS.classic;
@@ -23034,6 +23142,7 @@ function computeHistoryStats(save) {
   __e.importSave = importSave;
   __e.CHARACTERS = CHARACTERS;
   __e.CHARACTER_IDS = CHARACTER_IDS;
+  __e.characterLookFor = characterLookFor;
   __e.getCharacter = getCharacter;
   __e.refreshUnlockedCharacters = refreshUnlockedCharacters;
   __e.ACHIEVEMENTS = ACHIEVEMENTS;
@@ -23508,7 +23617,7 @@ function shopCost(itemOrId, discount = 0) {
   const item = typeof itemOrId === 'string' ? SHOP_BY_ID[itemOrId] : itemOrId;
   if (!item) return 0;
   const cut = Math.max(0, Math.min(0.6, Number(discount) || 0));
-  return Math.max(1, Math.round(item.cost * (1 - cut)));
+  return Math.max(1, Math.floor(item.cost * (1 - cut)));
 }
   __e.SHOP_ITEMS = SHOP_ITEMS;
   __e.SHOP_BY_ID = SHOP_BY_ID;
@@ -24199,7 +24308,13 @@ __mods["src/engine.js"] = function (__m, __e, __require) {
 
 const EPS = 1e-7;
 const CLASSIC_ROSTER = Object.freeze(['blinky', 'pinky', 'inky', 'clyde']);
-const MUTATOR_PENALTY_KEYS = Object.freeze(['ghostSpeed', 'powerBonus', 'dotFrenzy', 'crystalDuration']);
+const MUTATOR_PENALTY_KEYS = Object.freeze([
+  'ghostSpeed',
+  'powerBonus',
+  'dotFrenzy',
+  'crystalDuration',
+  'frenzyDurationMult',
+]);
 // How many seconds the Mimik stays disguised before looking for a new spot.
 const MIMIK_HIDE_AFTER = 4.6;
 const MIMIK_AMBUSH_RADIUS = 2.6;
@@ -24298,9 +24413,11 @@ class Game {
     this.rng =
       this.seed !== null ? makeRng(this.seed) : typeof rng === 'function' ? rng : Math.random;
     this.ascension =
-      this.mode === 'classic' || this.mode === 'daily' ? 0 : clampAscension(ascension);
+      this.mode === 'roguelite' || this.mode === 'precision'
+        ? clampAscension(ascension)
+        : 0;
     this.character =
-      (this.mode === 'roguelite' || this.mode === 'daily') &&
+      this.isRogueliteLike() &&
       typeof character === 'string' &&
       Object.prototype.hasOwnProperty.call(CHARACTERS, character)
         ? character
@@ -24339,7 +24456,9 @@ class Game {
   getExtraAppliers() {
     const appliers = [];
     if (this.character && CHARACTERS[this.character]) {
-      appliers.push(CHARACTERS[this.character].apply);
+      const def = CHARACTERS[this.character];
+      const mode = this.mode;
+      appliers.push((stats) => def.apply(stats, { mode }));
     }
     for (const apply of curseAppliers(this.curses || [])) appliers.push(apply);
     if (this.ascension > 0 && this.mode !== 'classic') {
@@ -24626,6 +24745,7 @@ class Game {
         const boss = isBossLevel(this.level);
         const mutStartShield = (this.mutatorMods && this.mutatorMods.startShield) || 0;
         const hasShield =
+          this.mode !== 'precision' &&
           !this.stats.noStartShield &&
           (this.stats.shieldMax || 0) +
             (this.stats.startShieldBonus || 0) +
@@ -25763,7 +25883,7 @@ class Game {
     try {
       if (!snapshot || typeof snapshot !== 'object' || snapshot.v !== 1) return false;
       if (!['ready', 'playing'].includes(snapshot.state)) return false;
-      if (!['roguelite', 'classic', 'daily', 'bossrush'].includes(snapshot.mode)) return false;
+      if (!['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen'].includes(snapshot.mode)) return false;
       const mode = snapshot.mode;
       const level = Math.max(1, Math.floor(numOr(snapshot.level, 1)));
       const seed = typeof snapshot.seed === 'string' && snapshot.seed.length > 0 ? snapshot.seed : null;
@@ -25772,11 +25892,11 @@ class Game {
       this.mode = mode;
       this.seed = seed === null ? 'SNAPSHOT' : seed;
       this.ascension =
-        mode === 'classic' || mode === 'daily'
-          ? 0
-          : clampAscension(snapshot.ascension);
+        mode === 'roguelite' || mode === 'precision'
+          ? clampAscension(snapshot.ascension)
+          : 0;
       this.character =
-        (mode === 'roguelite' || mode === 'daily') &&
+        this.isRogueliteLike() &&
         typeof snapshot.character === 'string' &&
         Object.prototype.hasOwnProperty.call(CHARACTERS, snapshot.character)
           ? snapshot.character
@@ -25793,7 +25913,7 @@ class Game {
       this.events = [];
       this.level = level;
       this.bossrushStage = Math.max(1, Math.floor(numOr(snapshot.bossrushStage, 1)));
-      this.ascensionMods = getAscensionMods(mode === 'classic' ? 0 : this.ascension);
+      this.ascensionMods = getAscensionMods(this.ascension);
 
       const counts = {};
       if (snapshot.upgradeCounts && typeof snapshot.upgradeCounts === 'object') {
@@ -25853,7 +25973,7 @@ class Game {
           ? createProceduralMaze(1, seed, { starter: true })
           : createMazeForLevel(
               mode === 'classic' ? 1 : level,
-              mode === 'roguelite' || mode === 'daily' ? seed : null,
+              this.isRogueliteLike() ? seed : null,
             );
       this.nextShadowId = Math.max(1, Math.floor(numOr(snapshot.nextShadowId, 1)));
       this.fakeShadows = [];
@@ -29643,6 +29763,7 @@ __mods["src/renderer.js"] = function (__m, __e, __require) {
   const { isLaserActive, LASER_PERIOD, LASER_ON } = __require("src/hazards.js");
   const { ABILITY_DEFS } = __require("src/abilities.js");
   const { COSMETIC_PALETTE_COLORS, TRAIL_STYLES, DEFAULT_EQUIPPED } = __require("src/cosmetics.js");
+  const { characterLookFor } = __require("src/meta.js");
 // Canvas renderer for NEON CHOMP — riso-arcade print look: halftone screens,
 // ink-navy rounds, cream key plates, spectra-coloured ghosts and juicy Pac-Man.
 //
@@ -29651,6 +29772,7 @@ __mods["src/renderer.js"] = function (__m, __e, __require) {
 // offscreen canvases and blitted with a single drawImage per frame. Per-frame
 // drawing avoids shadowBlur, per-entity gradients and full-screen alpha passes,
 // which keeps the game at 60 fps even on integrated GPUs / high-DPR screens.
+
 
 
 
@@ -31617,6 +31739,8 @@ class Renderer {
     const t = this.time;
     const powerActive = game.powerTimer > 0;
     const frenzy = game.frenzyTimer > 0;
+    const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
+    const look = characterLookFor(game.character, pal);
 
     // Collapsing death animation.
     if (game.state === 'dying') {
@@ -31626,15 +31750,15 @@ class Renderer {
       const shrink = 1 - clamp01((progress - 0.52) / 0.44);
       if (half < Math.PI - 0.03 && shrink > 0.02) {
         const radius = R * (0.5 + 0.5 * shrink) * (1 + 0.35 * Math.sin(Math.min(1, progress * 1.3) * Math.PI));
-        this.drawGlow(ctx, '#ff5252', x, y, radius * 1.8, 0.45, true);
+        this.drawGlow(ctx, look.glow, x, y, radius * 1.8, 0.45, true);
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(progress * 5.4 - Math.PI / 2);
         ctx.globalAlpha = clamp01(shrink * 1.6);
         const g = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, 0, 0, 0, radius);
-        g.addColorStop(0, '#fff7c2');
-        g.addColorStop(0.55, '#ffd93d');
-        g.addColorStop(1, '#ff7a1a');
+        g.addColorStop(0, look.hi);
+        g.addColorStop(0.55, look.pac);
+        g.addColorStop(1, look.deep);
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(0, 0);
@@ -31650,9 +31774,14 @@ class Renderer {
 
     const angle = dirAngle(pac.dir);
     const mouthMoving = game.state === 'playing' && pac.moving;
-    const half = mouthMoving
-      ? (0.045 + Math.abs(Math.sin(t * 13.5)) * 0.245) * Math.PI
-      : (0.12 + Math.abs(Math.sin(t * 4.2)) * 0.09) * Math.PI;
+    const mouthK = look.motif === 'chomp' ? 1.15 : 1;
+    const half = Math.min(
+      Math.PI * 0.92,
+      mouthK *
+        (mouthMoving
+          ? (0.045 + Math.abs(Math.sin(t * 13.5)) * 0.245) * Math.PI
+          : (0.12 + Math.abs(Math.sin(t * 4.2)) * 0.09) * Math.PI),
+    );
 
     // Aura during power / frenzy / dash.
     if (powerActive || frenzy || game.dashTimer > 0) {
@@ -31677,33 +31806,25 @@ class Renderer {
     ctx.translate(x, y);
     ctx.rotate(angle);
     // Warm bloom behind the body (cached glow instead of shadowBlur).
-    const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
     this.drawGlow(
       ctx,
-      frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : pal.pacGlow,
+      frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : look.glow,
       0,
       0,
       R * 1.5,
       frenzy ? 0.5 : 0.36,
       true,
     );
-    ctx.globalAlpha = blink;
+    ctx.globalAlpha = blink * (look.motif === 'wisp' ? 0.8 : 1);
 
-    const pacGradKey = `${pal === COSMETIC_PALETTE_COLORS.default ? 'default' : pal.pac}|${Math.round(R * 2)}`;
+    const pacGradKey = `${look.motif}|${look.hi}|${look.pac}|${look.deep}|${look.rim}|${Math.round(R * 2)}`;
     let bodyGrad = this._pacGradCache.get(pacGradKey);
     if (!bodyGrad) {
       bodyGrad = ctx.createRadialGradient(-R * 0.32, -R * 0.38, 0, 0, 0, R * 1.06);
-      if (pal === COSMETIC_PALETTE_COLORS.default) {
-        bodyGrad.addColorStop(0, '#fffde2');
-        bodyGrad.addColorStop(0.42, '#ffe64f');
-        bodyGrad.addColorStop(0.85, '#ffc21f');
-        bodyGrad.addColorStop(1, '#ff9f0a');
-      } else {
-        bodyGrad.addColorStop(0, '#fffef2');
-        bodyGrad.addColorStop(0.42, pal.pac);
-        bodyGrad.addColorStop(0.85, pal.trail);
-        bodyGrad.addColorStop(1, pal.pacGlow);
-      }
+      bodyGrad.addColorStop(0, look.hi);
+      bodyGrad.addColorStop(0.42, look.pac);
+      bodyGrad.addColorStop(0.85, look.deep);
+      bodyGrad.addColorStop(1, look.rim);
       cacheSetLimited(this._pacGradCache, pacGradKey, bodyGrad, 16);
     }
     ctx.fillStyle = bodyGrad;
@@ -31727,6 +31848,10 @@ class Renderer {
     ctx.arc(R * 0.23, -R * 0.52, R * 0.052, 0, TAU);
     ctx.fill();
     ctx.restore();
+
+    // Capsule motif: small flat shapes (no shadowBlur) that give each starter
+    // character a recognisable silhouette on the board.
+    this.drawPacMotif(ctx, look, x, y, R, angle, t, k);
 
     // Dash streaks: crisp cyan afterimage lines trailing behind Pac-Man.
     if (game.dashTimer > 0) {
@@ -31890,6 +32015,86 @@ class Renderer {
     }
   }
 
+  drawPacMotif(ctx, look, x, y, R, angle, t, k) {
+    if (!look || !look.motif || look.motif === 'classic' || look.motif === 'chomp') return;
+    ctx.save();
+    ctx.translate(x, y);
+    if (look.motif === 'antenna') {
+      ctx.rotate(angle);
+      const baseX = -R * 0.14;
+      const tipX = -R * 0.3;
+      const tipY = -R * 1.42;
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = Math.max(1.4, 1.8 * k);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(baseX, -R * 0.86);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+      ctx.fillStyle = look.accent;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, R * 0.2, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.arc(tipX - R * 0.05, tipY - R * 0.05, R * 0.06, 0, TAU);
+      ctx.fill();
+    } else if (look.motif === 'wisp') {
+      ctx.rotate(angle);
+      for (let i = 0; i < 3; i++) {
+        const drift = Math.sin(t * 4.2 + i * 1.9);
+        const wx = -R * (1.05 + i * 0.42) - drift * R * 0.14;
+        const wy = Math.sin(t * 3.1 + i * 1.5) * R * (0.34 + i * 0.14);
+        const wr = Math.max(1, R * (0.2 - i * 0.035));
+        ctx.fillStyle = withAlpha(i === 1 ? look.accent : look.pac, 0.5 - i * 0.12);
+        ctx.beginPath();
+        ctx.arc(wx, wy, wr, 0, TAU);
+        ctx.fill();
+      }
+    } else if (look.motif === 'orbit') {
+      for (let i = 0; i < 3; i++) {
+        const a = t * 2.1 + (i / 3) * TAU;
+        const rad = R * 1.42;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        const s = R * 0.22;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillStyle = i === 0 ? look.accent : withAlpha(look.accent, i === 1 ? 0.85 : 0.68);
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.72, 0);
+        ctx.lineTo(0, s);
+        ctx.lineTo(-s * 0.72, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (look.motif === 'prism') {
+      for (let i = 0; i < 3; i++) {
+        const a = -t * 1.7 + (i / 3) * TAU + 0.35;
+        const rad = R * (1.34 + (i % 2) * 0.16);
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        const s = R * (0.24 - i * 0.04);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(t * 2.6 + i * 1.3);
+        ctx.fillStyle = i === 0 ? look.accent : i === 1 ? look.hi : look.pac;
+        ctx.globalAlpha = i === 0 ? 0.95 : 0.75;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.9, s * 0.72);
+        ctx.lineTo(-s * 0.9, s * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
   updateTrail(dt, game, fx) {
     if (game.paused || game.state !== 'playing') return;
     const style = this.trailStyle || TRAIL_STYLES['trail-classic'];
@@ -31901,11 +32106,12 @@ class Renderer {
     }
     this.trailAcc += dt;
     const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
+    const look = characterLookFor(game.character, pal);
     const colors = style.colors
       ? style.colors
       : game.frenzyTimer > 0
         ? ['#ffe14a', '#ff8a3d', '#ff5fe0', '#7c6bff', '#3ff2ff']
-        : [pal.trail, pal.pacGlow, pal.accent];
+        : [look.trail, look.glow, look.accent];
     const step = game.frenzyTimer > 0 ? Math.min(style.interval, 0.04) : Math.max(style.interval, 0.028);
     const k = this.scale;
     while (this.trailAcc >= step) {
@@ -37674,7 +37880,7 @@ __mods["src/pwa.js"] = function (__m, __e, __require) {
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-const PWA_CACHE_NAME = 'neon-chomp-v1.7.0';
+const PWA_CACHE_NAME = 'neon-chomp-v1.7.1';
 
 const PWA_ASSETS = Object.freeze([
   './',
@@ -37748,13 +37954,13 @@ const PWA_ASSETS = Object.freeze([
 ]);
 
 const PWA_ASSET_VERSIONS = Object.freeze({
-  './': 'd4515251e7',
-  './index.html': 'd4515251e7',
+  './': '53578bbd88',
+  './index.html': '53578bbd88',
   './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': '29fbe8e271',
-  './src/styles.css': 'f6bb208561',
-  './src/engine.js': 'b508a31edc',
-  './src/renderer.js': 'b05cef5578',
+  './src/main.js': '5809d57875',
+  './src/styles.css': '86be883e62',
+  './src/engine.js': '2eb633c35b',
+  './src/renderer.js': '40ef15b426',
   './src/audio.js': '2a49198b76',
   './src/fx.js': 'aa9e4dfb44',
   './src/constants.js': '5749a2464c',
@@ -37773,18 +37979,18 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './src/augments/v12.js': 'd75232df25',
   './src/augments/v13.js': '24803af0e7',
   './src/modes.js': '3a8a60ba73',
-  './src/meta.js': '05017220ad',
+  './src/meta.js': 'b2002b2193',
   './src/pacts.js': '204351b735',
   './src/contracts.js': '2a339c736a',
   './src/events.js': '9e3431211f',
   './src/cosmetics.js': '8c2874190c',
-  './src/shop.js': '9c8851fffe',
+  './src/shop.js': 'a15af970cc',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
   './src/i18n.js': 'aca233bb21',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': 'b3d4c31e7c',
+  './src/pwa.js': 'd961afb5af',
   './src/abilities.js': 'a255b06586',
   './src/ui/format.js': '79b4d840c5',
   './src/ui/tutorial.js': '75632785ec',
@@ -37951,7 +38157,7 @@ __mods["src/main.js"] = function (__m, __e, __require) {
   const { UI_TEXT_SELECTORS, translate, normalizeLang, formatNumberLang } = __require("src/i18n.js");
   const { snapshotPad, edgePadActions, pickActivePad, vibrate } = __require("src/gamepad.js");
   const { buildShareCardData, drawShareCard, SHARECARD_WIDTH, SHARECARD_HEIGHT } = __require("src/sharecard.js");
-  const { canRegisterServiceWorker, installPwaHead, registerServiceWorker } = __require("src/pwa.js");
+  const { PWA_CACHE_NAME, canRegisterServiceWorker, installPwaHead, registerServiceWorker } = __require("src/pwa.js");
 // NEON CHOMP — presentation layer: wires the deterministic engine to the
 // canvas renderer, synthesiser, HUD, overlays, input and persistent records.
 
@@ -38175,6 +38381,7 @@ const E = {
   btnResetSave: $('btnResetSave'),
   importFile: $('importFile'),
   settingsNote: $('settingsNote'),
+  settingsVersion: $('settingsVersion'),
   btnCloseSettingsBottom: $('btnCloseSettingsBottom'),
 
   achievementsTitle: $('achievementsTitle'),
@@ -38873,7 +39080,9 @@ function refreshMenu() {
   if (E.ascDesc) E.ascDesc.hidden = !showAsc;
   if (charField) charField.hidden = !showChar;
   if (E.btnWeekly) E.btnWeekly.hidden = mode !== 'roguelite';
-  if (E.btnSeedRandom) E.btnSeedRandom.hidden = !(mode === 'roguelite' || mode === 'bossrush');
+  if (E.btnSeedRandom) {
+    E.btnSeedRandom.hidden = !(mode === 'roguelite' || mode === 'bossrush' || mode === 'precision' || mode === 'zen');
+  }
   if (E.seedInput) {
     E.seedInput.disabled = mode === 'daily';
     if (mode === 'daily') E.seedInput.value = dailySeed();
@@ -39217,7 +39426,7 @@ function closeHelp() {
 // ---------------------------------------------------------------------------
 function currentMenuSetup() {
   const mode = normalizeMode(ui.mode);
-  const ascension = mode === 'roguelite'
+  const ascension = mode === 'roguelite' || mode === 'precision'
     ? clampAscensionToUnlocked(ui.ascension, save.ascensionUnlocked ?? 0)
     : 0;
   let seed = null;
@@ -39231,7 +39440,9 @@ function currentMenuSetup() {
       seedRandom = true;
     }
   }
-  const character = (mode === 'roguelite' || mode === 'daily') ? ui.character || 'classic' : null;
+  const character = (mode === 'roguelite' || mode === 'daily' || mode === 'precision' || mode === 'zen')
+    ? ui.character || 'classic'
+    : null;
   return { mode, seed, seedRandom, ascension, character };
 }
 
@@ -39242,11 +39453,11 @@ function createGame(options = {}) {
   else if (mode === 'daily') seed = seed || dailySeed();
   else if (mode === 'bossrush') seed = seed || randomSeedCode();
   else seed = seed || randomSeedCode();
-  const ascension = mode === 'roguelite'
+  const ascension = mode === 'roguelite' || mode === 'precision'
     ? clampAscensionToUnlocked(options.ascension, save.ascensionUnlocked ?? 0)
     : 0;
   let character = null;
-  if (mode === 'roguelite' || mode === 'daily') {
+  if (mode === 'roguelite' || mode === 'daily' || mode === 'precision' || mode === 'zen') {
     const unlocked = new Set(save.unlockedCharacters || ['classic']);
     const wanted = options.character;
     character = wanted && CHARACTERS[wanted] && unlocked.has(wanted) ? wanted : 'classic';
@@ -39387,9 +39598,9 @@ function startRun(options = {}) {
   // Rebuild random seeds when replaying "Play again" / "Restart" so each run
   // is fresh, except daily (deterministic) and classic (no seed).
   if (!fromMenu && ui.currentSetup && !explicit.setup) {
-    if (setup.mode === 'roguelite' || setup.mode === 'bossrush') {
+    if (setup.mode === 'roguelite' || setup.mode === 'bossrush' || setup.mode === 'precision' || setup.mode === 'zen') {
       if (setup.seedRandom || ui.currentSetup.seedRandom) {
-        setup.seed = setup.mode === 'bossrush' ? randomSeedCode() : randomSeedCode();
+        setup.seed = randomSeedCode();
       } else {
         // Keep the explicit code entered in the menu; seeded runs are repeatable.
       }
@@ -39736,7 +39947,7 @@ function buildUpgradeCards(info) {
   setText(E.draftTokens, formatNumber(game.tokens));
   const noOffersChange = discardMode || recycleMode || doubleMode;
   E.btnShop.disabled = !game.canUseShop() || discardMode || recycleMode || doubleMode;
-  E.btnFreeReroll.disabled = !!game.freeRerollUsed || noOffersChange || offers.length <= 1;
+  E.btnFreeReroll.disabled = !((game.draftFreeReroll || 0) > 0 || !game.freeRerollUsed) || noOffersChange || offers.length <= 1;
   E.btnRecycle.disabled = !!game.recycleUsed || noOffersChange || offers.length <= 1;
   E.btnRecycle.classList.toggle('is-active', recycleMode);
   E.btnRecycle.setAttribute('aria-pressed', recycleMode ? 'true' : 'false');
@@ -39939,7 +40150,7 @@ function declinePact() {
 
 function draftFreeReroll() {
   if (game.state !== 'levelclear' || !game.isRogueliteLike()) return;
-  if (game.freeRerollUsed || game.discardPending || ui.recycleMode || game.doublePickRemaining > 0) return;
+  if (((game.draftFreeReroll || 0) <= 0 && game.freeRerollUsed) || game.discardPending || ui.recycleMode || game.doublePickRemaining > 0) return;
   synth.ensure();
   const res = game.rerollDraft(true);
   if (!res) return;
@@ -40588,6 +40799,9 @@ function openSettingsPanel(returnKey) {
   if (E.settingsNote) E.settingsNote.textContent = lang() === 'en'
     ? 'The save covers records, achievements, settings, capsules and run history.'
     : 'Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.';
+  if (E.settingsVersion) {
+    E.settingsVersion.textContent = `v${PWA_CACHE_NAME.replace('neon-chomp-v', '')}`;
+  }
   renderKeyRemap();
   synth.ensure();
   synth.sfxUI();

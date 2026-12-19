@@ -63,5 +63,5 @@ export function shopCost(itemOrId, discount = 0) {
   const item = typeof itemOrId === 'string' ? SHOP_BY_ID[itemOrId] : itemOrId;
   if (!item) return 0;
   const cut = Math.max(0, Math.min(0.6, Number(discount) || 0));
-  return Math.max(1, Math.round(item.cost * (1 - cut)));
+  return Math.max(1, Math.floor(item.cost * (1 - cut)));
 }

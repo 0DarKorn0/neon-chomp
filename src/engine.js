@@ -109,7 +109,13 @@ import {
 
 const EPS = 1e-7;
 const CLASSIC_ROSTER = Object.freeze(['blinky', 'pinky', 'inky', 'clyde']);
-const MUTATOR_PENALTY_KEYS = Object.freeze(['ghostSpeed', 'powerBonus', 'dotFrenzy', 'crystalDuration']);
+const MUTATOR_PENALTY_KEYS = Object.freeze([
+  'ghostSpeed',
+  'powerBonus',
+  'dotFrenzy',
+  'crystalDuration',
+  'frenzyDurationMult',
+]);
 // How many seconds the Mimik stays disguised before looking for a new spot.
 const MIMIK_HIDE_AFTER = 4.6;
 const MIMIK_AMBUSH_RADIUS = 2.6;
@@ -208,9 +214,11 @@ export class Game {
     this.rng =
       this.seed !== null ? makeRng(this.seed) : typeof rng === 'function' ? rng : Math.random;
     this.ascension =
-      this.mode === 'classic' || this.mode === 'daily' ? 0 : clampAscension(ascension);
+      this.mode === 'roguelite' || this.mode === 'precision'
+        ? clampAscension(ascension)
+        : 0;
     this.character =
-      (this.mode === 'roguelite' || this.mode === 'daily') &&
+      this.isRogueliteLike() &&
       typeof character === 'string' &&
       Object.prototype.hasOwnProperty.call(CHARACTERS, character)
         ? character
@@ -249,7 +257,9 @@ export class Game {
   getExtraAppliers() {
     const appliers = [];
     if (this.character && CHARACTERS[this.character]) {
-      appliers.push(CHARACTERS[this.character].apply);
+      const def = CHARACTERS[this.character];
+      const mode = this.mode;
+      appliers.push((stats) => def.apply(stats, { mode }));
     }
     for (const apply of curseAppliers(this.curses || [])) appliers.push(apply);
     if (this.ascension > 0 && this.mode !== 'classic') {
@@ -536,6 +546,7 @@ export class Game {
         const boss = isBossLevel(this.level);
         const mutStartShield = (this.mutatorMods && this.mutatorMods.startShield) || 0;
         const hasShield =
+          this.mode !== 'precision' &&
           !this.stats.noStartShield &&
           (this.stats.shieldMax || 0) +
             (this.stats.startShieldBonus || 0) +
@@ -1673,7 +1684,7 @@ export class Game {
     try {
       if (!snapshot || typeof snapshot !== 'object' || snapshot.v !== 1) return false;
       if (!['ready', 'playing'].includes(snapshot.state)) return false;
-      if (!['roguelite', 'classic', 'daily', 'bossrush'].includes(snapshot.mode)) return false;
+      if (!['roguelite', 'classic', 'daily', 'bossrush', 'precision', 'zen'].includes(snapshot.mode)) return false;
       const mode = snapshot.mode;
       const level = Math.max(1, Math.floor(numOr(snapshot.level, 1)));
       const seed = typeof snapshot.seed === 'string' && snapshot.seed.length > 0 ? snapshot.seed : null;
@@ -1682,11 +1693,11 @@ export class Game {
       this.mode = mode;
       this.seed = seed === null ? 'SNAPSHOT' : seed;
       this.ascension =
-        mode === 'classic' || mode === 'daily'
-          ? 0
-          : clampAscension(snapshot.ascension);
+        mode === 'roguelite' || mode === 'precision'
+          ? clampAscension(snapshot.ascension)
+          : 0;
       this.character =
-        (mode === 'roguelite' || mode === 'daily') &&
+        this.isRogueliteLike() &&
         typeof snapshot.character === 'string' &&
         Object.prototype.hasOwnProperty.call(CHARACTERS, snapshot.character)
           ? snapshot.character
@@ -1703,7 +1714,7 @@ export class Game {
       this.events = [];
       this.level = level;
       this.bossrushStage = Math.max(1, Math.floor(numOr(snapshot.bossrushStage, 1)));
-      this.ascensionMods = getAscensionMods(mode === 'classic' ? 0 : this.ascension);
+      this.ascensionMods = getAscensionMods(this.ascension);
 
       const counts = {};
       if (snapshot.upgradeCounts && typeof snapshot.upgradeCounts === 'object') {
@@ -1763,7 +1774,7 @@ export class Game {
           ? createProceduralMaze(1, seed, { starter: true })
           : createMazeForLevel(
               mode === 'classic' ? 1 : level,
-              mode === 'roguelite' || mode === 'daily' ? seed : null,
+              this.isRogueliteLike() ? seed : null,
             );
       this.nextShadowId = Math.max(1, Math.floor(numOr(snapshot.nextShadowId, 1)));
       this.fakeShadows = [];

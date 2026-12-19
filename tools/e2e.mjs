@@ -22,6 +22,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createStaticServer } from '../server.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PKG = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const CACHE_NAME = `neon-chomp-v${PKG.version}`;
 const SHOTS = path.join(ROOT, 'e2e-shots');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -592,7 +594,7 @@ async function main() {
           const cache = await caches.open(key);
           cached[key] = (await cache.keys()).length;
         }
-        const filesKey = 'neon-chomp-v1.7.0-files';
+        const filesKey = '${CACHE_NAME}-files';
         let versioned = [];
         if (keys.includes(filesKey)) {
           const filesCache = await caches.open(filesKey);
@@ -613,10 +615,10 @@ async function main() {
       assert.equal(pwa.supported, true, 'service workers supported');
       assert.equal(pwa.ready, true, 'navigator.serviceWorker.ready resolved');
       assert.equal(pwa.active, true);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.7.0'), `cache name present (${pwa.keys.join(', ')})`);
-      const count = pwa.cached['neon-chomp-v1.7.0'] || 0;
+      assert.ok(pwa.keys.includes(CACHE_NAME), `cache name present (${pwa.keys.join(', ')})`);
+      const count = pwa.cached[CACHE_NAME] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
-      assert.ok(pwa.keys.includes('neon-chomp-v1.7.0-files'), 'versioned per-file cache present');
+      assert.ok(pwa.keys.includes(`${CACHE_NAME}-files`), 'versioned per-file cache present');
       assert.equal(pwa.versioned.length, 67, 'per-file cache holds 67 content-hashed assets');
       assert.ok(
         pwa.versioned.every((u) => /\?v=[0-9a-f]{10}$/.test(u)),
@@ -733,6 +735,7 @@ async function main() {
         ranges: document.querySelectorAll('#settingsOverlay input[type="range"]').length,
         checks: document.querySelectorAll('#settingsOverlay input[type="checkbox"]').length,
         langOptions: document.querySelectorAll('#setLang option').length,
+        version: document.getElementById('settingsVersion').textContent.trim(),
       }))()`);
       assert.equal(settings.overlay, 'settings');
       assert.ok(settings.rows >= 3, `setting rows (${settings.rows})`);
@@ -740,6 +743,7 @@ async function main() {
       assert.ok(settings.checks >= 4, 'toggle checkboxes present');
       assert.equal(settings.remaps, 8, '8 remappable actions');
       assert.equal(settings.langOptions, 2, 'PL/EN language options');
+      assert.equal(settings.version, `v${PKG.version}`, 'settings footer shows the current version');
       await cdp.evaluate(`document.getElementById('btnCloseSettings').click()`);
       await cdp.waitFor(`document.getElementById('settingsOverlay').hidden`, { label: 'settings closed' });
 

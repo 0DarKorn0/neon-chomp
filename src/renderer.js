@@ -19,6 +19,7 @@ import { traceWallLoops } from './maze-geometry.js';
 import { isLaserActive, LASER_PERIOD, LASER_ON } from './hazards.js';
 import { ABILITY_DEFS } from './abilities.js';
 import { COSMETIC_PALETTE_COLORS, TRAIL_STYLES, DEFAULT_EQUIPPED } from './cosmetics.js';
+import { characterLookFor } from './meta.js';
 
 const TAU = Math.PI * 2;
 const DOT_SPRITE_SIZE = 48;
@@ -1979,6 +1980,8 @@ export class Renderer {
     const t = this.time;
     const powerActive = game.powerTimer > 0;
     const frenzy = game.frenzyTimer > 0;
+    const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
+    const look = characterLookFor(game.character, pal);
 
     // Collapsing death animation.
     if (game.state === 'dying') {
@@ -1988,15 +1991,15 @@ export class Renderer {
       const shrink = 1 - clamp01((progress - 0.52) / 0.44);
       if (half < Math.PI - 0.03 && shrink > 0.02) {
         const radius = R * (0.5 + 0.5 * shrink) * (1 + 0.35 * Math.sin(Math.min(1, progress * 1.3) * Math.PI));
-        this.drawGlow(ctx, '#ff5252', x, y, radius * 1.8, 0.45, true);
+        this.drawGlow(ctx, look.glow, x, y, radius * 1.8, 0.45, true);
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(progress * 5.4 - Math.PI / 2);
         ctx.globalAlpha = clamp01(shrink * 1.6);
         const g = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, 0, 0, 0, radius);
-        g.addColorStop(0, '#fff7c2');
-        g.addColorStop(0.55, '#ffd93d');
-        g.addColorStop(1, '#ff7a1a');
+        g.addColorStop(0, look.hi);
+        g.addColorStop(0.55, look.pac);
+        g.addColorStop(1, look.deep);
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(0, 0);
@@ -2012,9 +2015,14 @@ export class Renderer {
 
     const angle = dirAngle(pac.dir);
     const mouthMoving = game.state === 'playing' && pac.moving;
-    const half = mouthMoving
-      ? (0.045 + Math.abs(Math.sin(t * 13.5)) * 0.245) * Math.PI
-      : (0.12 + Math.abs(Math.sin(t * 4.2)) * 0.09) * Math.PI;
+    const mouthK = look.motif === 'chomp' ? 1.15 : 1;
+    const half = Math.min(
+      Math.PI * 0.92,
+      mouthK *
+        (mouthMoving
+          ? (0.045 + Math.abs(Math.sin(t * 13.5)) * 0.245) * Math.PI
+          : (0.12 + Math.abs(Math.sin(t * 4.2)) * 0.09) * Math.PI),
+    );
 
     // Aura during power / frenzy / dash.
     if (powerActive || frenzy || game.dashTimer > 0) {
@@ -2039,33 +2047,25 @@ export class Renderer {
     ctx.translate(x, y);
     ctx.rotate(angle);
     // Warm bloom behind the body (cached glow instead of shadowBlur).
-    const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
     this.drawGlow(
       ctx,
-      frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : pal.pacGlow,
+      frenzy ? (Math.floor(t * 10) % 2 === 0 ? '#ffe14a' : '#ff6be6') : look.glow,
       0,
       0,
       R * 1.5,
       frenzy ? 0.5 : 0.36,
       true,
     );
-    ctx.globalAlpha = blink;
+    ctx.globalAlpha = blink * (look.motif === 'wisp' ? 0.8 : 1);
 
-    const pacGradKey = `${pal === COSMETIC_PALETTE_COLORS.default ? 'default' : pal.pac}|${Math.round(R * 2)}`;
+    const pacGradKey = `${look.motif}|${look.hi}|${look.pac}|${look.deep}|${look.rim}|${Math.round(R * 2)}`;
     let bodyGrad = this._pacGradCache.get(pacGradKey);
     if (!bodyGrad) {
       bodyGrad = ctx.createRadialGradient(-R * 0.32, -R * 0.38, 0, 0, 0, R * 1.06);
-      if (pal === COSMETIC_PALETTE_COLORS.default) {
-        bodyGrad.addColorStop(0, '#fffde2');
-        bodyGrad.addColorStop(0.42, '#ffe64f');
-        bodyGrad.addColorStop(0.85, '#ffc21f');
-        bodyGrad.addColorStop(1, '#ff9f0a');
-      } else {
-        bodyGrad.addColorStop(0, '#fffef2');
-        bodyGrad.addColorStop(0.42, pal.pac);
-        bodyGrad.addColorStop(0.85, pal.trail);
-        bodyGrad.addColorStop(1, pal.pacGlow);
-      }
+      bodyGrad.addColorStop(0, look.hi);
+      bodyGrad.addColorStop(0.42, look.pac);
+      bodyGrad.addColorStop(0.85, look.deep);
+      bodyGrad.addColorStop(1, look.rim);
       cacheSetLimited(this._pacGradCache, pacGradKey, bodyGrad, 16);
     }
     ctx.fillStyle = bodyGrad;
@@ -2089,6 +2089,10 @@ export class Renderer {
     ctx.arc(R * 0.23, -R * 0.52, R * 0.052, 0, TAU);
     ctx.fill();
     ctx.restore();
+
+    // Capsule motif: small flat shapes (no shadowBlur) that give each starter
+    // character a recognisable silhouette on the board.
+    this.drawPacMotif(ctx, look, x, y, R, angle, t, k);
 
     // Dash streaks: crisp cyan afterimage lines trailing behind Pac-Man.
     if (game.dashTimer > 0) {
@@ -2252,6 +2256,86 @@ export class Renderer {
     }
   }
 
+  drawPacMotif(ctx, look, x, y, R, angle, t, k) {
+    if (!look || !look.motif || look.motif === 'classic' || look.motif === 'chomp') return;
+    ctx.save();
+    ctx.translate(x, y);
+    if (look.motif === 'antenna') {
+      ctx.rotate(angle);
+      const baseX = -R * 0.14;
+      const tipX = -R * 0.3;
+      const tipY = -R * 1.42;
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = Math.max(1.4, 1.8 * k);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(baseX, -R * 0.86);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+      ctx.fillStyle = look.accent;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, R * 0.2, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath();
+      ctx.arc(tipX - R * 0.05, tipY - R * 0.05, R * 0.06, 0, TAU);
+      ctx.fill();
+    } else if (look.motif === 'wisp') {
+      ctx.rotate(angle);
+      for (let i = 0; i < 3; i++) {
+        const drift = Math.sin(t * 4.2 + i * 1.9);
+        const wx = -R * (1.05 + i * 0.42) - drift * R * 0.14;
+        const wy = Math.sin(t * 3.1 + i * 1.5) * R * (0.34 + i * 0.14);
+        const wr = Math.max(1, R * (0.2 - i * 0.035));
+        ctx.fillStyle = withAlpha(i === 1 ? look.accent : look.pac, 0.5 - i * 0.12);
+        ctx.beginPath();
+        ctx.arc(wx, wy, wr, 0, TAU);
+        ctx.fill();
+      }
+    } else if (look.motif === 'orbit') {
+      for (let i = 0; i < 3; i++) {
+        const a = t * 2.1 + (i / 3) * TAU;
+        const rad = R * 1.42;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        const s = R * 0.22;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillStyle = i === 0 ? look.accent : withAlpha(look.accent, i === 1 ? 0.85 : 0.68);
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.72, 0);
+        ctx.lineTo(0, s);
+        ctx.lineTo(-s * 0.72, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (look.motif === 'prism') {
+      for (let i = 0; i < 3; i++) {
+        const a = -t * 1.7 + (i / 3) * TAU + 0.35;
+        const rad = R * (1.34 + (i % 2) * 0.16);
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        const s = R * (0.24 - i * 0.04);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(t * 2.6 + i * 1.3);
+        ctx.fillStyle = i === 0 ? look.accent : i === 1 ? look.hi : look.pac;
+        ctx.globalAlpha = i === 0 ? 0.95 : 0.75;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.9, s * 0.72);
+        ctx.lineTo(-s * 0.9, s * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
   updateTrail(dt, game, fx) {
     if (game.paused || game.state !== 'playing') return;
     const style = this.trailStyle || TRAIL_STYLES['trail-classic'];
@@ -2263,11 +2347,12 @@ export class Renderer {
     }
     this.trailAcc += dt;
     const pal = this.cosmeticPalette || COSMETIC_PALETTE_COLORS.default;
+    const look = characterLookFor(game.character, pal);
     const colors = style.colors
       ? style.colors
       : game.frenzyTimer > 0
         ? ['#ffe14a', '#ff8a3d', '#ff5fe0', '#7c6bff', '#3ff2ff']
-        : [pal.trail, pal.pacGlow, pal.accent];
+        : [look.trail, look.glow, look.accent];
     const step = game.frenzyTimer > 0 ? Math.min(style.interval, 0.04) : Math.max(style.interval, 0.028);
     const k = this.scale;
     while (this.trailAcc >= step) {

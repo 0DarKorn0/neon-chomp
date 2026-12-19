@@ -123,7 +123,7 @@ import {
 import { UI_TEXT_SELECTORS, translate, normalizeLang, formatNumberLang } from './i18n.js';
 import { snapshotPad, edgePadActions, pickActivePad, vibrate } from './gamepad.js';
 import { buildShareCardData, drawShareCard, SHARECARD_WIDTH, SHARECARD_HEIGHT } from './sharecard.js';
-import { canRegisterServiceWorker, installPwaHead, registerServiceWorker } from './pwa.js';
+import { PWA_CACHE_NAME, canRegisterServiceWorker, installPwaHead, registerServiceWorker } from './pwa.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -316,6 +316,7 @@ const E = {
   btnResetSave: $('btnResetSave'),
   importFile: $('importFile'),
   settingsNote: $('settingsNote'),
+  settingsVersion: $('settingsVersion'),
   btnCloseSettingsBottom: $('btnCloseSettingsBottom'),
 
   achievementsTitle: $('achievementsTitle'),
@@ -1014,7 +1015,9 @@ function refreshMenu() {
   if (E.ascDesc) E.ascDesc.hidden = !showAsc;
   if (charField) charField.hidden = !showChar;
   if (E.btnWeekly) E.btnWeekly.hidden = mode !== 'roguelite';
-  if (E.btnSeedRandom) E.btnSeedRandom.hidden = !(mode === 'roguelite' || mode === 'bossrush');
+  if (E.btnSeedRandom) {
+    E.btnSeedRandom.hidden = !(mode === 'roguelite' || mode === 'bossrush' || mode === 'precision' || mode === 'zen');
+  }
   if (E.seedInput) {
     E.seedInput.disabled = mode === 'daily';
     if (mode === 'daily') E.seedInput.value = dailySeed();
@@ -1358,7 +1361,7 @@ function closeHelp() {
 // ---------------------------------------------------------------------------
 function currentMenuSetup() {
   const mode = normalizeMode(ui.mode);
-  const ascension = mode === 'roguelite'
+  const ascension = mode === 'roguelite' || mode === 'precision'
     ? clampAscensionToUnlocked(ui.ascension, save.ascensionUnlocked ?? 0)
     : 0;
   let seed = null;
@@ -1372,7 +1375,9 @@ function currentMenuSetup() {
       seedRandom = true;
     }
   }
-  const character = (mode === 'roguelite' || mode === 'daily') ? ui.character || 'classic' : null;
+  const character = (mode === 'roguelite' || mode === 'daily' || mode === 'precision' || mode === 'zen')
+    ? ui.character || 'classic'
+    : null;
   return { mode, seed, seedRandom, ascension, character };
 }
 
@@ -1383,11 +1388,11 @@ function createGame(options = {}) {
   else if (mode === 'daily') seed = seed || dailySeed();
   else if (mode === 'bossrush') seed = seed || randomSeedCode();
   else seed = seed || randomSeedCode();
-  const ascension = mode === 'roguelite'
+  const ascension = mode === 'roguelite' || mode === 'precision'
     ? clampAscensionToUnlocked(options.ascension, save.ascensionUnlocked ?? 0)
     : 0;
   let character = null;
-  if (mode === 'roguelite' || mode === 'daily') {
+  if (mode === 'roguelite' || mode === 'daily' || mode === 'precision' || mode === 'zen') {
     const unlocked = new Set(save.unlockedCharacters || ['classic']);
     const wanted = options.character;
     character = wanted && CHARACTERS[wanted] && unlocked.has(wanted) ? wanted : 'classic';
@@ -1528,9 +1533,9 @@ function startRun(options = {}) {
   // Rebuild random seeds when replaying "Play again" / "Restart" so each run
   // is fresh, except daily (deterministic) and classic (no seed).
   if (!fromMenu && ui.currentSetup && !explicit.setup) {
-    if (setup.mode === 'roguelite' || setup.mode === 'bossrush') {
+    if (setup.mode === 'roguelite' || setup.mode === 'bossrush' || setup.mode === 'precision' || setup.mode === 'zen') {
       if (setup.seedRandom || ui.currentSetup.seedRandom) {
-        setup.seed = setup.mode === 'bossrush' ? randomSeedCode() : randomSeedCode();
+        setup.seed = randomSeedCode();
       } else {
         // Keep the explicit code entered in the menu; seeded runs are repeatable.
       }
@@ -1877,7 +1882,7 @@ function buildUpgradeCards(info) {
   setText(E.draftTokens, formatNumber(game.tokens));
   const noOffersChange = discardMode || recycleMode || doubleMode;
   E.btnShop.disabled = !game.canUseShop() || discardMode || recycleMode || doubleMode;
-  E.btnFreeReroll.disabled = !!game.freeRerollUsed || noOffersChange || offers.length <= 1;
+  E.btnFreeReroll.disabled = !((game.draftFreeReroll || 0) > 0 || !game.freeRerollUsed) || noOffersChange || offers.length <= 1;
   E.btnRecycle.disabled = !!game.recycleUsed || noOffersChange || offers.length <= 1;
   E.btnRecycle.classList.toggle('is-active', recycleMode);
   E.btnRecycle.setAttribute('aria-pressed', recycleMode ? 'true' : 'false');
@@ -2080,7 +2085,7 @@ function declinePact() {
 
 function draftFreeReroll() {
   if (game.state !== 'levelclear' || !game.isRogueliteLike()) return;
-  if (game.freeRerollUsed || game.discardPending || ui.recycleMode || game.doublePickRemaining > 0) return;
+  if (((game.draftFreeReroll || 0) <= 0 && game.freeRerollUsed) || game.discardPending || ui.recycleMode || game.doublePickRemaining > 0) return;
   synth.ensure();
   const res = game.rerollDraft(true);
   if (!res) return;
@@ -2729,6 +2734,9 @@ function openSettingsPanel(returnKey) {
   if (E.settingsNote) E.settingsNote.textContent = lang() === 'en'
     ? 'The save covers records, achievements, settings, capsules and run history.'
     : 'Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.';
+  if (E.settingsVersion) {
+    E.settingsVersion.textContent = `v${PWA_CACHE_NAME.replace('neon-chomp-v', '')}`;
+  }
   renderKeyRemap();
   synth.ensure();
   synth.sfxUI();

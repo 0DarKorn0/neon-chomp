@@ -1,7 +1,27 @@
-# NEON CHOMP — ROADMAP i checklista v1.7 (ZREALIZOWANE)
+# NEON CHOMP — ROADMAP i checklista v1.7.1 (ZREALIZOWANE)
 
 > Ten plik jest żywym planem. Po każdym ukończonym punkcie zmień `[ ]` na `[x]` i dopisz jedno zdanie notatki.
-> Zasady pracy: `AGENTS.md`. Wersja 1.0.0 = tag `v1.0.0`, 1.1.0 = `v1.1.0`, 1.1.1 = `v1.1.1`, 1.2.0 = `v1.2.0`, 1.3.0 = `v1.3.0`, 1.4.0 = `v1.4.0`, 1.4.1 = `v1.4.1`, 1.5.0 = `165eb1a`/`b67f6af`, 1.6.0 = `80bbf84`, 1.7.0 = „Żywy Labirynt i Dostępność”. Kolejne zmiany planuj jako `v1.8.0`.
+> Zasady pracy: `AGENTS.md`. Wersja 1.0.0 = tag `v1.0.0`, 1.1.0 = `v1.1.0`, 1.1.1 = `v1.1.1`, 1.2.0 = `v1.2.0`, 1.3.0 = `v1.3.0`, 1.4.0 = `v1.4.0`, 1.4.1 = `v1.4.1`, 1.5.0 = `165eb1a`/`b67f6af`, 1.6.0 = `80bbf84`, 1.7.0 = `8efe198` („Żywy Labirynt i Dostępność”), 1.7.1 = „Kapsuły w Nowych Realiach” (znacznik wersji w ustawieniach, rebalans 6 kapsuł, własny wygląd każdej kapsuły). Kolejne zmiany planuj jako `v1.8.0`.
+
+## Wydanie 1.7.1 — „Kapsuły w Nowych Realiach” (ZREALIZOWANE)
+
+Cel: dostosować 6 kapsuł startowych do systemów z 1.6.0/1.7.0 (Precyzja, Zen, Ascension, kombosy mocy), poprawić drobne niedogodności (darmowy przerzut Kolekcjonera, ceny w automacie) i nadać każdej kapsule rozpoznawalny wygląd oraz kolor, a w ustawieniach pokazać aktualną wersję gry.
+
+- [x] **1. Znacznik wersji w ustawieniach (`index.html`, `src/styles.css`, `src/main.js`)** — stopka panelu ustawień (`#settingsVersion` w `.settings-version`) pokazuje numer wersji czytany dynamicznie z `PWA_CACHE_NAME` (`v1.7.1`), więc nie trzeba go aktualizować ręcznie; pilnuje tego test `v171.test.mjs` oraz krok 4 e2e.
+- [x] **2. Kapsuły w trybach Precyzja i Zen + Ascension w Precyzji (`src/engine.js`, `src/main.js`)** — kapsuły są akceptowane w `roguelite`, `daily`, `precision` i `zen` (nadal ignorowane w `classic` i `bossrush`), `Game`/`loadSnapshot` przywracają kapsułę i seed planszy w tych trybach, a `precision` obsługuje progresywny Ascension 0–10 (menu, `startRun`, `refreshMenu`, losowy seed).
+- [x] **3. Kompensata Klasyka w Precyzji (`src/meta.js`, `src/engine.js`)** — w trybie Precyzja kapsuła Klasyk zamienia startową tarczę na **+0,8 s nietykalności na starcie fali** (`startInvuln`), a `prepareLevel` wymusza `hasShield = false`, dzięki czemu kontrakt `noShieldBreak` nie jest oferowany; opis kapsuły zaktualizowany.
+- [x] **4. Kolekcjoner: darmowy przerzut (`src/main.js`)** — przycisk `#btnFreeReroll` i `draftFreeReroll()` respektują okresowy darmowy przerzut (`draftFreeReroll > 0`) nawet po wykorzystaniu zwykłego darmowego przerzutu; przycisk jest aktywny, dopóki została choć jedna darmowa próba.
+- [x] **5. Automat: ceny z podłogą (`src/shop.js`)** — `shopCost()` używa `Math.max(1, Math.floor(cost × (1 − zniżka)))` zamiast zaokrąglania w górę, więc rabaty Inżyniera i wydarzeń dają przewidywalne, całkowite ceny (min. 1 żeton).
+- [x] **6. Widmo: kara `frenzyStorm` (`src/engine.js`)** — `frenzyDurationMult` dopisany do `MUTATOR_PENALTY_KEYS`, więc odporność Widma o połowę zmniejsza karę do czasu trwania Szału w `frenzyStorm` (−0,15 → −0,075), pozostawiając nietknięty bonus +0,3 do ładowania Szału.
+- [x] **7. Wygląd i kolory 6 kapsuł (`src/meta.js`, `src/renderer.js`)** — każda kapsuła ma własny `look` (`hi`, `pac`, `deep`, `rim`, `glow`, `trail`, `accent`, `motif`, `paletteAware`) i `characterLookFor(id, palette)`:
+  - Klasyk — klasyczna żółć (podąża za wybraną paletą kosmetyczną), motyw `classic`;
+  - Głodny — pomarańczowy `#ff8a3d`, motyw `chomp` (szersza paszcza);
+  - Inżynier — cyjan `#3ff2ff`, motyw `antenna` (wysięgnik z żółtą żarówką);
+  - Widmo — fiolet `#b58cff`, motyw `wisp` (półprzezroczyste ciało + 3 dryfujące duszki);
+  - Kolekcjoner — róż `#ff7be8`, motyw `orbit` (3 krążące romby);
+  - Alchemik — mięta `#8dffdc`, motyw `prism` (3 krążące trójkąty).
+  Motywy rysowane płasko (zero `shadowBlur`), poświaty i ślady korzystają z kolorów `look`.
+- [x] **8. Testy i wydanie 1.7.1** — nowy plik `tests/v171.test.mjs` (8 testów), aktualizacja `tests/v11-modules.test.mjs` (podłoga cen) i `tools/e2e.mjs` (wersja w stopce ustawień, cache z `package.json`), **272/272 testów** w 17 plikach, `npm run pwa-versions`, `npm run offline` (40 modułów / 1802 KB), cache PWA `neon-chomp-v1.7.1`, `e2e 15/15`, `visual 6/6`, commit + tag `v1.7.1` + zip.
 
 ## Wydanie 1.7.0 — „Żywy Labirynt i Dostępność” (ZREALIZOWANE)
 
@@ -76,7 +96,9 @@ Cel: **oprawa dźwiękowa na długie sesje** — muzyka mniej generyczna i nie m
 
 ## Stan bieżący (aktualizuj na końcu sesji)
 
-- Faza: **1.7.0 — UKOŃCZONE** (`264/264` testów w 16 plikach, `e2e 15/15`, `visual 6/6`, offline 40 modułów / `1795 KB`, cache PWA `neon-chomp-v1.7.0`). Poprzednie wydanie: **1.6.0** (`80bbf84`). Kolejny plan: **1.8.0**.
+- Faza: **1.7.1 — UKOŃCZONE** (`272/272` testów w 17 plikach, `e2e 15/15`, `visual 6/6`, offline 40 modułów / `1802 KB`, cache PWA `neon-chomp-v1.7.1`). Poprzednie wydanie: **1.7.0** (`8efe198`). Kolejny plan: **1.8.0**.
+- v1.7.1: „Kapsuły w Nowych Realiach” — znacznik wersji w ustawieniach (`#settingsVersion` z `PWA_CACHE_NAME`), kapsuły w trybach `precision`/`zen`, Ascension w `precision`, kompensata Klasyka w Precyzji (+0,8 s startowej nietykalności zamiast tarczy, brak kontraktu `noShieldBreak`), darmowy przerzut Kolekcjonera (`draftFreeReroll`), podłoga cen w automacie (`Math.floor`), Widmo z połowioną karą `frenzyStorm` do czasu Szału, własne kolory i motywy 6 kapsuł (`characterLookFor`, `drawPacMotif`); 272 testy (17 plików), offline 40 modułów (1802 KB), cache PWA `neon-chomp-v1.7.1`.
+- v1.7.0: „Żywy Labirynt i Dostępność” — Złoty Kurier, Strefa Przeciążenia 2×, telegraf fazy 2 bossa + pipsy pancerza, tryb daltonizmu + skala UI 90/100/115%, akcenty architektoniczne biomów w `staticLayer`, 1-rzędowy pasek 6 trybów, `KONTYNUUJ`+`START` obok siebie, `.character-detail` 84px; 264 testy (16 plików), offline 40 modułów (1795 KB), cache PWA `neon-chomp-v1.7.0`.
 - v1.6.0: „Synergie Mocy i Nowe Tryby” — poprawka 1-shotowania bossów (`hitCooldown = 0.85`), 10 podwójnych kombosów mocy (`POWER_COMBOS`), 2 nowe tryby (`precision`, `zen`, siatka 3×2), medale wyzwań tygodniowych (`WEEKLY_MEDALS`), balans 14 mocy i 6 kapsuł; offline 40 modułów (1775 KB), cache PWA `neon-chomp-v1.6.0` (68 pozycji / 67 wersjonowanych).
 - v1.5.0: „Mistrz Labiryntu” — generator labiryntów Polyomino (kolumny 2–3-kratkowe, `maxSlab = 10`, 0 ślepych zaułków, 0 filarów 1×1, 0/150 błędów, 8,29 ms/planszę), startowa arena 24×25 na Fali 1 w Roguelite Asc 0 z łagodniejszym tempem, panel 3 mocy pod wskaźnikiem Szału (`Shift`/`1`–`3`), czysty suchy miks audio (IR −77%, delay na siatce), optymalizacja renderera/DOM/FX (Layout −60…−87%), 29 ewolucji, **78 synergii** (66 par + 12 triów, **Build-Focus Slot**, `getCardSynergyPreview`, `synergyActivated`), cap Ascension 6–10 (`<= 10.8`, Moc `>= 2.8 s`), 3 rotujące misje biegowe (`BOUNTY_DEFS`), mistrzostwo kapsuł (`★`/`A{n}`), interaktywna siatka Kodeksu, Endless Sparks, 7 wydarzeń, 9 kontraktów, 6 pozycji automatu, 6 kapsuł startowych, 24 osiągnięcia (640 Iskier), 18 kosmetyków (Ślady Pac-Mana w rendererze), Kodeks, passa dzienna, historia tygodniowa, hitstop, `nearMiss`, poprawka `loadSnapshot` dla numerycznego `rngState`, `src/ui/retention-view.js`; 253 testy (15 plików), offline 40 modułów (1712 KB), cache PWA `neon-chomp-v1.5.0` (68 pozycji / 67 wersjonowanych).
 - v1.4.1: poprawka generatora labiryntów proceduralnych — tunele jednoklatkowe bez bloków 2×2 i „pomieszczeń”, jedna spójna sieć korytarzy (wszystkie pelety osiągalne), budżety peletów 270–365 / 400–530 / 555–735 per rozmiar, dokładnie jeden tunel teleportujący, limit ślepych zaułków, ścisły `validateProceduralMaze` z ponawianiem budowy, mniejsze aureole sprite'ów; 230 testów, offline 39 modułów, cache PWA `neon-chomp-v1.4.1`.
@@ -89,10 +111,10 @@ Cel: **oprawa dźwiękowa na długie sesje** — muzyka mniej generyczna i nie m
 - v1.4.0: commit `v1.4.0` na `main` (szczegóły w tagu), tag `v1.4.0`, release na GitHubie (oprawa dźwiękowa: 6 stylów A–F, kompilator utworów 12–16 taktów, nowe barwy, mikser z kompresorem/trimem/pumpem/reverberem/delayem/limiterem, warstwa Szału, 228 testów, offline 39 modułów).
 - v1.4.1: commit `v1.4.1` na `main` (szczegóły w tagu), tag `v1.4.1`, release na GitHubie (poprawka generatora labiryntów: tunele 1-klatkowe, pełna osiągalność, budżety peletów per rozmiar, jeden tunel wrap, limit ślepych zaułków, przycięte aureole sprite'ów, 230 testów, offline 39 modułów).
 - Repo: https://github.com/0DarKorn0/neon-chomp (branch `main`).
-- Testy: **264/264** (`node --test`, 16 plików `tests/*.test.mjs` + `helpers.mjs`) + **e2e 15/15** (`npm run e2e`, Chromium, zero zależności) + **visual 6/6** (`npm run visual`, 6 viewportów).
-- Bundel offline: `neon-chomp-offline.html` — 40 modułów (w tym 6 `src/ui/*.js` oraz `v12.js`/`v13.js`), ok. 1,75 MB (1795 KB), zgodny ze źródłami (`npm run offline`; test `offline.test.mjs`). Działa z `file://` bez requestów sieciowych.
+- Testy: **272/272** (`node --test`, 17 plików `tests/*.test.mjs` + `helpers.mjs`) + **e2e 15/15** (`npm run e2e`, Chromium, zero zależności) + **visual 6/6** (`npm run visual`, 6 viewportów).
+- Bundel offline: `neon-chomp-offline.html` — 40 modułów (w tym 6 `src/ui/*.js` oraz `v12.js`/`v13.js`), ok. 1,8 MB (1802 KB), zgodny ze źródłami (`npm run offline`; test `offline.test.mjs`). Działa z `file://` bez requestów sieciowych.
 - QA w przeglądarce (poza repo, `%TEMP%\opencode\neon-cdp\`): `npm run visual` 6 viewportów (1024×768, 1280×720, 1440×900, 1600×900, 1920×1080, 2560×1440) + QA audio v1.4 (`audio-qa-v14.mjs`, `audio-qa-v14b.mjs`): wszystkie 8 utworów w Chromium (poziomy RMS po limiterze −15,27…−13,50 dB, szczyty −3,89…−2,28 dB, zero błędów), Szał na `boss` i `harbor`, przełączanie utworów (natychmiastowe i na granicy 16 kroków), przewinięcie pętli wszystkich 8 utworów, transport (pauza 0,3×, wyłączenie muzyki, stop/start, mute), 41 SFX bez błędów. QA labiryntu v1.4.1 (`maze-sweep.mjs`: 432 plansz strict OK; `maze-sim.mjs`: 36 000 klatek symulacji, 0 wejść środka encji w ścianę; `maze-qa-v141.mjs`/`maze-qa-v141b.mjs`: seed 97D80W w Chromium, strict `[]`, 0 wall-hitów, przechwycony crop sprite'ów w korytarzach).
-- Ostatnia aktualizacja: wydanie 1.5.0 („Mistrz Labiryntu”) + szlify po feedbacku (czystsze audio, optymalizacja DOM/renderera/FX, startowa arena 24×25 na Fali 1, intuicyjny dock 3 mocy), testy 250/250, e2e 15/15, visual 6/6, dokumentacja i offline zaktualizowane.
+- Ostatnia aktualizacja: wydanie 1.7.1 („Kapsuły w Nowych Realiach”) — znacznik wersji w ustawieniach, rebalans kapsuł w trybach Precyzja/Zen i Ascension, kompensata Klasyka, darmowy przerzut Kolekcjonera, podłoga cen w automacie, kara Widma, kolory i motywy 6 kapsuł; testy 272/272 w 17 plikach, e2e 15/15, visual 6/6, offline 40 modułów (1802 KB), dokumentacja zaktualizowana.
 
 ## Dodatkowe wymagania zgłoszone przez użytkownika (poza listą 29)
 

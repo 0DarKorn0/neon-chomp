@@ -1,7 +1,7 @@
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-export const PWA_CACHE_NAME = 'neon-chomp-v1.7.0';
+export const PWA_CACHE_NAME = 'neon-chomp-v1.7.1';
 
 export const PWA_ASSETS = Object.freeze([
   './',
@@ -75,13 +75,13 @@ export const PWA_ASSETS = Object.freeze([
 ]);
 
 export const PWA_ASSET_VERSIONS = Object.freeze({
-  './': 'd4515251e7',
-  './index.html': 'd4515251e7',
+  './': '53578bbd88',
+  './index.html': '53578bbd88',
   './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': '29fbe8e271',
-  './src/styles.css': 'f6bb208561',
-  './src/engine.js': 'b508a31edc',
-  './src/renderer.js': 'b05cef5578',
+  './src/main.js': '5809d57875',
+  './src/styles.css': '86be883e62',
+  './src/engine.js': '2eb633c35b',
+  './src/renderer.js': '40ef15b426',
   './src/audio.js': '2a49198b76',
   './src/fx.js': 'aa9e4dfb44',
   './src/constants.js': '5749a2464c',
@@ -100,18 +100,18 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
   './src/augments/v12.js': 'd75232df25',
   './src/augments/v13.js': '24803af0e7',
   './src/modes.js': '3a8a60ba73',
-  './src/meta.js': '05017220ad',
+  './src/meta.js': 'b2002b2193',
   './src/pacts.js': '204351b735',
   './src/contracts.js': '2a339c736a',
   './src/events.js': '9e3431211f',
   './src/cosmetics.js': '8c2874190c',
-  './src/shop.js': '9c8851fffe',
+  './src/shop.js': 'a15af970cc',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
   './src/i18n.js': 'aca233bb21',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': 'b3d4c31e7c',
+  './src/pwa.js': 'd961afb5af',
   './src/abilities.js': 'a255b06586',
   './src/ui/format.js': '79b4d840c5',
   './src/ui/tutorial.js': '75632785ec',
