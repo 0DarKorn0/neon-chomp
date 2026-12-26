@@ -4,7 +4,7 @@
 
 Eat dots, outsmart ghosts, chain Neon Frenzy combos and build a run-defining deck of augments. The game has no final wave: distance and score are what count.
 
-![version](https://img.shields.io/badge/version-1.7.1-ffe14a) ![tests](https://img.shields.io/badge/tests-278%2F278-3ff2ff) ![license](https://img.shields.io/badge/license-MIT-ff4f6d)
+![version](https://img.shields.io/badge/version-1.7.2-ffe14a) ![tests](https://img.shields.io/badge/tests-278%2F278-3ff2ff) ![license](https://img.shields.io/badge/license-MIT-ff4f6d)
 
 ## Play now
 
