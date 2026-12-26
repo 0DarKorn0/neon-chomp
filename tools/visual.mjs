@@ -594,10 +594,14 @@ async function main() {
           const c = content.getBoundingClientRect();
           const best = overlay.querySelector('.menu-best').getBoundingClientRect();
           const start = document.getElementById('btnStart').getBoundingClientRect();
+          const o = overlay.getBoundingClientRect();
+          const cab = document.querySelector('.cabinet').getBoundingClientRect();
           return {
             vh: window.innerHeight,
             docW: document.documentElement.scrollWidth,
             vw: window.innerWidth,
+            overlay: { top: o.top, bottom: o.bottom, left: o.left, right: o.right, position: getComputedStyle(overlay).position },
+            cabinet: { top: cab.top, bottom: cab.bottom, left: cab.left, right: cab.right },
             content: { top: c.top, bottom: c.bottom },
             best: { top: best.top, bottom: best.bottom },
             start: { top: start.top, bottom: start.bottom },
@@ -609,6 +613,13 @@ async function main() {
         assert.ok(expanded.content.top >= -1, label + ': expanded menu top visible (' + expanded.content.top.toFixed(1) + ')');
         assert.ok(expanded.best.bottom <= expanded.vh + 1, label + ': expanded menu footer inside viewport (' + expanded.best.bottom.toFixed(1) + ' > ' + expanded.vh + ')');
         assert.ok(expanded.start.bottom <= expanded.vh + 1, label + ': expanded menu start button inside viewport');
+        if (vp.width >= 1200) {
+          assert.equal(expanded.overlay.position, 'absolute', label + ': menu stays inside the arcade cabinet');
+          assert.ok(expanded.overlay.left >= expanded.cabinet.left - 1 && expanded.overlay.right <= expanded.cabinet.right + 1, label + ': menu overlay inside cabinet horizontally');
+          assert.ok(expanded.overlay.top >= expanded.cabinet.top - 1 && expanded.overlay.bottom <= expanded.cabinet.bottom + 1, label + ': menu overlay inside cabinet vertically');
+          assert.ok(expanded.best.bottom <= expanded.overlay.bottom + 1, label + ': expanded footer stays inside the CRT screen');
+          assert.ok(expanded.content.bottom <= expanded.overlay.bottom + 1, label + ': expanded content stays inside the CRT screen');
+        }
         if (expanded.scrollH <= expanded.clientH + 1) {
           assert.ok(expanded.content.bottom <= expanded.vh + 1, label + ': expanded menu content inside viewport');
         }

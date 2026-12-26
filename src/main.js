@@ -938,6 +938,7 @@ function setMenuMessage(text) {
   if (!E.menuMessage) return;
   E.menuMessage.textContent = ui.menuMessageText;
   E.menuMessage.hidden = !ui.menuMessageText;
+  fitMenuToScreen();
 }
 
 function renderCharacterDetail(id) {
@@ -964,6 +965,7 @@ function renderCharacterDetail(id) {
       </span>
       ${lockLine}${flavorLine}
     </span>`;
+  fitMenuToScreen();
 }
 
 // ---------------------------------------------------------------------------
@@ -995,6 +997,33 @@ function renderAscensionDetail(level) {
     <strong class="asc-detail-title">${lv} • ${escapeHtml(loc('ascension', asc, 'name'))}</strong>
     <span class="asc-detail-desc">${escapeHtml(loc('ascension', asc, 'desc'))}</span>
     ${lockLine}`;
+  fitMenuToScreen();
+}
+
+/**
+ * Keep the whole menu inside the arcade cabinet screen. When descriptions
+ * expand (Ascension, capsule, mode note) the content is scaled down just
+ * enough to stay inside the CRT bezel; no full-window overlay, no clipping.
+ * The mobile/short breakpoint (fixed overlay) keeps normal scrolling.
+ */
+function fitMenuToScreen() {
+  const overlay = E.menuOverlay;
+  if (!overlay || overlay.hidden) return;
+  const content = overlay.querySelector('.menu-content');
+  if (!content) return;
+  const style = window.getComputedStyle(overlay);
+  if (style.position !== 'absolute') {
+    if (content.style.zoom) content.style.zoom = '';
+    return;
+  }
+  content.style.zoom = '';
+  const padTop = parseFloat(style.paddingTop) || 0;
+  const padBottom = parseFloat(style.paddingBottom) || 0;
+  const available = overlay.clientHeight - padTop - padBottom;
+  const needed = content.scrollHeight;
+  if (!available || needed <= available + 0.5) return;
+  const scale = Math.max(0.6, available / needed);
+  content.style.zoom = scale.toFixed(4);
 }
 
 function updateAscensionChips() {
@@ -1198,6 +1227,7 @@ function refreshMenu() {
       E.btnContinue.setAttribute('aria-label', `${label}: ${detail}`);
     }
   }
+  fitMenuToScreen();
 }
 
 function modeShortLabel(id) {
@@ -1299,6 +1329,7 @@ function setOverlay(name) {
     node.hidden = !on;
     if (DIALOG_OVERLAYS.has(key)) node.setAttribute('aria-modal', on ? 'true' : 'false');
   }
+  if (next === 'menu') fitMenuToScreen();
   if (!next) {
     blurActive();
     return;
@@ -6398,6 +6429,7 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, renderer.dprCap));
     if (Math.abs(dpr - renderer.dpr) > 0.01) renderer.resize();
+    fitMenuToScreen();
   });
 }
 
@@ -6532,6 +6564,7 @@ function init() {
     document.fonts.load('400 28px Bungee').catch(() => {});
     document.fonts.load('700 14px "Saira Condensed"').catch(() => {});
     document.fonts.load('700 11px "Space Mono"').catch(() => {});
+    document.fonts.ready.then(() => fitMenuToScreen()).catch(() => {});
   }
   // PWA extras are strictly additive: manifest links and the service worker
   // are only installed when served over http(s); file:// stays self-contained.
