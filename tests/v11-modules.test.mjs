@@ -217,7 +217,7 @@ test('meta: default save has every v1.1 field and normalises garbage', () => {
   assert.equal(old.bestWave, 7);
   assert.equal(old.runs, 3);
   assert.equal(old.muted, true);
-  assert.equal(old.settings.lang, 'pl');
+  assert.equal(old.settings.lang, 'en');
   assert.equal(old.character, 'classic');
   // Corrupt numeric fields fall back / clamp.
   const bad = normalizeSave({
@@ -232,7 +232,12 @@ test('meta: default save has every v1.1 field and normalises garbage', () => {
   assert.equal(bad.character, 'classic');
   assert.equal(bad.settings.musicVol, 1);
   assert.equal(bad.settings.sfxVol, 0);
-  assert.equal(bad.settings.lang, 'pl');
+  assert.equal(bad.settings.lang, 'en');
+  // Old saves always stored the former Polish default; only an explicit
+  // language choice survives the switch to English as the default.
+  assert.equal(sanitizeSettings({ lang: 'pl' }).lang, 'en');
+  assert.equal(sanitizeSettings({ lang: 'pl', langExplicit: true }).lang, 'pl');
+  assert.equal(DEFAULT_SETTINGS.lang, 'en');
   assert.equal(bad.settings.keys.up, 'KeyW');
   assert.equal(bad.settings.keys.dash, DEFAULT_KEYS.dash);
   assert.equal(sanitizeSettings({ highContrast: 1, bigHud: 'yes', vibration: false }).highContrast, true);
@@ -672,10 +677,11 @@ test('i18n: PL and EN tables share every key and selectors point at real strings
   }
   for (const key of Object.values(UI_TEXT_SELECTORS)) assert.ok(key in STRINGS.pl, `selector key ${key}`);
   assert.equal(normalizeLang('en'), 'en');
-  assert.equal(normalizeLang('fr'), 'pl');
+  assert.equal(normalizeLang('pl'), 'pl');
+  assert.equal(normalizeLang('fr'), 'en');
   assert.equal(translate('en', 'menu.start'), 'START GAME');
   assert.equal(translate('pl', 'menu.start'), 'ROZPOCZNIJ GRĘ');
-  assert.equal(translate('xx', 'menu.start'), 'ROZPOCZNIJ GRĘ');
+  assert.equal(translate('xx', 'menu.start'), 'START GAME');
   assert.equal(translate('en', 'missing.key', 'fallback'), 'fallback');
   const t = makeTranslator('en');
   assert.equal(t('pause.resume'), 'RESUME');

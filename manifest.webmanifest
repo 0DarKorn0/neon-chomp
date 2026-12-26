@@ -1,14 +1,14 @@
 {
   "name": "NEON CHOMP",
   "short_name": "NEON CHOMP",
-  "description": "Neonowy roguelite inspirowany Pac-Manem: Puls Szału, augmenty, kryształy i bossy.",
+  "description": "Neon Pac-Man roguelite with Frenzy Pulse, augments, crystals and bosses.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0b0a1f",
   "theme_color": "#05030f",
-  "lang": "pl",
+  "lang": "en",
   "icons": [
     {
       "src": "./assets/icon-192.png",

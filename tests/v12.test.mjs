@@ -462,7 +462,7 @@ test('ui/tutorial: six bilingual steps with v1.2 copy and clamped navigation', (
   assert.equal(TUTORIAL_STEPS.en.length, 6);
   assert.equal(tutorialSteps('pl'), TUTORIAL_STEPS.pl);
   assert.equal(tutorialSteps('en'), TUTORIAL_STEPS.en);
-  assert.equal(tutorialSteps('de'), TUTORIAL_STEPS.pl, 'unknown language falls back to PL');
+  assert.equal(tutorialSteps('de'), TUTORIAL_STEPS.en, 'unknown language falls back to the English default');
   for (const lang of ['pl', 'en']) {
     for (const step of tutorialSteps(lang)) {
       assert.ok(step.title.length > 4 && step.text.length > 40);

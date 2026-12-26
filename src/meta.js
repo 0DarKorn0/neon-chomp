@@ -32,7 +32,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sfxVol: 0.9,
   musicOn: true,
   reduceFx: false,
-  lang: 'pl',
+  lang: 'en',
+  langExplicit: false,
   vibration: true,
   touchSwap: false,
   highContrast: false,
@@ -117,7 +118,10 @@ export function sanitizeSettings(raw) {
   base.sfxVol = toNum(raw.sfxVol, base.sfxVol, 0, 1);
   base.musicOn = raw.musicOn === undefined ? base.musicOn : !!raw.musicOn;
   base.reduceFx = !!raw.reduceFx;
-  base.lang = raw.lang === 'en' ? 'en' : 'pl';
+  base.langExplicit = raw.langExplicit === true;
+  // English is the default. Older saves always stored lang:'pl' because it was
+  // the old default; only keep Polish when the player explicitly chose it.
+  base.lang = base.langExplicit && raw.lang === 'pl' ? 'pl' : 'en';
   base.vibration = raw.vibration === undefined ? base.vibration : !!raw.vibration;
   base.touchSwap = raw.touchSwap === undefined ? base.touchSwap : !!raw.touchSwap;
   base.highContrast = !!raw.highContrast;

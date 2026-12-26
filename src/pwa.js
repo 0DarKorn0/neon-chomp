@@ -1,7 +1,7 @@
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-export const PWA_CACHE_NAME = 'neon-chomp-v1.7.2';
+export const PWA_CACHE_NAME = 'neon-chomp-v1.7.3';
 
 export const PWA_ASSETS = Object.freeze([
   './',
@@ -76,11 +76,11 @@ export const PWA_ASSETS = Object.freeze([
 ]);
 
 export const PWA_ASSET_VERSIONS = Object.freeze({
-  './': '3b98440275',
-  './index.html': '3b98440275',
-  './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': '621e01c52f',
-  './src/styles.css': '86be883e62',
+  './': '9b134f80db',
+  './index.html': '9b134f80db',
+  './manifest.webmanifest': '3ee7821bc2',
+  './src/main.js': '07e701a810',
+  './src/styles.css': 'f72d8df411',
   './src/engine.js': 'c2ab9c811e',
   './src/renderer.js': '774bbb3c6a',
   './src/audio.js': '2a49198b76',
@@ -101,7 +101,7 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
   './src/augments/v12.js': 'd75232df25',
   './src/augments/v13.js': '24803af0e7',
   './src/modes.js': '3a8a60ba73',
-  './src/meta.js': 'b2002b2193',
+  './src/meta.js': '1adae3df6f',
   './src/pacts.js': '204351b735',
   './src/contracts.js': '680dede148',
   './src/events.js': '9e3431211f',
@@ -109,14 +109,14 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
   './src/shop.js': 'a15af970cc',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
-  './src/i18n.js': '739797f7f8',
-  './src/i18n-content.js': 'b7e0807f8c',
+  './src/i18n.js': '99cccc8f1e',
+  './src/i18n-content.js': '8b383a7c1f',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': '0828de6834',
+  './src/pwa.js': 'c80019d16a',
   './src/abilities.js': '1fbd989e2f',
   './src/ui/format.js': '79b4d840c5',
-  './src/ui/tutorial.js': '75632785ec',
+  './src/ui/tutorial.js': 'd7ed6f08e7',
   './src/ui/event-view.js': '8b86b79234',
   './src/ui/cosmetics-view.js': '5e5b20e5e9',
   './src/ui/stats-view.js': '57a93dce63',
@@ -150,14 +150,14 @@ export const PWA_ASSET_VERSIONS = Object.freeze({
 export const MANIFEST = Object.freeze({
   name: 'NEON CHOMP',
   short_name: 'NEON CHOMP',
-  description: 'Neonowy roguelite inspirowany Pac-Manem: Puls Szału, augmenty, kryształy i bossy.',
+  description: 'Neon Pac-Man roguelite with Frenzy Pulse, augments, crystals and bosses.',
   start_url: './index.html',
   scope: './',
   display: 'standalone',
   orientation: 'any',
   background_color: '#0b0a1f',
   theme_color: '#05030f',
-  lang: 'pl',
+  lang: 'en',
   icons: [
     { src: './assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: './assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

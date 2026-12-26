@@ -55,11 +55,11 @@ export const TUTORIAL_STEPS = Object.freeze({
   ]),
 });
 
-export function tutorialSteps(lang = 'pl') {
-  return TUTORIAL_STEPS[lang === 'en' ? 'en' : 'pl'];
+export function tutorialSteps(lang = 'en') {
+  return TUTORIAL_STEPS[lang === 'pl' ? 'pl' : 'en'];
 }
 
-export function tutorialStepAt(index, lang = 'pl') {
+export function tutorialStepAt(index, lang = 'en') {
   const steps = tutorialSteps(lang);
   const safeIndex = Math.max(0, Math.min(steps.length - 1, Math.floor(Number(index) || 0)));
   return { steps, index: safeIndex, step: steps[safeIndex] };

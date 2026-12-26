@@ -6255,6 +6255,7 @@ function bindEvents() {
   });
   E.setLang.addEventListener('change', () => {
     save.settings.lang = normalizeLang(E.setLang.value);
+    save.settings.langExplicit = true;
     persistSave();
     applySettings();
     refreshMenu();

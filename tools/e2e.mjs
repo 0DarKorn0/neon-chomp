@@ -735,6 +735,8 @@ async function main() {
         ranges: document.querySelectorAll('#settingsOverlay input[type="range"]').length,
         checks: document.querySelectorAll('#settingsOverlay input[type="checkbox"]').length,
         langOptions: document.querySelectorAll('#setLang option').length,
+        defaultLang: document.getElementById('setLang').value,
+        docLang: document.documentElement.lang,
         version: document.getElementById('settingsVersion').textContent.trim(),
       }))()`);
       assert.equal(settings.overlay, 'settings');
@@ -743,6 +745,8 @@ async function main() {
       assert.ok(settings.checks >= 4, 'toggle checkboxes present');
       assert.equal(settings.remaps, 8, '8 remappable actions');
       assert.equal(settings.langOptions, 2, 'PL/EN language options');
+      assert.equal(settings.defaultLang, 'en', 'English is the default language');
+      assert.equal(settings.docLang, 'en', 'document language defaults to English');
       assert.equal(settings.version, `v${PKG.version}`, 'settings footer shows the current version');
       await cdp.evaluate(`document.getElementById('btnCloseSettings').click()`);
       await cdp.waitFor(`document.getElementById('settingsOverlay').hidden`, { label: 'settings closed' });
@@ -759,7 +763,7 @@ async function main() {
       assert.equal(ach.overlay, 'achievements');
       assert.equal(ach.cards, 24, '24 achievements listed');
       assert.equal(ach.icos, 24);
-      assert.match(ach.sparks, /ISKIER/);
+      assert.match(ach.sparks, /SPARKS/);
       await cdp.evaluate(`document.getElementById('btnCloseAchievements').click()`);
       await cdp.waitFor(`document.getElementById('achievementsOverlay').hidden`, { label: 'achievements closed' });
 
@@ -1081,8 +1085,8 @@ async function main() {
       })()`);
       assert.equal(menu.state, 'menu');
       assert.equal(menu.btnDisabled, false);
-      assert.match(menu.btnText, /KONTYNUUJ/);
-      assert.match(menu.btnText, /fala 2/i, 'continue button shows the saved wave');
+      assert.match(menu.btnText, /CONTINUE/);
+      assert.match(menu.btnText, /wave 2/i, 'continue button shows the saved wave');
       assert.ok(menu.active, 'activeRun persisted in localStorage');
       assert.equal(menu.active.v, 1);
       assert.equal(menu.active.mode, 'roguelite');
@@ -1195,9 +1199,18 @@ async function main() {
         ['altar', 'bet', 'shrine', 'forge', 'casino', 'rift', 'merchant'].includes(ev.offerId),
         `known event rolled (${ev.offerId})`,
       );
-      assert.equal(ev.title, ev.offerName);
+      const eventTitles = {
+        altar: 'Altar of Curses',
+        bet: 'Wager for Life',
+        shrine: 'Shrine',
+        forge: 'Neon Forge',
+        casino: 'Spectre Casino',
+        rift: 'Time Rift',
+        merchant: 'Wandering Merchant',
+      };
+      assert.equal(ev.title, eventTitles[ev.offerId], 'event title is localised to English');
       assert.ok(ev.title.length > 3 && ev.desc.length > 20);
-      assert.match(ev.kicker, /WYDARZENIE MIĘDZY FALAMI/);
+      assert.match(ev.kicker, /INTER-WAVE EVENT/);
       assert.equal(ev.choices.length, 3);
       assert.deepEqual(ev.choices.map((c) => c.id), ev.offerChoices);
       assert.ok(ev.choices.every((c) => c.label.length > 2 && c.desc.length > 4), 'every choice is labelled');
@@ -1300,8 +1313,8 @@ async function main() {
           buyDisabled: document.querySelector('#cosmeticsGrid [data-cosmetic-card="ember"] button[data-cosmetic-action="buy"]')?.disabled,
         };
       })()`);
-      assert.equal(shop.title, 'SZATA NEONÓW');
-      assert.match(shop.sparks, /500 ISKIER/);
+      assert.equal(shop.title, 'NEON WARDROBE');
+      assert.match(shop.sparks, /500 SPARKS/);
       assert.equal(shop.groups, 4, 'palettes, frames, cabinet themes and trails');
       assert.equal(shop.cards, 18);
       assert.equal(shop.equipped, 4, 'one equipped item per category');
@@ -1348,7 +1361,7 @@ async function main() {
         };
       })()`);
       assert.equal(after.sparks, 200, '500 - 60 - 80 - 160');
-      assert.match(after.sparksLine, /200 ISKIER/);
+      assert.match(after.sparksLine, /200 SPARKS/);
       assert.deepEqual(after.owned, [
         'default',
         'ember',
@@ -1393,7 +1406,7 @@ async function main() {
       })()`);
       assert.equal(poor.buyButtons, 11, 'all 14 paid items minus 3 bought still unowned');
       assert.equal(poor.disabled, 11, 'every remaining item is disabled at 20 sparks');
-      assert.match(poor.mintLabel, /BRAKUJE 55/);
+      assert.match(poor.mintLabel, /55.*SHORT/);
       assert.equal(poor.mintDisabled, true);
       assert.equal(poor.rejectedOk, false);
       assert.equal(poor.rejectedReason, 'sparks');
@@ -1434,7 +1447,7 @@ async function main() {
       assert.equal(boot.theme, 'theme-reactor');
       assert.equal(boot.accent, '#ff8a3d');
       assert.match(boot.menuSparks, /200/);
-      assert.match(boot.menuSparks, /ISKIER/);
+      assert.match(boot.menuSparks, /SPARKS/);
       assert.equal(boot.sparks, 200);
       assert.deepEqual(boot.equipped, {
         palette: 'ember',

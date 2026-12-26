@@ -4,7 +4,7 @@
 
 Eat dots, outsmart ghosts, chain Neon Frenzy combos and build a run-defining deck of augments. The game has no final wave: distance and score are what count.
 
-![version](https://img.shields.io/badge/version-1.7.2-ffe14a) ![tests](https://img.shields.io/badge/tests-278%2F278-3ff2ff) ![license](https://img.shields.io/badge/license-MIT-ff4f6d)
+![version](https://img.shields.io/badge/version-1.7.3-ffe14a) ![tests](https://img.shields.io/badge/tests-278%2F278-3ff2ff) ![license](https://img.shields.io/badge/license-MIT-ff4f6d)
 
 ## Play now
 
@@ -32,7 +32,7 @@ On Windows you can also double-click `start.cmd` (local) or `start-lan.cmd` (LAN
 - **Worlds & ghosts:** 6 biomes, 18 ghosts (including 4 bosses and 2 mini-bosses) and board hazards.
 - **Roguelite systems:** procedural seeded mazes, 16 mutators, 7 inter-wave events, 9 wave contracts, a 6-item shop, pacts (curse for a legendary augment), run save/resume, replays and a PNG score card.
 - **Progression:** Ascension 0–10 with a victory screen after wave 12 (then endless), 24 achievements + 3 rotating missions, Sparks and 18 cosmetics, 6 starter capsules with mastery, per-mode stats and a Codex.
-- **PL / EN:** full Polish and English interface and content.
+- **PL / EN:** full English and Polish interface and content. English is the default; switch to Polish in Settings.
 - **PWA-ready:** installable with per-file cache versioning when served over `http(s)`.
 
 Everything runs on **Canvas 2D + Web Audio + ES modules** with zero runtime dependencies. Visual style: a riso-arcade poster on a CRT cabinet, using the Bungee, Saira Condensed and Space Mono fonts (bundled with OFL licenses).

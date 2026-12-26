@@ -6,12 +6,12 @@
 
 export const CONTENT_EN = Object.freeze({
   rarities: {
-    common: 'COMMON',
-    rare: 'RARE',
-    epic: 'EPIC',
-    legendary: 'LEGENDARY',
-    evolution: 'EVOLUTION',
-    overdrive: 'OVERDRIVE',
+    common: { name: 'COMMON' },
+    rare: { name: 'RARE' },
+    epic: { name: 'EPIC' },
+    legendary: { name: 'LEGENDARY' },
+    evolution: { name: 'EVOLUTION' },
+    overdrive: { name: 'OVERDRIVE' },
   },
   upgrades: {
     turbo: { name: 'Turbo Heels', desc: '+7% Pac-Man speed.', flavor: 'Your legs know where to turn.' },

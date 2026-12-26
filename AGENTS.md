@@ -19,7 +19,8 @@ Najpierw przeczytaj `AGENTS.md`, potem `ROADMAP.md` (aktualny plan i status), a 
 - Wersja `1.6.0` („Synergie Mocy i Nowe Tryby”: poprawka 1-shotowania bossów `hitCooldown = 0.85`, 10 podwójnych kombosów mocy `POWER_COMBOS`, 2 nowe tryby `precision` i `zen` w siatce 3×2, medale wyzwań tygodniowych `WEEKLY_MEDALS`, balans 14 mocy i 6 kapsuł, commit `80bbf84`).
 - Wersja `1.7.0` („Żywy Labirynt i Dostępność”: Złoty Kurier, Strefa Przeciążenia 2×, telegraf fazy 2 bossa + pipsy pancerza, tryb daltonizmu + skala UI 90/100/115%, akcenty architektoniczne biomów w `staticLayer`, 1-rzędowy pasek 6 trybów, `KONTYNUUJ`+`START` obok siebie, `.character-detail` 84px, cache PWA `neon-chomp-v1.7.0`, offline 40 modułów / 1795 KB, 264 testy w 16 plikach), commit `8efe198`.
 - Wersja `1.7.1` („Kapsuły w Nowych Realiach”: znacznik wersji `#settingsVersion` w ustawieniach czytany z `PWA_CACHE_NAME`, kapsuły w trybach `precision`/`zen`, Ascension w `precision`, kompensata Klasyka w Precyzji (+0,8 s startowej nietykalności zamiast tarczy, bez kontraktu `noShieldBreak`), darmowy przerzut Kolekcjonera (`draftFreeReroll`), podłoga cen w automacie (`Math.floor`), Widmo z połowioną karą `frenzyStorm` do czasu Szału, własne kolory i motywy 6 kapsuł (`characterLookFor`, `drawPacMotif`), cache PWA `neon-chomp-v1.7.1`, offline 40 modułów / 1802 KB, 272 testy w 17 plikach) jest na `main`, tag `v1.7.1` i release GitHub.
-- Wersja `1.7.2` („Phase Dash + pełne PL/EN”: Dash w stylu Phase Dash — 2 ładunki, zryw 0,24 s ×2,5, nietykalność 0,38 s, ładowanie po 11 kropkach, taran ogłuszający duchy na 1,5 s za +150 pkt; pełna lokalizacja PL/EN treści, HUD, banerów i nakładek z domyślnym polskim; skrócony angielski `README.md`; cache PWA `neon-chomp-v1.7.2`, offline 41 modułów / 1925 KB, 278 testów w 18 plikach) jest na `main`, tag `v1.7.2` i release GitHub. Kolejne zmiany planuj jako `1.8.0` (najpierw zaktualizuj `ROADMAP.md`).
+- Wersja `1.7.2` („Phase Dash + pełne PL/EN”: Dash w stylu Phase Dash — 2 ładunki, zryw 0,24 s ×2,5, nietykalność 0,38 s, ładowanie po 11 kropkach, taran ogłuszający duchy na 1,5 s za +150 pkt; pełna lokalizacja PL/EN treści, HUD, banerów i nakładek; skrócony angielski `README.md`; cache PWA `neon-chomp-v1.7.2`, offline 41 modułów / 1925 KB, 278 testów w 18 plikach) jest na `main`, tag `v1.7.2` i release GitHub.
+- Wersja `1.7.3` (poprawki po 1.7.2: domyślny angielski z migracją starych zapisów i opcjonalnym polskim w ustawieniach, przetłumaczone rzadkości kart, menu na całe okno bez ucinania akcji/stopki przy rozwiniętych opisach; cache PWA `neon-chomp-v1.7.3`, offline 41 modułów, 278 testów w 18 plikach) jest na `main`, tag `v1.7.3` i release GitHub. Kolejne zmiany planuj jako `1.8.0` (najpierw zaktualizuj `ROADMAP.md`).
 
 ## 2. Komendy
 
@@ -35,7 +36,7 @@ npm run e2e            # 15 kroków e2e w Chromium (tools/e2e.mjs, zero zależno
 npm run visual         # testy wizualne CDP na 6 viewportach 1024–2560 (tools/visual.mjs)
 ```
 
-- Stan v1.7.2: **278 testów** w 18 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
+- Stan v1.7.3: **278 testów** w 18 plikach `tests/*.test.mjs` + `helpers.mjs`; `npm run e2e` = 15/15; `npm run visual` = 6/6 viewportów.
 - Po zmianie plików w `src/`, `index.html` lub `assets/` odpal `npm run pwa-versions` (aktualizuje `PWA_ASSET_VERSIONS` w `src/pwa.js`), potem `npm run offline` i testy. `npm test` pilnuje spójności wersji z treścią plików.
 - Node 18+ (w praktyce testowane na Node 24), PowerShell na Windows.
 - **Po każdej zmianie w `src/`, `index.html`, `assets/` lub `index.html`-zależnych plikach: `npm run offline`**, inaczej test `offline.test.mjs` słusznie padnie.

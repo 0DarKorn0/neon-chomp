@@ -1,15 +1,15 @@
 <!doctype html>
 <!-- NEON CHOMP — samodzielna wersja offline. Wygenerowano przez tools/build-offline.mjs; nie edytuj ręcznie. -->
-<html lang="pl">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#05030f" />
     <meta
       name="description"
-      content="NEON CHOMP — neonowy Pac-Man roguelite z Pulsem Szału, 140 augmentami, 22 ewolucjami, proceduralnymi labiryntami, Ascension, wydarzeniami między falami, zapisem biegu i sześcioma zmieniającymi się światami. Zjedz kropki, przechytrz duchy, wpadnij w szał."
+      content="NEON CHOMP - a neon Pac-Man roguelite with Frenzy Pulse, 140 augments, 29 evolutions, procedural mazes, Ascension, inter-wave events, run save and six shifting worlds. Eat dots, outsmart ghosts, go on a frenzy."
     />
-    <title>NEON CHOMP — neonowy Pac-Man roguelite</title>
+    <title>NEON CHOMP - a neon Pac-Man roguelite</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9ImJnIiBjeD0iMzAlIiBjeT0iMjIlIiByPSI5MCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyNDFhNjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDUwMzBmIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJwYWMiIGN4PSIzNSUiIGN5PSIzMCUiIHI9IjgwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmJkNiIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjZmZlMTRhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2ZmOWYwYSIvPgogICAgPC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjYmcpIi8+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJlZTlmZiIgc3Ryb2tlLW9wYWNpdHk9Ii40NSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSI0IDUiLz4KICA8cGF0aCBkPSJNMzIgMzIgNTcgMjEuN0EyNyAyNyAwIDEgMCA1NyA0Mi4zTDMyIDMyWiIgZmlsbD0idXJsKCNwYWMpIi8+CiAgPGNpcmNsZSBjeD0iMzQiIGN5PSIyMSIgcj0iMy4yIiBmaWxsPSIjMTYxMzM1Ii8+CiAgPGNpcmNsZSBjeD0iNDIiIGN5PSI1MCIgcj0iMi42IiBmaWxsPSIjZmY0ZmQ4Ii8+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI1MSIgcj0iMiIgZmlsbD0iI2ZmN2JlOCIvPgo8L3N2Zz4K" />
     <style>
 /* ==========================================================================
@@ -13051,6 +13051,41 @@ html[data-ui-scale='115'] {
   }
 }
 
+/* ==========================================================================
+   NEON CHOMP v1.7.3 - menu uses the full window so expanding descriptions
+   (Ascension, starter capsule, mode note) never clips the actions or footer.
+   ========================================================================== */
+.overlay-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(14px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
+  border-radius: 0;
+  overflow-y: auto;
+  background: radial-gradient(circle at 50% 28%, rgba(30, 18, 82, 0.97), rgba(4, 3, 15, 0.985) 78%);
+}
+
+.overlay-menu .menu-content.menu-content-v11 {
+  margin: auto;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+@media (max-height: 800px) {
+  .overlay-menu .menu-content-v11 .menu-features {
+    display: none;
+  }
+}
+
+@media (max-width: 1199px), (max-height: 640px) {
+  .overlay-menu .menu-content.menu-content-v11 {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
 </style>
   </head>
   <body>
@@ -13765,8 +13800,8 @@ html[data-ui-scale='115'] {
                         <label class="setting-row">
                           <span data-i18n="settings.language">Language</span>
                           <select id="setLang" class="menu-select" aria-label="Language" data-i18n-aria="settings.language">
+                            <option value="en" selected>English</option>
                             <option value="pl">Polski</option>
-                            <option value="en">English</option>
                           </select>
                         </label>
                       </div>
@@ -13795,7 +13830,7 @@ html[data-ui-scale='115'] {
                         <p id="settingsNote" class="settings-hint">The save covers records, achievements, settings, capsules and run history.</p>
                       </div>
                     </div>
-                    <p class="settings-version">NEON CHOMP <span id="settingsVersion">v1.7.2</span></p>
+                    <p class="settings-version">NEON CHOMP <span id="settingsVersion">v1.7.3</span></p>
                     <div class="dialog-actions">
                       <button id="btnCloseSettingsBottom" class="btn btn-primary" type="button" data-i18n="settings.close">CLOSE</button>
                     </div>
@@ -21853,7 +21888,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   sfxVol: 0.9,
   musicOn: true,
   reduceFx: false,
-  lang: 'pl',
+  lang: 'en',
+  langExplicit: false,
   vibration: true,
   touchSwap: false,
   highContrast: false,
@@ -21938,7 +21974,10 @@ function sanitizeSettings(raw) {
   base.sfxVol = toNum(raw.sfxVol, base.sfxVol, 0, 1);
   base.musicOn = raw.musicOn === undefined ? base.musicOn : !!raw.musicOn;
   base.reduceFx = !!raw.reduceFx;
-  base.lang = raw.lang === 'en' ? 'en' : 'pl';
+  base.langExplicit = raw.langExplicit === true;
+  // English is the default. Older saves always stored lang:'pl' because it was
+  // the old default; only keep Polish when the player explicitly chose it.
+  base.lang = base.langExplicit && raw.lang === 'pl' ? 'pl' : 'en';
   base.vibration = raw.vibration === undefined ? base.vibration : !!raw.vibration;
   base.touchSwap = raw.touchSwap === undefined ? base.touchSwap : !!raw.touchSwap;
   base.highContrast = !!raw.highContrast;
@@ -29987,12 +30026,12 @@ __mods["src/i18n-content.js"] = function (__m, __e, __require) {
 
 const CONTENT_EN = Object.freeze({
   rarities: {
-    common: 'COMMON',
-    rare: 'RARE',
-    epic: 'EPIC',
-    legendary: 'LEGENDARY',
-    evolution: 'EVOLUTION',
-    overdrive: 'OVERDRIVE',
+    common: { name: 'COMMON' },
+    rare: { name: 'RARE' },
+    epic: { name: 'EPIC' },
+    legendary: { name: 'LEGENDARY' },
+    evolution: { name: 'EVOLUTION' },
+    overdrive: { name: 'OVERDRIVE' },
   },
   upgrades: {
     turbo: { name: 'Turbo Heels', desc: '+7% Pac-Man speed.', flavor: 'Your legs know where to turn.' },
@@ -31241,15 +31280,15 @@ const UI_TEXT_SELECTORS = Object.freeze({
 });
 
 function normalizeLang(lang) {
-  return LANGUAGES.includes(lang) ? lang : 'pl';
+  return lang === 'pl' ? 'pl' : 'en';
 }
 
 function translate(lang, key, fallback) {
   const l = normalizeLang(lang);
-  const table = STRINGS[l] || STRINGS.pl;
+  const table = STRINGS[l] || STRINGS.en;
   if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
-  if (Object.prototype.hasOwnProperty.call(STRINGS.pl, key)) return STRINGS.pl[key];
   if (Object.prototype.hasOwnProperty.call(STRINGS.en, key)) return STRINGS.en[key];
+  if (Object.prototype.hasOwnProperty.call(STRINGS.pl, key)) return STRINGS.pl[key];
   return fallback !== undefined ? fallback : key;
 }
 
@@ -31300,10 +31339,10 @@ function localizedEventChoice(lang, eventId, choiceId, field, fallback) {
 }
 
 /** Language-aware number formatting used by the UI. */
-function formatNumberLang(value, lang = 'pl') {
+function formatNumberLang(value, lang = 'en') {
   const n = Math.round(Number(value) || 0);
   try {
-    return n.toLocaleString(normalizeLang(lang) === 'en' ? 'en-US' : 'pl-PL');
+    return n.toLocaleString(normalizeLang(lang) === 'pl' ? 'pl-PL' : 'en-US');
   } catch {
     return String(n);
   }
@@ -38026,11 +38065,11 @@ const TUTORIAL_STEPS = Object.freeze({
   ]),
 });
 
-function tutorialSteps(lang = 'pl') {
-  return TUTORIAL_STEPS[lang === 'en' ? 'en' : 'pl'];
+function tutorialSteps(lang = 'en') {
+  return TUTORIAL_STEPS[lang === 'pl' ? 'pl' : 'en'];
 }
 
-function tutorialStepAt(index, lang = 'pl') {
+function tutorialStepAt(index, lang = 'en') {
   const steps = tutorialSteps(lang);
   const safeIndex = Math.max(0, Math.min(steps.length - 1, Math.floor(Number(index) || 0)));
   return { steps, index: safeIndex, step: steps[safeIndex] };
@@ -39086,7 +39125,7 @@ __mods["src/pwa.js"] = function (__m, __e, __require) {
 // Progressive Web App helpers: manifest constants + a guarded service-worker
 // registration that never throws on file:// or unsupported browsers.
 
-const PWA_CACHE_NAME = 'neon-chomp-v1.7.2';
+const PWA_CACHE_NAME = 'neon-chomp-v1.7.3';
 
 const PWA_ASSETS = Object.freeze([
   './',
@@ -39161,11 +39200,11 @@ const PWA_ASSETS = Object.freeze([
 ]);
 
 const PWA_ASSET_VERSIONS = Object.freeze({
-  './': '3b98440275',
-  './index.html': '3b98440275',
-  './manifest.webmanifest': 'b3156bf23f',
-  './src/main.js': '621e01c52f',
-  './src/styles.css': '86be883e62',
+  './': '9b134f80db',
+  './index.html': '9b134f80db',
+  './manifest.webmanifest': '3ee7821bc2',
+  './src/main.js': '07e701a810',
+  './src/styles.css': 'f72d8df411',
   './src/engine.js': 'c2ab9c811e',
   './src/renderer.js': '774bbb3c6a',
   './src/audio.js': '2a49198b76',
@@ -39186,7 +39225,7 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './src/augments/v12.js': 'd75232df25',
   './src/augments/v13.js': '24803af0e7',
   './src/modes.js': '3a8a60ba73',
-  './src/meta.js': 'b2002b2193',
+  './src/meta.js': '1adae3df6f',
   './src/pacts.js': '204351b735',
   './src/contracts.js': '680dede148',
   './src/events.js': '9e3431211f',
@@ -39194,14 +39233,14 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './src/shop.js': 'a15af970cc',
   './src/hazards.js': '9555ded068',
   './src/replay.js': '415c935a54',
-  './src/i18n.js': '739797f7f8',
-  './src/i18n-content.js': 'b7e0807f8c',
+  './src/i18n.js': '99cccc8f1e',
+  './src/i18n-content.js': '8b383a7c1f',
   './src/gamepad.js': '5f0b1c4d0a',
   './src/sharecard.js': 'b29cf496d1',
-  './src/pwa.js': '0828de6834',
+  './src/pwa.js': 'c80019d16a',
   './src/abilities.js': '1fbd989e2f',
   './src/ui/format.js': '79b4d840c5',
-  './src/ui/tutorial.js': '75632785ec',
+  './src/ui/tutorial.js': 'd7ed6f08e7',
   './src/ui/event-view.js': '8b86b79234',
   './src/ui/cosmetics-view.js': '5e5b20e5e9',
   './src/ui/stats-view.js': '57a93dce63',
@@ -39235,14 +39274,14 @@ const PWA_ASSET_VERSIONS = Object.freeze({
 const MANIFEST = Object.freeze({
   name: 'NEON CHOMP',
   short_name: 'NEON CHOMP',
-  description: 'Neonowy roguelite inspirowany Pac-Manem: Puls Szału, augmenty, kryształy i bossy.',
+  description: 'Neon Pac-Man roguelite with Frenzy Pulse, augments, crystals and bosses.',
   start_url: './index.html',
   scope: './',
   display: 'standalone',
   orientation: 'any',
   background_color: '#0b0a1f',
   theme_color: '#05030f',
-  lang: 'pl',
+  lang: 'en',
   icons: [
     { src: './assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: './assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
@@ -45520,6 +45559,7 @@ function bindEvents() {
   });
   E.setLang.addEventListener('change', () => {
     save.settings.lang = normalizeLang(E.setLang.value);
+    save.settings.langExplicit = true;
     persistSave();
     applySettings();
     refreshMenu();

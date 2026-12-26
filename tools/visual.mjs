@@ -584,6 +584,38 @@ async function main() {
         assert.equal(menu.continueHidden, true, label + ': continue hidden without saved run');
         await shot('visual-' + label + '-menu');
 
+        // Expanded descriptions (Ascension 5 "SHORT FUSE") must not push the
+        // actions or the best-score footer out of the window.
+        await cdp.evaluate('(() => { const b = document.querySelectorAll("#ascSelect button")[5]; if (b) b.click(); return true; })()');
+        await sleep(90);
+        const expanded = await cdp.evaluate(`(() => {
+          const overlay = document.getElementById('menuOverlay');
+          const content = overlay.querySelector('.menu-content');
+          const c = content.getBoundingClientRect();
+          const best = overlay.querySelector('.menu-best').getBoundingClientRect();
+          const start = document.getElementById('btnStart').getBoundingClientRect();
+          return {
+            vh: window.innerHeight,
+            docW: document.documentElement.scrollWidth,
+            vw: window.innerWidth,
+            content: { top: c.top, bottom: c.bottom },
+            best: { top: best.top, bottom: best.bottom },
+            start: { top: start.top, bottom: start.bottom },
+            scrollH: overlay.scrollHeight,
+            clientH: overlay.clientHeight,
+          };
+        })()`);
+        assert.ok(expanded.docW - expanded.vw <= 1, label + ': expanded menu has no horizontal overflow');
+        assert.ok(expanded.content.top >= -1, label + ': expanded menu top visible (' + expanded.content.top.toFixed(1) + ')');
+        assert.ok(expanded.best.bottom <= expanded.vh + 1, label + ': expanded menu footer inside viewport (' + expanded.best.bottom.toFixed(1) + ' > ' + expanded.vh + ')');
+        assert.ok(expanded.start.bottom <= expanded.vh + 1, label + ': expanded menu start button inside viewport');
+        if (expanded.scrollH <= expanded.clientH + 1) {
+          assert.ok(expanded.content.bottom <= expanded.vh + 1, label + ': expanded menu content inside viewport');
+        }
+        await shot('visual-' + label + '-menu-expanded');
+        await cdp.evaluate('(() => { const b = document.querySelectorAll("#ascSelect button")[0]; if (b) b.click(); return true; })()');
+        await sleep(70);
+
         // --- Overlays -----------------------------------------------------
         for (const st of OVERLAY_STATES) {
           await cdp.evaluate('(() => {' +
@@ -654,7 +686,7 @@ async function main() {
         assert.equal(evInfo.count, 3, label + ': event shows three choices');
         assert.equal(evInfo.overflow, false, label + ': event choices inside viewport');
         assert.equal(evInfo.icon, '#i-flame', label + ': event icon updates');
-        assert.match(evInfo.kicker, /FALA 3/, label + ': event kicker shows wave');
+        assert.match(evInfo.kicker, /WAVE 3/, label + ': event kicker shows wave');
         await shot('visual-' + label + '-event');
         await cdp.evaluate(`(() => {
           document.getElementById('eventOverlay').hidden = true;

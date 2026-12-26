@@ -676,15 +676,15 @@ export const UI_TEXT_SELECTORS = Object.freeze({
 });
 
 export function normalizeLang(lang) {
-  return LANGUAGES.includes(lang) ? lang : 'pl';
+  return lang === 'pl' ? 'pl' : 'en';
 }
 
 export function translate(lang, key, fallback) {
   const l = normalizeLang(lang);
-  const table = STRINGS[l] || STRINGS.pl;
+  const table = STRINGS[l] || STRINGS.en;
   if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
-  if (Object.prototype.hasOwnProperty.call(STRINGS.pl, key)) return STRINGS.pl[key];
   if (Object.prototype.hasOwnProperty.call(STRINGS.en, key)) return STRINGS.en[key];
+  if (Object.prototype.hasOwnProperty.call(STRINGS.pl, key)) return STRINGS.pl[key];
   return fallback !== undefined ? fallback : key;
 }
 
@@ -735,10 +735,10 @@ export function localizedEventChoice(lang, eventId, choiceId, field, fallback) {
 }
 
 /** Language-aware number formatting used by the UI. */
-export function formatNumberLang(value, lang = 'pl') {
+export function formatNumberLang(value, lang = 'en') {
   const n = Math.round(Number(value) || 0);
   try {
-    return n.toLocaleString(normalizeLang(lang) === 'en' ? 'en-US' : 'pl-PL');
+    return n.toLocaleString(normalizeLang(lang) === 'pl' ? 'pl-PL' : 'en-US');
   } catch {
     return String(n);
   }
