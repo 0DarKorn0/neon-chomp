@@ -13052,14 +13052,37 @@ html[data-ui-scale='115'] {
 }
 
 /* ==========================================================================
-   NEON CHOMP v1.7.4 - compact desktop menu that stays inside the arcade
-   cabinet screen. Decorative pills are hidden on shorter desktops and
-   fitMenuToScreen() scales residual overflow, so expanded descriptions never
-   push actions or the best-score footer outside the CRT bezel.
+   NEON CHOMP v1.7.4 - arcade-framed menu with a stable, fixed geometry.
+   The Ascension description slot always reserves room for its longest text
+   and the capsule detail already has a fixed height, so hovering/selecting
+   options never moves the menu. Overflow is handled purely by static CSS
+   breakpoints (compact layout / constant scale on short laptops); nothing
+   is rescaled or recalculated while the player interacts with the menu.
    ========================================================================== */
+@media (min-width: 761px) {
+  .menu-content-v11 .asc-detail {
+    height: 62px;
+    min-height: 62px;
+    max-height: 62px;
+    overflow: hidden;
+  }
+
+  .menu-content-v11 .character-detail {
+    height: 94px;
+    min-height: 94px;
+    max-height: 94px;
+  }
+}
+
+@media (max-width: 760px) {
+  .menu-content-v11 .asc-detail {
+    min-height: 58px;
+  }
+}
+
 @media (min-width: 1200px) {
   .overlay-menu {
-    padding: 8px 16px;
+    padding: 4px 14px;
   }
 }
 
@@ -13069,9 +13092,17 @@ html[data-ui-scale='115'] {
   }
 }
 
-@media (min-width: 1200px) and (max-height: 1000px) {
-  .overlay-menu .menu-content-v11 .menu-tagline,
+/* 1000–1150px tall desktops: drop the decorative feature pills. */
+@media (min-width: 1200px) and (max-height: 1150px) {
   .overlay-menu .menu-content-v11 .menu-features {
+    display: none;
+  }
+}
+
+/* 900px-class desktops: compact static layout that still fits at 100%. */
+@media (min-width: 1200px) and (max-height: 1000px) {
+  .overlay-menu .menu-content-v11 .menu-kicker,
+  .overlay-menu .menu-content-v11 .menu-tagline {
     display: none;
   }
 
@@ -13084,14 +13115,14 @@ html[data-ui-scale='115'] {
   }
 
   .overlay-menu .menu-content-v11 .logo-bottom {
-    font-size: clamp(32px, 5vh, 42px);
+    font-size: clamp(32px, 5vh, 40px);
   }
 
   .overlay-menu .menu-setup {
-    gap: 3px;
+    gap: 2px;
     min-height: 244px;
-    margin-bottom: 6px;
-    padding: 5px 9px;
+    margin-bottom: 2px;
+    padding: 3px 9px;
   }
 
   .overlay-menu .menu-field {
@@ -13134,7 +13165,7 @@ html[data-ui-scale='115'] {
   }
 
   .overlay-menu .menu-content-v11 .menu-actions {
-    gap: 4px;
+    gap: 2px;
   }
 
   .overlay-menu .menu-content-v11 .menu-actions-row,
@@ -13157,7 +13188,20 @@ html[data-ui-scale='115'] {
   }
 
   .overlay-menu .menu-content-v11 .menu-best {
-    margin-top: 3px;
+    margin-top: 1px;
+  }
+}
+
+/* Short laptops: constant viewport-based scale (never changes on hover/click). */
+@media (min-width: 1200px) and (max-height: 840px) {
+  .overlay-menu .menu-content-v11 {
+    zoom: 0.86;
+  }
+}
+
+@media (min-width: 1200px) and (max-height: 760px) {
+  .overlay-menu .menu-content-v11 {
+    zoom: 0.80;
   }
 }
 
@@ -39278,8 +39322,8 @@ const PWA_ASSET_VERSIONS = Object.freeze({
   './': 'b5dfee587e',
   './index.html': 'b5dfee587e',
   './manifest.webmanifest': '3ee7821bc2',
-  './src/main.js': '2bc9aaf84f',
-  './src/styles.css': '929f617f94',
+  './src/main.js': 'b8c37e196e',
+  './src/styles.css': '214d6d510f',
   './src/engine.js': 'c2ab9c811e',
   './src/renderer.js': '774bbb3c6a',
   './src/audio.js': '2a49198b76',
@@ -40317,7 +40361,6 @@ function setMenuMessage(text) {
   if (!E.menuMessage) return;
   E.menuMessage.textContent = ui.menuMessageText;
   E.menuMessage.hidden = !ui.menuMessageText;
-  fitMenuToScreen();
 }
 
 function renderCharacterDetail(id) {
@@ -40344,7 +40387,6 @@ function renderCharacterDetail(id) {
       </span>
       ${lockLine}${flavorLine}
     </span>`;
-  fitMenuToScreen();
 }
 
 // ---------------------------------------------------------------------------
@@ -40376,33 +40418,6 @@ function renderAscensionDetail(level) {
     <strong class="asc-detail-title">${lv} • ${escapeHtml(loc('ascension', asc, 'name'))}</strong>
     <span class="asc-detail-desc">${escapeHtml(loc('ascension', asc, 'desc'))}</span>
     ${lockLine}`;
-  fitMenuToScreen();
-}
-
-/**
- * Keep the whole menu inside the arcade cabinet screen. When descriptions
- * expand (Ascension, capsule, mode note) the content is scaled down just
- * enough to stay inside the CRT bezel; no full-window overlay, no clipping.
- * The mobile/short breakpoint (fixed overlay) keeps normal scrolling.
- */
-function fitMenuToScreen() {
-  const overlay = E.menuOverlay;
-  if (!overlay || overlay.hidden) return;
-  const content = overlay.querySelector('.menu-content');
-  if (!content) return;
-  const style = window.getComputedStyle(overlay);
-  if (style.position !== 'absolute') {
-    if (content.style.zoom) content.style.zoom = '';
-    return;
-  }
-  content.style.zoom = '';
-  const padTop = parseFloat(style.paddingTop) || 0;
-  const padBottom = parseFloat(style.paddingBottom) || 0;
-  const available = overlay.clientHeight - padTop - padBottom;
-  const needed = content.scrollHeight;
-  if (!available || needed <= available + 0.5) return;
-  const scale = Math.max(0.6, available / needed);
-  content.style.zoom = scale.toFixed(4);
 }
 
 function updateAscensionChips() {
@@ -40433,7 +40448,7 @@ function selectAscension(level) {
   const cap = ascensionUnlockedCap();
   if (lv > cap) {
     renderAscensionDetail(lv);
-    setMenuMessage(`${tr('menu.ascLocked', 'LOCKED')}: ${ascensionRequirementText(lv)}`);
+    announce(`${tr('menu.ascLocked', 'LOCKED')}: ${ascensionRequirementText(lv)}`);
     return false;
   }
   ui.ascension = lv;
@@ -40606,7 +40621,6 @@ function refreshMenu() {
       E.btnContinue.setAttribute('aria-label', `${label}: ${detail}`);
     }
   }
-  fitMenuToScreen();
 }
 
 function modeShortLabel(id) {
@@ -40708,7 +40722,6 @@ function setOverlay(name) {
     node.hidden = !on;
     if (DIALOG_OVERLAYS.has(key)) node.setAttribute('aria-modal', on ? 'true' : 'false');
   }
-  if (next === 'menu') fitMenuToScreen();
   if (!next) {
     blurActive();
     return;
@@ -45808,7 +45821,6 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, renderer.dprCap));
     if (Math.abs(dpr - renderer.dpr) > 0.01) renderer.resize();
-    fitMenuToScreen();
   });
 }
 
@@ -45943,7 +45955,6 @@ function init() {
     document.fonts.load('400 28px Bungee').catch(() => {});
     document.fonts.load('700 14px "Saira Condensed"').catch(() => {});
     document.fonts.load('700 11px "Space Mono"').catch(() => {});
-    document.fonts.ready.then(() => fitMenuToScreen()).catch(() => {});
   }
   // PWA extras are strictly additive: manifest links and the service worker
   // are only installed when served over http(s); file:// stays self-contained.

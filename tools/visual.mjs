@@ -550,7 +550,8 @@ async function main() {
           timeout: 15000,
           label: 'game reload ' + label,
         });
-        await sleep(120);
+        // Wait for the menuIn animation to finish before geometry assertions.
+        await sleep(700);
 
         // --- Menu ---------------------------------------------------------
         const menu = await cdp.evaluate(`(() => {
@@ -559,6 +560,9 @@ async function main() {
           const content = overlay.querySelector('.menu-content');
           const c = content.getBoundingClientRect();
           const start = document.getElementById('btnStart').getBoundingClientRect();
+          const best = overlay.querySelector('.menu-best').getBoundingClientRect();
+          const asc = document.getElementById('ascDesc').getBoundingClientRect();
+          const actions = overlay.querySelector('.menu-actions').getBoundingClientRect();
           return {
             vw: window.innerWidth,
             vh: window.innerHeight,
@@ -567,6 +571,10 @@ async function main() {
             hidden: overlay.hidden,
             content: { left: c.left, right: c.right, top: c.top, bottom: c.bottom, height: c.height },
             start: { top: start.top, bottom: start.bottom },
+            best: { top: best.top, bottom: best.bottom },
+            asc: { top: asc.top, bottom: asc.bottom, height: asc.height },
+            actions: { top: actions.top, bottom: actions.bottom },
+            zoom: getComputedStyle(content).zoom || '1',
             pauseDisabled: document.getElementById('btnPause').disabled,
             continueHidden: document.getElementById('btnContinue').hidden,
             sparks: document.getElementById('uiMenuSparks').textContent.trim(),
@@ -585,7 +593,8 @@ async function main() {
         await shot('visual-' + label + '-menu');
 
         // Expanded descriptions (Ascension 5 "SHORT FUSE") must not push the
-        // actions or the best-score footer out of the window.
+        // actions or the best-score footer out of the window, and the menu
+        // must not shift or rescale while descriptions change.
         await cdp.evaluate('(() => { const b = document.querySelectorAll("#ascSelect button")[5]; if (b) b.click(); return true; })()');
         await sleep(90);
         const expanded = await cdp.evaluate(`(() => {
@@ -594,6 +603,8 @@ async function main() {
           const c = content.getBoundingClientRect();
           const best = overlay.querySelector('.menu-best').getBoundingClientRect();
           const start = document.getElementById('btnStart').getBoundingClientRect();
+          const asc = document.getElementById('ascDesc').getBoundingClientRect();
+          const actions = overlay.querySelector('.menu-actions').getBoundingClientRect();
           const o = overlay.getBoundingClientRect();
           const cab = document.querySelector('.cabinet').getBoundingClientRect();
           return {
@@ -605,6 +616,9 @@ async function main() {
             content: { top: c.top, bottom: c.bottom },
             best: { top: best.top, bottom: best.bottom },
             start: { top: start.top, bottom: start.bottom },
+            asc: { top: asc.top, bottom: asc.bottom, height: asc.height },
+            actions: { top: actions.top, bottom: actions.bottom },
+            zoom: getComputedStyle(content).zoom || '1',
             scrollH: overlay.scrollHeight,
             clientH: overlay.clientHeight,
           };
@@ -613,6 +627,24 @@ async function main() {
         assert.ok(expanded.content.top >= -1, label + ': expanded menu top visible (' + expanded.content.top.toFixed(1) + ')');
         assert.ok(expanded.best.bottom <= expanded.vh + 1, label + ': expanded menu footer inside viewport (' + expanded.best.bottom.toFixed(1) + ' > ' + expanded.vh + ')');
         assert.ok(expanded.start.bottom <= expanded.vh + 1, label + ': expanded menu start button inside viewport');
+        const shift = (a, b) => Math.abs(a - b);
+        assert.ok(shift(menu.actions.top, expanded.actions.top) <= 1, label + ': actions do not move when Ascension description changes');
+        assert.ok(shift(menu.start.top, expanded.start.top) <= 1, label + ': start button does not move when Ascension description changes');
+        assert.ok(shift(menu.best.top, expanded.best.top) <= 1, label + ': footer does not move when Ascension description changes');
+        assert.ok(shift(menu.asc.height, expanded.asc.height) <= 1, label + ': Ascension description slot keeps its height');
+        assert.equal(menu.zoom, expanded.zoom, label + ': menu scale is constant while interacting');
+        // Hovering/selecting another capsule also uses its fixed-height slot.
+        await cdp.evaluate('(() => { const s = document.querySelector("#characterList .character-slot[data-character=\\"collector\\"]"); if (s) s.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; })()');
+        await sleep(70);
+        const afterCapsule = await cdp.evaluate(`(() => {
+          const r = (s) => document.querySelector(s).getBoundingClientRect();
+          const content = document.querySelector('#menuOverlay .menu-content');
+          return { start: r('#btnStart').top, actions: r('.menu-actions').top, best: r('.menu-best').top, zoom: getComputedStyle(content).zoom || '1' };
+        })()`);
+        assert.ok(shift(menu.start.top, afterCapsule.start) <= 1, label + ': start button does not move when capsule description changes');
+        assert.ok(shift(menu.actions.top, afterCapsule.actions) <= 1, label + ': actions do not move when capsule description changes');
+        assert.ok(shift(menu.best.top, afterCapsule.best) <= 1, label + ': footer does not move when capsule description changes');
+        assert.equal(menu.zoom, afterCapsule.zoom, label + ': menu scale is constant when capsule description changes');
         if (vp.width >= 1200) {
           assert.equal(expanded.overlay.position, 'absolute', label + ': menu stays inside the arcade cabinet');
           assert.ok(expanded.overlay.left >= expanded.cabinet.left - 1 && expanded.overlay.right <= expanded.cabinet.right + 1, label + ': menu overlay inside cabinet horizontally');
@@ -624,7 +656,7 @@ async function main() {
           assert.ok(expanded.content.bottom <= expanded.vh + 1, label + ': expanded menu content inside viewport');
         }
         await shot('visual-' + label + '-menu-expanded');
-        await cdp.evaluate('(() => { const b = document.querySelectorAll("#ascSelect button")[0]; if (b) b.click(); return true; })()');
+        await cdp.evaluate('(() => { const b = document.querySelectorAll("#ascSelect button")[0]; if (b) b.click(); const s = document.querySelector("#characterList .character-slot[data-character=\\"classic\\"]"); if (s) s.dispatchEvent(new MouseEvent("click", { bubbles: true })); return true; })()');
         await sleep(70);
 
         // --- Overlays -----------------------------------------------------
