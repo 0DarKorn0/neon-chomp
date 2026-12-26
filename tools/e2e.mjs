@@ -619,7 +619,7 @@ async function main() {
       const count = pwa.cached[CACHE_NAME] || 0;
       assert.ok(count >= 50, `precache populated (${count} entries)`);
       assert.ok(pwa.keys.includes(`${CACHE_NAME}-files`), 'versioned per-file cache present');
-      assert.equal(pwa.versioned.length, 67, 'per-file cache holds 67 content-hashed assets');
+      assert.equal(pwa.versioned.length, 68, 'per-file cache holds 68 content-hashed assets');
       assert.ok(
         pwa.versioned.every((u) => /\?v=[0-9a-f]{10}$/.test(u)),
         'every versioned cache entry ends with a content hash',

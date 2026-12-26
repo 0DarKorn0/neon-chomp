@@ -622,6 +622,8 @@ test('v13 fakeShadow: every third Dash spawns a 2 s lure for the two nearest gho
   boss.y = 2;
 
   const useDash = () => {
+    // Phase Dash cannot be re-triggered while a dash is already active.
+    game.dashTimer = 0;
     game.equippedAbilities = [{ id: 'dash', level: 1, charge: 100, activeTimer: 0 }];
     game.syncAbilitiesMap();
     return game.useAbility('dash');
@@ -684,6 +686,7 @@ test('v13 fakeShadow: every third Dash spawns a 2 s lure for the two nearest gho
   syn.equippedAbilities = [{ id: 'dash', level: 1, charge: 100, activeTimer: 0 }];
   syn.syncAbilitiesMap();
   for (let i = 0; i < 3; i++) {
+    syn.dashTimer = 0; // Phase Dash cannot be re-triggered while active.
     syn.equippedAbilities[0].charge = 100;
     syn.syncAbilitiesMap();
     syn.useAbility('dash');

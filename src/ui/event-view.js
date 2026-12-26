@@ -1,5 +1,6 @@
 // Pure view-model helpers for the "Wydarzenia między falami" overlay.
 // The engine owns the offer object; this module only turns it into labels.
+import { localizedEntry, localizedEventChoice } from '../i18n.js';
 
 const EVENT_LABELS = Object.freeze({
   pl: {
@@ -24,6 +25,7 @@ const EVENT_LABELS = Object.freeze({
     gambleWin: 'zakład wygrany',
     gambleLose: 'zakład przegrany',
     tagEvent: 'WYDARZENIE',
+    pts: 'pkt',
   },
   en: {
     kicker: 'INTER-WAVE EVENT',
@@ -47,6 +49,7 @@ const EVENT_LABELS = Object.freeze({
     gambleWin: 'wager won',
     gambleLose: 'wager lost',
     tagEvent: 'EVENT',
+    pts: 'pts',
   },
 });
 
@@ -74,17 +77,20 @@ export function eventChoiceHint(choice, lang = 'pl') {
 export function eventChoiceViews(offer, lang = 'pl') {
   if (!offer || !Array.isArray(offer.choices)) return [];
   const t = labels(lang);
+  const eventId = offer.id;
   return offer.choices.map((choice, index) => {
     const disabled = !!choice.disabled;
+    const label = localizedEventChoice(lang, eventId, choice.id, 'label', String(choice.label || ''));
+    const desc = localizedEventChoice(lang, eventId, choice.id, 'desc', String(choice.desc || ''));
     return {
       index,
       id: String(choice.id || ''),
-      label: String(choice.label || ''),
-      desc: String(choice.desc || ''),
+      label,
+      desc,
       disabled,
       hint: eventChoiceHint(choice, lang),
       key: index + 1,
-      aria: `${choice.label}: ${choice.desc}${disabled ? ` (${t.unavailable})` : ''}`,
+      aria: `${label}: ${desc}${disabled ? ` (${t.unavailable})` : ''}`,
     };
   });
 }
@@ -99,7 +105,7 @@ export function eventResolutionParts(result, lang = 'pl') {
   else if (tokens < 0) parts.push(t.tokensLoss(-tokens));
   const score = Math.trunc(Number(r.score) || 0);
   if (score > 0) parts.push(t.score(score));
-  else if (score < 0) parts.push(`−${-score} pkt`);
+  else if (score < 0) parts.push(`−${-score} ${t.pts}`);
   const frenzy = Math.round(Number(r.frenzy) || 0);
   if (frenzy > 0) parts.push(t.frenzy(frenzy));
   const shield = Math.trunc(Number(r.shield) || 0);
@@ -109,7 +115,9 @@ export function eventResolutionParts(result, lang = 'pl') {
   else if (life < 0) parts.push(t.lifeLoss);
   const charge = Math.round(Number(r.abilityCharge) || 0);
   if (charge > 0) parts.push(t.charge(charge));
-  if (r.curse && r.curse.name) parts.push(t.curse(r.curse.name));
+  if (r.curse && (r.curse.name || r.curse.id)) {
+    parts.push(t.curse(localizedEntry(lang, 'curses', r.curse, 'name')));
+  }
   if (r.gamble === 'win') parts.push(t.gambleWin);
   else if (r.gamble === 'lose') parts.push(t.gambleLose);
   return parts;
@@ -118,7 +126,13 @@ export function eventResolutionParts(result, lang = 'pl') {
 export function eventResolutionText(result, lang = 'pl') {
   const t = labels(lang);
   const r = result && typeof result === 'object' ? result : {};
-  const head = `${t.resolved}: ${r.eventName || r.eventId || '—'} — ${r.choiceLabel || r.choiceId || '—'}`;
+  const eventName = r.eventId
+    ? localizedEntry(lang, 'events', { id: r.eventId, name: r.eventName }, 'name')
+    : (r.eventName || '—');
+  const choiceLabel = r.eventId && r.choiceId
+    ? localizedEventChoice(lang, r.eventId, r.choiceId, 'label', r.choiceLabel || r.choiceId)
+    : (r.choiceLabel || r.choiceId || '—');
+  const head = `${t.resolved}: ${eventName} — ${choiceLabel}`;
   const parts = eventResolutionParts(r, lang);
   return parts.length ? `${head}. ${parts.join(', ')}.` : `${head}.`;
 }

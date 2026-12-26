@@ -34,8 +34,9 @@ export function usageRows(statsMap, ids, labels = {}) {
 export function usageSummaryText(row, lang = 'pl') {
   if (!row) return '';
   const n = (v) => formatNumberLang(v, lang);
-  const bestTimePart = row.bestTime > 0 ? ` • ${lang === 'en' ? 'best time' : 'naj. czas'} ${formatClock(row.bestTime)}` : '';
-  if (lang === 'en') {
+  const en = lang === 'en';
+  const bestTimePart = row.bestTime > 0 ? ` • ${en ? 'best time' : 'naj. czas'} ${formatClock(row.bestTime)}` : '';
+  if (en) {
     return `${row.runs} ${row.runs === 1 ? 'run' : 'runs'} • best ${n(row.bestScore)} pts • wave ${row.bestLevel} • avg ${n(row.avgScore)} pts • ${formatClock(row.playTime)}${bestTimePart}`;
   }
   const runWord = row.runs === 1 ? 'bieg' : row.runs < 5 ? 'biegi' : 'biegów';

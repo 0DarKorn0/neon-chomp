@@ -120,7 +120,15 @@ import {
   replaySummary,
   REPLAY_MAX_INPUTS,
 } from './replay.js';
-import { UI_TEXT_SELECTORS, translate, normalizeLang, formatNumberLang } from './i18n.js';
+import {
+  UI_TEXT_SELECTORS,
+  translate,
+  normalizeLang,
+  formatNumberLang,
+  localizedEntry,
+  localizedEventChoice,
+  contentText,
+} from './i18n.js';
 import { snapshotPad, edgePadActions, pickActivePad, vibrate } from './gamepad.js';
 import { buildShareCardData, drawShareCard, SHARECARD_WIDTH, SHARECARD_HEIGHT } from './sharecard.js';
 import { PWA_CACHE_NAME, canRegisterServiceWorker, installPwaHead, registerServiceWorker } from './pwa.js';
@@ -559,6 +567,13 @@ const overlayPrimary = {
 // ---------------------------------------------------------------------------
 const lang = () => normalizeLang(save.settings && save.settings.lang);
 const tr = (key, fallback) => translate(lang(), key, fallback);
+/** Quick bilingual literal: L(polski, english). */
+const L = (pl, en) => (lang() === 'en' ? en : pl);
+/** Localised field of a data object via the English content overlay. */
+const loc = (kind, entry, field = 'name') => localizedEntry(lang(), kind, entry, field);
+const evLoc = (eventId, choiceId, field, fallback) =>
+  localizedEventChoice(lang(), eventId, choiceId, field, fallback);
+const ctext = (kind, key, field, fallback) => contentText(lang(), kind, key, field, fallback);
 
 function formatNumber(value) {
   try {
@@ -640,8 +655,7 @@ const MODE_DESC_EN = {
 };
 
 function modeDesc(id) {
-  if (lang() === 'en' && MODE_DESC_EN[id]) return MODE_DESC_EN[id];
-  return MODE_DEFS[id]?.desc || '';
+  return loc('modes', { id, desc: MODE_DEFS[id]?.desc || '' }, 'desc');
 }
 
 const KEY_LABELS_EN = {
@@ -733,6 +747,7 @@ function applySettings() {
 function applyLanguage(nextLang) {
   const code = normalizeLang(nextLang);
   document.documentElement.lang = code;
+  if (typeof renderer !== 'undefined' && renderer) renderer.lang = code;
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     const key = node.getAttribute('data-i18n');
     if (!key) return;
@@ -745,6 +760,21 @@ function applyLanguage(nextLang) {
     const value = translate(code, key, node.getAttribute('placeholder') || '');
     if (node.getAttribute('placeholder') !== value) node.setAttribute('placeholder', value);
   });
+  document.querySelectorAll('[data-i18n-html]').forEach((node) => {
+    const key = node.getAttribute('data-i18n-html');
+    if (!key) return;
+    const value = translate(code, key, node.innerHTML);
+    if (node.innerHTML !== value) node.innerHTML = value;
+  });
+  for (const attr of ['aria', 'title']) {
+    document.querySelectorAll(`[data-i18n-${attr}]`).forEach((node) => {
+      const key = node.getAttribute(`data-i18n-${attr}`);
+      if (!key) return;
+      const target = attr === 'aria' ? 'aria-label' : 'title';
+      const value = translate(code, key, node.getAttribute(target) || '');
+      if (node.getAttribute(target) !== value) node.setAttribute(target, value);
+    });
+  }
   for (const [selector, key] of Object.entries(UI_TEXT_SELECTORS)) {
     const node = document.querySelector(selector);
     if (!node) continue;
@@ -752,8 +782,9 @@ function applyLanguage(nextLang) {
     if (node.textContent !== value) node.textContent = value;
   }
   setText(E.btnTutorialNext, translate(code, 'tutorial.next', 'DALEJ'));
-  setText(E.btnTutorialSkip, translate(code, 'tutorial.skip', 'POMIŃ'));
-  setText(E.replayTitle, translate(code, 'replay.title', 'POWTÓRKA'));
+  setText(E.btnTutorialNext, translate(code, 'tutorial.next', 'NEXT'));
+  setText(E.btnTutorialSkip, translate(code, 'tutorial.skip', 'SKIP'));
+  if (E.replayTitle) setText(E.replayTitle, translate(code, 'replay.title', 'REPLAY'));
   setText(E.btnConfirmYes, code === 'en' ? 'YES' : 'TAK');
   setText(E.btnConfirmCancel, code === 'en' ? 'CANCEL' : 'ANULUJ');
   setText(E.uiFrenzyKey, formatKeyCode(save.settings.keys.frenzy));
@@ -766,20 +797,29 @@ function applyLanguage(nextLang) {
   if (ui.overlay === 'tutorial') renderTutorial();
   if (ui.overlay === 'cosmetics') renderCosmetics();
   if (ui.overlay === 'event' && game.eventOffer) renderEventOverlay();
+  if (ui.overlay === 'pause') fillPauseStats();
+  if (ui.overlay === 'menu') refreshMenu();
   if (ui.overlay === 'settings') {
-    setText(E.settingsTitle, translate(code, 'settings.title', 'USTAWIENIA'));
+    setText(E.settingsTitle, translate(code, 'settings.title', 'SETTINGS'));
+    if (E.settingsNote) E.settingsNote.textContent = tr('settings.note', L(
+      'Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.',
+      'The save covers records, achievements, settings, capsules and run history.',
+    ));
+    renderKeyRemap();
   }
+  applyFullscreenUI();
+  updateHUD(true);
 }
 
 const KEY_HINT_DEFAULT = () => {
-  const t = KEY_REMAP_TEXT[lang()] || KEY_REMAP_TEXT.pl;
+  const t = KEY_REMAP_TEXT[lang()] || KEY_REMAP_TEXT.en;
   return t.hint;
 };
 
 function renderKeyRemap() {
   if (!E.keyRemap) return;
   const keys = (save.settings && save.settings.keys) || DEFAULT_KEYS;
-  const t = KEY_REMAP_TEXT[lang()] || KEY_REMAP_TEXT.pl;
+  const t = KEY_REMAP_TEXT[lang()] || KEY_REMAP_TEXT.en;
   E.keyRemap.innerHTML = KEY_ACTIONS.map((action) => {
     const listening = ui.remapAction === action.id;
     const code = keys[action.id] || DEFAULT_KEYS[action.id];
@@ -885,8 +925,8 @@ async function toggleFullscreen() {
 
 function applyFullscreenUI() {
   const on = !!document.fullscreenElement;
-  E.btnFullscreen.setAttribute('aria-label', on ? 'Wyjdź z pełnego ekranu' : 'Pełny ekran');
-  E.btnFullscreen.title = on ? 'Wyjdź z pełnego ekranu (F)' : 'Pełny ekran (F)';
+  E.btnFullscreen.setAttribute('aria-label', on ? L('Wyjdź z pełnego ekranu', 'Exit fullscreen') : L('Pełny ekran', 'Fullscreen'));
+  E.btnFullscreen.title = on ? L('Wyjdź z pełnego ekranu (F)', 'Exit fullscreen (F)') : L('Pełny ekran (F)', 'Fullscreen (F)');
   E.btnFullscreen.classList.toggle('is-active', on);
 }
 
@@ -909,9 +949,9 @@ function renderCharacterDetail(id) {
   const unlockAch = c.unlock ? ACHIEVEMENTS.find((a) => a.id === c.unlock) : null;
   const lockLine = isUnlocked
     ? ''
-    : `<span class="character-detail-lock">${escapeHtml(`${tr('menu.requires', 'WYMAGA')}: ${unlockAch ? unlockAch.name : '—'}`)}</span>`;
+    : `<span class="character-detail-lock">${escapeHtml(`${tr('menu.requires', 'NEEDS')}: ${unlockAch ? loc('achievements', unlockAch, 'name') : '—'}`)}</span>`;
   const flavorLine = isUnlocked && c.flavor
-    ? `<span class="character-detail-flavor">${escapeHtml(c.flavor)}</span>`
+    ? `<span class="character-detail-flavor">${escapeHtml(loc('characters', c, 'flavor'))}</span>`
     : '';
   E.characterDetail.style.setProperty('--char-color', c.color);
   E.characterDetail.classList.toggle('is-locked', !isUnlocked);
@@ -919,8 +959,8 @@ function renderCharacterDetail(id) {
     <span class="character-detail-ico" aria-hidden="true"><svg class="icon"><use href="#${c.icon}"></use></svg></span>
     <span class="character-detail-text">
       <span class="character-detail-head">
-        <strong>${escapeHtml(c.title)}</strong>
-        <em>${escapeHtml(c.desc)}</em>
+        <strong>${escapeHtml(loc('characters', c, 'title'))}</strong>
+        <em>${escapeHtml(loc('characters', c, 'desc'))}</em>
       </span>
       ${lockLine}${flavorLine}
     </span>`;
@@ -935,7 +975,7 @@ function ascensionUnlockedCap() {
 
 function ascensionRequirementText(level) {
   const req = ascensionUnlockRequirement(level);
-  return tr('menu.ascUnlockAt', 'Ukończ falę {wave} na poziomie {level}')
+  return tr('menu.ascUnlockAt', 'Clear wave {wave} on level {level}')
     .replace('{wave}', String(VICTORY_LEVEL))
     .replace('{level}', String(req));
 }
@@ -948,12 +988,12 @@ function renderAscensionDetail(level) {
   const lockLine = unlocked
     ? ''
     : `<span class="asc-detail-lock"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield"></use></svg> ${escapeHtml(
-        `${tr('menu.ascLocked', 'ZABLOKOWANE')}: ${ascensionRequirementText(lv)}`,
+        `${tr('menu.ascLocked', 'LOCKED')}: ${ascensionRequirementText(lv)}`,
       )}</span>`;
   E.ascDesc.classList.toggle('is-locked', !unlocked);
   E.ascDesc.innerHTML = `
-    <strong class="asc-detail-title">${lv} • ${escapeHtml(asc.name)}</strong>
-    <span class="asc-detail-desc">${escapeHtml(asc.desc)}</span>
+    <strong class="asc-detail-title">${lv} • ${escapeHtml(loc('ascension', asc, 'name'))}</strong>
+    <span class="asc-detail-desc">${escapeHtml(loc('ascension', asc, 'desc'))}</span>
     ${lockLine}`;
 }
 
@@ -970,11 +1010,11 @@ function updateAscensionChips() {
     chip.classList.toggle('is-locked', !unlocked);
     chip.setAttribute('aria-checked', on ? 'true' : 'false');
     chip.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
-    const name = getAscension(lv).name;
+    const name = loc('ascension', getAscension(lv), 'name');
     const req = unlocked ? '' : ` • ${ascensionRequirementText(lv)}`;
     chip.setAttribute(
       'aria-label',
-      `${tr('menu.ascension', 'ASCENSION')} ${lv} — ${name}${unlocked ? '' : ` (${tr('menu.ascLocked', 'ZABLOKOWANE')}${req})`}`,
+      `${tr('menu.ascension', 'ASCENSION')} ${lv} — ${name}${unlocked ? '' : ` (${tr('menu.ascLocked', 'LOCKED')}${req})`}`,
     );
     chip.title = `${lv} — ${name}${req}`;
   });
@@ -985,7 +1025,7 @@ function selectAscension(level) {
   const cap = ascensionUnlockedCap();
   if (lv > cap) {
     renderAscensionDetail(lv);
-    setMenuMessage(`${tr('menu.ascLocked', 'ZABLOKOWANE')}: ${ascensionRequirementText(lv)}`);
+    setMenuMessage(`${tr('menu.ascLocked', 'LOCKED')}: ${ascensionRequirementText(lv)}`);
     return false;
   }
   ui.ascension = lv;
@@ -1038,7 +1078,7 @@ function refreshMenu() {
       const selected = ui.character === id;
       const unlockAch = c.unlock ? ACHIEVEMENTS.find((a) => a.id === c.unlock) : null;
       const lockText = !isUnlocked
-        ? `${tr('menu.requires', 'WYMAGA')}: ${unlockAch ? unlockAch.name : '—'}`
+        ? `${tr('menu.requires', 'NEEDS')}: ${unlockAch ? loc('achievements', unlockAch, 'name') : '—'}`
         : '';
       const lockNote = lockText
         ? `<span class="char-lock">${escapeHtml(lockText)}</span>`
@@ -1047,7 +1087,10 @@ function refreshMenu() {
       const masteryBadge = isUnlocked && charStat && charStat.wins > 0
         ? `<span class="char-mastery">★${charStat.bestAscension > 0 ? ` A${charStat.bestAscension}` : ''}</span>`
         : '';
-      const aria = `${c.name} — ${c.title}: ${c.desc}${lockText ? ` (${lockText})` : ''}`;
+      const charName = loc('characters', c, 'name');
+      const charTitle = loc('characters', c, 'title');
+      const charDesc = loc('characters', c, 'desc');
+      const aria = `${charName} — ${charTitle}: ${charDesc}${lockText ? ` (${lockText})` : ''}`;
       return `
         <span class="character-slot${isUnlocked ? '' : ' is-locked'}" data-character="${escapeAttr(id)}">
           <button type="button" class="character-card${selected ? ' is-selected' : ''}${isUnlocked ? '' : ' is-locked'}"
@@ -1055,7 +1098,7 @@ function refreshMenu() {
             style="--char-color:${c.color}" ${isUnlocked ? '' : 'disabled'}
             aria-label="${escapeAttr(aria)}">
             <span class="character-ico"><svg class="icon" aria-hidden="true"><use href="#${c.icon}"></use></svg></span>
-            <span class="character-text"><strong>${escapeHtml(c.name)}${masteryBadge}</strong><em>${escapeHtml(c.desc)}</em>${lockNote}</span>
+            <span class="character-text"><strong>${escapeHtml(charName)}${masteryBadge}</strong><em>${escapeHtml(charDesc)}</em>${lockNote}</span>
           </button>
         </span>`;
     }).join('');
@@ -1093,8 +1136,8 @@ function refreshMenu() {
     const briefIcon = mode === 'classic' ? 'i-ghost' : 'i-crown';
     if (briefKey) {
       const fallback = mode === 'classic'
-        ? '3 życia • 4 duchy • plansza 28×31 • ranking TOP 10'
-        : 'Tylko bossy i mini-bossy • czas • wynik';
+        ? L('3 życia • 4 duchy • plansza 28×31 • ranking TOP 10', '3 lives • 4 ghosts • 28×31 board • top-10 ranking')
+        : L('Tylko bossy i mini-bossy • czas • wynik', 'Bosses & mini-bosses only • time • score');
       const facts = tr(briefKey, fallback)
         .split('•')
         .map((part) => part.trim())
@@ -1115,10 +1158,10 @@ function refreshMenu() {
   setText(E.uiMenuBest, formatNumber(save.bestScore));
   if (E.uiMenuProgress) {
     const prog = achievementProgress(save);
-    setText(E.uiMenuProgress, `${tr('menu.achievements', 'OSIĄGNIĘCIA')}: ${prog.unlocked}/${prog.total}`);
+    setText(E.uiMenuProgress, `${tr('menu.achievements', 'ACHIEVEMENTS')}: ${prog.unlocked}/${prog.total}`);
   }
   if (E.uiMenuSparks) {
-    setText(E.uiMenuSparks, `✦ ${formatNumber(save.sparks || 0)} ${tr('menu.sparks', 'ISKIER')}`);
+    setText(E.uiMenuSparks, `✦ ${formatNumber(save.sparks || 0)} ${tr('menu.sparks', 'SPARKS')}`);
   }
   if (E.btnCosmetics) {
     E.btnCosmetics.classList.toggle('has-badge', hasAffordableCosmetic(save));
@@ -1146,7 +1189,7 @@ function refreshMenu() {
     if (active) {
       const lv = Math.max(1, Math.floor(Number(active.level) || 1));
       const activeMode = normalizeMode(active.mode);
-      const activeChar = active.character && CHARACTERS[active.character] ? CHARACTERS[active.character].name : '';
+      const activeChar = active.character && CHARACTERS[active.character] ? loc('characters', CHARACTERS[active.character], 'name') : '';
       const label = lang() === 'en' ? 'CONTINUE' : 'KONTYNUUJ';
       const labelNode = E.btnContinue.querySelector('.btn-label');
       if (labelNode) setText(labelNode, label);
@@ -1330,7 +1373,7 @@ function openHelp() {
   ui.helpOpen = true;
   E.helpOverlay.hidden = false;
   focusElement(E.btnCloseHelp);
-  announce('Jak grać. Instrukcja obsługi.');
+  announce(tr('announce.help', 'How to play. Instruction manual.'));
 }
 
 function closeHelp() {
@@ -1600,7 +1643,7 @@ function goToMenu() {
     synth.ensure();
     if (!synth.musicOn) synth.startMusic('menu');
   }
-  announce('Menu główne.');
+  announce(tr('announce.mainMenu', 'Main menu.'));
 }
 
 function triggerFrenzy() {
@@ -1655,29 +1698,44 @@ function refreshDraftUI() {
 }
 
 function renderSynergyHint(hint) {
-  const partnerNames = hint.partners.map((id) => UPGRADES[id]?.name || id);
-  const ownedNames = hint.ownedPartners.map((id) => UPGRADES[id]?.name || id);
+  const partnerNames = hint.partners.map((id) => (UPGRADES[id] ? loc('upgrades', UPGRADES[id], 'name') : id));
+  const ownedNames = hint.ownedPartners.map((id) => (UPGRADES[id] ? loc('upgrades', UPGRADES[id], 'name') : id));
   let status;
   if (hint.activeIfPicked) {
-    status = '— AKTYWUJE SIĘ!';
+    status = L('— AKTYWUJE SIĘ!', '— ACTIVATES NOW!');
   } else if (hint.progress) {
-    status = `— masz ${ownedNames.join(' + ')} (${hint.ownedPartners.length}/${hint.partners.length})`;
+    status = L(
+      `— masz ${ownedNames.join(' + ')} (${hint.ownedPartners.length}/${hint.partners.length})`,
+      `— you have ${ownedNames.join(' + ')} (${hint.ownedPartners.length}/${hint.partners.length})`,
+    );
   } else {
-    status = `— wymaga: ${partnerNames.join(' + ')}`;
+    status = L(`— wymaga: ${partnerNames.join(' + ')}`, `— needs: ${partnerNames.join(' + ')}`);
   }
   const cls = hint.activeIfPicked ? 'is-ready' : hint.progress ? 'is-progress' : '';
+  const synName = loc('synergies', { id: hint.id, name: hint.name }, 'name');
+  const synDesc = loc('synergies', { id: hint.id, desc: hint.desc }, 'desc');
   return `
-    <span class="card-synergy ${cls}" title="${escapeAttr(hint.desc)}">
+    <span class="card-synergy ${cls}" title="${escapeAttr(synDesc)}">
       <span class="syn-tag">${hint.trio ? 'TRIO' : 'SYN'}</span>
-      <b>${escapeHtml(hint.name)}</b>
+      <b>${escapeHtml(synName)}</b>
       <em>${escapeHtml(status)}</em>
     </span>`;
+}
+
+function upgradeCardDescription(upgrade, stacks = 0) {
+  if (!upgrade) return '';
+  const base = loc('upgrades', upgrade, 'desc');
+  if (upgrade.overdrive) return base;
+  const tag = upgrade.maxStacks > 1 ? L(` (stos ${stacks + 1}/${upgrade.maxStacks})`, ` (stack ${stacks + 1}/${upgrade.maxStacks})`) : '';
+  return `${base}${tag}`;
 }
 
 function renderUpgradeCard(id, index) {
   const upgrade = UPGRADES[id];
   if (!upgrade) return '';
   const rarity = RARITIES[upgrade.rarity] || RARITIES.common;
+  const rarityLabel = loc('rarities', { id: upgrade.rarity, name: rarity.label }, 'name');
+  const upName = loc('upgrades', upgrade, 'name');
   const owned = game.upgradeCounts[id] || 0;
   const isOverdrive = upgrade.rarity === 'overdrive' || upgrade.overdrive;
   const isEvolution = upgrade.rarity === 'evolution';
@@ -1689,31 +1747,42 @@ function renderUpgradeCard(id, index) {
   if (isPower) {
     if (equippedMatch) {
       const nextLv = Math.min(3, (equippedMatch.level || 1) + 1);
-      stackText = tr('power.upgradeBadge', 'ULEPSZ MOC: POZ. {lv}').replace('{lv}', nextLv === 3 ? 'III' : 'II');
+      stackText = tr('power.upgradeBadge', 'UPGRADE: LV {lv}').replace('{lv}', nextLv === 3 ? 'III' : 'II');
     } else if (isPowerFull) {
-      stackText = tr('power.swapBadge', 'PODMIEŃ MOC');
+      stackText = tr('power.swapBadge', 'SWAP POWER');
     } else {
-      stackText = `${tr('power.newBadge', 'NOWA MOC')} • ${equippedList.length + 1}/2`;
+      stackText = `${tr('power.newBadge', 'NEW POWER')} • ${equippedList.length + 1}/2`;
     }
   } else if (isEvolution) {
-    stackText = 'EWOLUCJA • NOWA FORMA';
+    stackText = L('EWOLUCJA • NOWA FORMA', 'EVOLUTION • NEW FORM');
   } else if (isOverdrive) {
-    stackText = owned > 0 ? `PRZECIĄŻENIE • POSIADASZ ×${owned} • ∞` : 'PRZECIĄŻENIE • ∞';
+    stackText = owned > 0
+      ? L(`PRZECIĄŻENIE • POSIADASZ ×${owned} • ∞`, `OVERDRIVE • OWNED ×${owned} • ∞`)
+      : L('PRZECIĄŻENIE • ∞', 'OVERDRIVE • ∞');
   } else if (owned > 0) {
-    stackText = `POSIADASZ ×${owned} / ${upgrade.maxStacks}`;
+    stackText = L(`POSIADASZ ×${owned} / ${upgrade.maxStacks}`, `OWNED ×${owned} / ${upgrade.maxStacks}`);
   } else {
-    stackText = `NOWY • MAKS. ${upgrade.maxStacks}`;
+    stackText = L(`NOWY • MAKS. ${upgrade.maxStacks}`, `NEW • MAX ${upgrade.maxStacks}`);
   }
   const hints = synergyHints(id, game.upgradeCounts);
   const comboCards = hints.filter((hint) => hint.activeIfPicked).length;
   const synergyHtml = hints.length
     ? `<span class="card-synergies">${hints.slice(0, 3).map(renderSynergyHint).join('')}</span>`
     : '';
-  const rawDesc = upgradeDescription(upgrade, owned);
+  const rawDesc = upgradeCardDescription(upgrade, owned);
   const desc = isPower
-    ? rawDesc.replace(/\s*\((?:stos|stack)\s*\d+\s*\/\s*\d+\)/i, ` ${tr('power.levelTag', '(Poz. {lv} / III)').replace('{lv}', abilityRomanLevel(equippedMatch ? Math.min(3, (equippedMatch.level || 1) + 1) : 1))}`)
+    ? rawDesc.replace(/\s*\((?:stos|stack)\s*\d+\s*\/\s*\d+\)/i, ` ${tr('power.levelTag', '(Lv. {lv} / III)').replace('{lv}', abilityRomanLevel(equippedMatch ? Math.min(3, (equippedMatch.level || 1) + 1) : 1))}`)
     : rawDesc;
-  const aria = `${upgrade.name}, ${rarity.label}: ${desc}${hints.length ? ' Synergie: ' + hints.map((h) => `${h.name}${h.activeIfPicked ? ' (aktywuje się)' : ''}`).join(', ') + '.' : ''} Wybierz klawiszem ${index + 1}.`;
+  const synergyAria = hints.length
+    ? L(
+        ' Synergie: ' + hints.map((h) => `${loc('synergies', { id: h.id, name: h.name }, 'name')}${h.activeIfPicked ? ' (aktywuje się)' : ''}`).join(', ') + '.',
+        ' Synergies: ' + hints.map((h) => `${loc('synergies', { id: h.id, name: h.name }, 'name')}${h.activeIfPicked ? ' (activates)' : ''}`).join(', ') + '.',
+      )
+    : '';
+  const aria = L(
+    `${upName}, ${rarityLabel}: ${desc}${synergyAria} Wybierz klawiszem ${index + 1}.`,
+    `${upName}, ${rarityLabel}: ${desc}${synergyAria} Pick with key ${index + 1}.`,
+  );
   const classes = [
     'upgrade-card',
     `rarity-${upgrade.rarity}`,
@@ -1726,13 +1795,19 @@ function renderUpgradeCard(id, index) {
   ]
     .filter(Boolean)
     .join(' ');
-  const flavor = upgrade.flavor || (isPower ? 'Aktywna moc do paska 0/2.' : isOverdrive ? 'Moc nie zna granic.' : isEvolution ? 'Nowa forma została odblokowana.' : '');
+  const flavor = loc('upgrades', upgrade, 'flavor') || (isPower
+    ? L('Aktywna moc do paska 0/2.', 'Active power for the 0/2 bar.')
+    : isOverdrive
+      ? L('Moc nie zna granic.', 'Power knows no bounds.')
+      : isEvolution
+        ? L('Nowa forma została odblokowana.', 'A new form has been unlocked.')
+        : '');
   const badge = isPower
-    ? `<span class="card-special card-special-power">${escapeHtml(equippedMatch ? `POZ. ${equippedMatch.level === 2 ? 'III' : 'II'}` : isPowerFull ? tr('power.swapBadge', 'PODMIEŃ MOC') : tr('power.newBadge', 'NOWA MOC'))}</span>`
+    ? `<span class="card-special card-special-power">${escapeHtml(equippedMatch ? L(`POZ. ${equippedMatch.level === 2 ? 'III' : 'II'}`, `LV ${equippedMatch.level === 2 ? 'III' : 'II'}`) : isPowerFull ? tr('power.swapBadge', 'SWAP POWER') : tr('power.newBadge', 'NEW POWER'))}</span>`
     : isEvolution
-      ? '<span class="card-special">EWOLUCJA</span>'
+      ? `<span class="card-special">${escapeHtml(L('EWOLUCJA', 'EVOLUTION'))}</span>`
       : isOverdrive
-        ? '<span class="card-special">PRZECIĄŻENIE</span>'
+        ? `<span class="card-special">${escapeHtml(L('PRZECIĄŻENIE', 'OVERDRIVE'))}</span>`
         : '';
   let previewHtml = '';
   if (typeof getCardSynergyPreview === 'function') {
@@ -1740,19 +1815,22 @@ function renderUpgradeCard(id, index) {
     const parts = [];
     if (prev.completes && prev.completes.length) {
       const s = prev.completes[0];
-      parts.push(`<span class="draft-syn-badge is-complete">⚡ ${escapeHtml(tr('draft.completes', 'DOMYKA'))}: ${escapeHtml(s.name)}</span>`);
+      const synName = loc('synergies', s, 'name');
+      parts.push(`<span class="draft-syn-badge is-complete">⚡ ${escapeHtml(tr('draft.completes', 'COMPLETES'))}: ${escapeHtml(synName)}</span>`);
     }
     if (prev.unlocksEvolution) {
-      parts.push(`<span class="draft-syn-badge is-evo">★ ${escapeHtml(tr('draft.unlocksEvo', 'ODBLOKUJE'))}: ${escapeHtml(prev.unlocksEvolution.name)}</span>`);
+      const evoName = loc('upgrades', prev.unlocksEvolution, 'name');
+      parts.push(`<span class="draft-syn-badge is-evo">★ ${escapeHtml(tr('draft.unlocksEvo', 'UNLOCKS'))}: ${escapeHtml(evoName)}</span>`);
     } else if (prev.advances && prev.advances.length) {
       const a = prev.advances[0];
-      parts.push(`<span class="draft-syn-badge is-advance">◆ ${a.have}/${a.need} ${escapeHtml(tr('draft.advances', 'TRIO'))}: ${escapeHtml(a.name)}</span>`);
+      const advName = loc('synergies', a, 'name');
+      parts.push(`<span class="draft-syn-badge is-advance">◆ ${a.have}/${a.need} ${escapeHtml(tr('draft.advances', 'TRIO'))}: ${escapeHtml(advName)}</span>`);
     }
     if (isPower && !equippedMatch && typeof getPowerComboPreview === 'function') {
       const pc = getPowerComboPreview(upgrade.powerId, game.equippedAbilities || []);
       if (pc) {
         const pcName = lang() === 'en' ? (pc.nameEn || pc.name) : pc.name;
-        parts.push(`<span class="draft-syn-badge is-power-combo">⚡ ${escapeHtml(tr('power.comboDraft', 'KOMBO MOCY: {name}').replace('{name}', pcName))}</span>`);
+        parts.push(`<span class="draft-syn-badge is-power-combo">⚡ ${escapeHtml(tr('power.comboDraft', 'POWER COMBO: {name}').replace('{name}', pcName))}</span>`);
       }
     }
     if (parts.length) previewHtml = `<span class="draft-syn-preview">${parts.join('')}</span>`;
@@ -1763,13 +1841,13 @@ function renderUpgradeCard(id, index) {
       <span class="upgrade-top">
         <span class="upgrade-icon"><svg class="icon" aria-hidden="true"><use href="#${upgrade.icon}"></use></svg></span>
         ${badge}
-        <span class="upgrade-rarity">${escapeHtml(rarity.label)}</span>
+        <span class="upgrade-rarity">${escapeHtml(rarityLabel)}</span>
       </span>
-      <span class="upgrade-name">${escapeHtml(upgrade.name)}</span>
+      <span class="upgrade-name">${escapeHtml(upName)}</span>
       <span class="upgrade-desc">${escapeHtml(desc)}</span>
       ${previewHtml}
       ${synergyHtml}
-      <span class="upgrade-flavor">„${escapeHtml(flavor)}”</span>
+      <span class="upgrade-flavor">“${escapeHtml(flavor)}”</span>
       <span class="upgrade-foot"><span class="stack">${escapeHtml(stackText)}</span><kbd>${index + 1}</kbd></span>
     </button>`;
 }
@@ -1789,10 +1867,10 @@ function renderPactPanel(info) {
     return;
   }
   const owned = game.upgradeCounts[offer.augmentId] || 0;
-  setText(E.pactAugmentName, upgrade.name);
-  setText(E.pactAugmentDesc, upgradeDescription(upgrade, owned));
-  setText(E.pactCurseName, curse.name);
-  setText(E.pactCurseDesc, curse.desc);
+  setText(E.pactAugmentName, loc('upgrades', upgrade, 'name'));
+  setText(E.pactAugmentDesc, upgradeCardDescription(upgrade, owned));
+  setText(E.pactCurseName, loc('curses', curse, 'name'));
+  setText(E.pactCurseDesc, loc('curses', curse, 'desc'));
   E.btnPactAccept.disabled = false;
   E.btnPactDecline.disabled = false;
 }
@@ -1801,17 +1879,18 @@ function renderOwnedAugments() {
   if (!E.ownedList) return;
   const owned = Object.entries(game.upgradeCounts || {}).filter(([id, count]) => count > 0 && UPGRADES[id]);
   if (!owned.length) {
-    E.ownedList.innerHTML = `<span class="owned-empty">${escapeHtml(tr('draft.ownedEmpty', 'Brak — pierwszy augment wybierzesz po tej fali.'))}</span>`;
+    E.ownedList.innerHTML = `<span class="owned-empty">${escapeHtml(tr('draft.ownedEmpty', 'None yet — pick your first augment after this wave.'))}</span>`;
     if (E.ownedSynergies) E.ownedSynergies.textContent = '';
     return;
   }
   E.ownedList.innerHTML = owned
     .map(([id, count]) => {
       const upgrade = UPGRADES[id];
-      const tip = `${upgrade.desc}${upgrade.flavor ? ` — ${upgrade.flavor}` : ''}`;
+      const upName = loc('upgrades', upgrade, 'name');
+      const tip = `${loc('upgrades', upgrade, 'desc')}${upgrade.flavor ? ` — ${loc('upgrades', upgrade, 'flavor')}` : ''}`;
       return `<span class="augment-chip" style="--aug-color:${upgrade.color || '#3ff2ff'}" title="${escapeAttr(tip)}">
         <span class="augment-chip-ico" aria-hidden="true"><svg class="icon"><use href="#${upgrade.icon}"></use></svg></span>
-        <span class="augment-chip-name">${escapeHtml(upgrade.name)}</span>
+        <span class="augment-chip-name">${escapeHtml(upName)}</span>
         <b class="augment-chip-count">×${count}</b>
       </span>`;
     })
@@ -1819,7 +1898,7 @@ function renderOwnedAugments() {
   const activeSyn = activeSynergies(game.upgradeCounts || {});
   if (E.ownedSynergies) {
     E.ownedSynergies.textContent = activeSyn.length
-      ? `${tr('draft.synergies', 'SYNERGIE')}: ${activeSyn.map((s) => s.name).join(' • ')}`
+      ? `${tr('draft.synergies', 'SYNERGIES')}: ${activeSyn.map((s) => loc('synergies', s, 'name')).join(' • ')}`
       : '';
   }
 }
@@ -1838,31 +1917,38 @@ function buildUpgradeCards(info) {
   const recycleMode = !!ui.recycleMode;
   const doubleMode = (game.doublePickRemaining || 0) > 0;
 
-  setText(E.upgradeKicker, `FALA ${info.level} UKOŃCZONA`);
-  let title = 'WYBIERZ AUGMENT';
-  if (recycleMode) title = 'WYBIERZ KARTĘ DO RECYKLINGU';
-  else if (discardMode) title = 'WYBIERZ KARTĘ DO WYRZUCENIA';
-  else if (doubleMode) title = 'WYBIERZ DRUGI AUGMENT';
+  setText(E.upgradeKicker, L(`FALA ${info.level} UKOŃCZONA`, `WAVE ${info.level} CLEARED`));
+  let title = tr('upgrade.title', 'CHOOSE AN AUGMENT');
+  if (recycleMode) title = L('WYBIERZ KARTĘ DO RECYKLINGU', 'CHOOSE A CARD TO RECYCLE');
+  else if (discardMode) title = L('WYBIERZ KARTĘ DO WYRZUCENIA', 'CHOOSE A CARD TO DISCARD');
+  else if (doubleMode) title = L('WYBIERZ DRUGI AUGMENT', 'CHOOSE A SECOND AUGMENT');
   setText(E.upgradeTitle, title);
 
-  const tags = [`Fala ${nextLevel}: ${nextBiome.name}`];
-  if (nextMutator) tags.push(`zakłócenie „${nextMutator.name}”`);
-  if (grows) tags.push('labirynt rośnie!');
-  if (bossInfo) tags.push(`${bossInfo.miniboss ? 'MINI-BOSS' : 'BOSS'} ${bossInfo.name}`);
-  if (active > 0) tags.push(`aktywne synergie: ${active}`);
-  if (info.contract && info.contract.status === 'done') tags.push(`kontrakt wykonany: +${info.contract.rewardTokens || 2} żetony`);
+  const nextBiomeName = loc('biomes', nextBiome, 'name');
+  const tags = [L(`Fala ${nextLevel}: ${nextBiomeName}`, `Wave ${nextLevel}: ${nextBiomeName}`)];
+  if (nextMutator) tags.push(L(`zakłócenie „${loc('mutators', nextMutator, 'name')}”`, `mutator "${loc('mutators', nextMutator, 'name')}"`));
+  if (grows) tags.push(L('labirynt rośnie!', 'the maze grows!'));
+  if (bossInfo) tags.push(`${bossInfo.miniboss ? 'MINI-BOSS' : 'BOSS'} ${loc('ghosts', bossInfo, 'name')}`);
+  if (active > 0) tags.push(L(`aktywne synergie: ${active}`, `active synergies: ${active}`));
+  if (info.contract && info.contract.status === 'done') {
+    const reward = info.contract.rewardTokens || 2;
+    tags.push(L(`kontrakt wykonany: +${reward} żetony`, `contract completed: +${reward} tokens`));
+  }
   const tokenExtras = [];
-  if (info.interestTokens > 0) tokenExtras.push(tr('draft.interest', 'odsetki +{n} ż.').replace('{n}', String(info.interestTokens)));
-  if (info.mirrorTokens > 0) tokenExtras.push(tr('draft.mirror', 'lustro +{n} ż.').replace('{n}', String(info.mirrorTokens)));
-  if (info.loanPaid > 0) tokenExtras.push(tr('draft.loanPaid', 'dług −{n} ż.').replace('{n}', String(info.loanPaid)));
+  if (info.interestTokens > 0) tokenExtras.push(tr('draft.interest', 'interest +{n} tok.').replace('{n}', String(info.interestTokens)));
+  if (info.mirrorTokens > 0) tokenExtras.push(tr('draft.mirror', 'mirror +{n} tok.').replace('{n}', String(info.mirrorTokens)));
+  if (info.loanPaid > 0) tokenExtras.push(tr('draft.loanPaid', 'debt −{n} tok.').replace('{n}', String(info.loanPaid)));
   if (info.frenzyFinishBonus > 0) {
-    tokenExtras.push(tr('draft.frenzyFinish', 'finisz w Szałie +{n} pkt').replace('{n}', formatNumber(info.frenzyFinishBonus)));
+    tokenExtras.push(tr('draft.frenzyFinish', 'frenzy finish +{n} pts').replace('{n}', formatNumber(info.frenzyFinishBonus)));
   }
   if (tokenExtras.length) tags.push(tokenExtras.join(' • '));
   setText(E.upgradeSub, tags.join(' • '));
   setText(
     E.upgradeBonus,
-    `+${formatNumber(info.bonus)} PKT${info.cycleBonus > 0 ? ` • CYKL +${formatNumber(info.cycleBonus)}` : ''} • WYNIK ${formatNumber(info.score)}`,
+    L(
+      `+${formatNumber(info.bonus)} PKT${info.cycleBonus > 0 ? ` • CYKL +${formatNumber(info.cycleBonus)}` : ''} • WYNIK ${formatNumber(info.score)}`,
+      `+${formatNumber(info.bonus)} PTS${info.cycleBonus > 0 ? ` • CYCLE +${formatNumber(info.cycleBonus)}` : ''} • SCORE ${formatNumber(info.score)}`,
+    ),
   );
 
   renderPactPanel(info);
@@ -1889,7 +1975,10 @@ function buildUpgradeCards(info) {
   E.btnDoublePickLife.disabled = doubleMode || discardMode || recycleMode || offers.length <= 1 || game.lives <= 1;
   E.btnDoublePickTokens.disabled = doubleMode || discardMode || recycleMode || offers.length <= 1 || game.tokens < 3;
 
-  let foot = 'KLIKNIJ KARTĘ LUB UŻYJ <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • KARTY Z SYNERGIĄ SĄ WYRÓŻNIONE';
+  let foot = L(
+    'KLIKNIJ KARTĘ LUB UŻYJ <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • KARTY Z SYNERGIĄ SĄ WYRÓŻNIONE',
+    'CLICK A CARD OR PRESS <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • SYNERGY CARDS ARE HIGHLIGHTED',
+  );
   if (ui.pendingPowerSwap && E.upgradeFootBar) {
     const sw = ui.pendingPowerSwap;
     const eq = Array.isArray(game.equippedAbilities) ? game.equippedAbilities : [];
@@ -1914,10 +2003,10 @@ function buildUpgradeCards(info) {
     });
     return;
   }
-  if (discardMode) foot = '<b>WYRZUĆ KARTĘ:</b> KLIKNIJ OFERTĘ, KTÓRĄ CHCESZ USUNĄĆ Z DRAFTU.';
-  else if (recycleMode) foot = '<b>RECYKLING:</b> KLIKNIJ KARTĘ, KTÓRĄ CHCESZ USUNĄĆ (1 RAZ NA FALĘ). <kbd>ESC</kbd> ANULUJE.';
-  else if (doubleMode) foot = '<b>PODWÓJNY WYBÓR:</b> WYBIERZ JESZCZE JEDNĄ KARTĘ Z POZOSTAŁYCH OFERT.';
-  else if (info.pactOffer) foot = 'PAKT JEST OPCJONALNY • MOŻESZ PRZYJĄĆ KLĄTWĘ ALBO WYBRAĆ ZWYKŁY AUGMENT PONIŻEJ';
+  if (discardMode) foot = L('<b>WYRZUĆ KARTĘ:</b> KLIKNIJ OFERTĘ, KTÓRĄ CHCESZ USUNĄĆ Z DRAFTU.', '<b>DISCARD CARD:</b> CLICK THE OFFER YOU WANT TO REMOVE FROM THE DRAFT.');
+  else if (recycleMode) foot = L('<b>RECYKLING:</b> KLIKNIJ KARTĘ, KTÓRĄ CHCESZ USUNĄĆ (1 RAZ NA FALĘ). <kbd>ESC</kbd> ANULUJE.', '<b>RECYCLE:</b> CLICK THE CARD YOU WANT TO REMOVE (ONCE PER WAVE). <kbd>ESC</kbd> CANCELS.');
+  else if (doubleMode) foot = L('<b>PODWÓJNY WYBÓR:</b> WYBIERZ JESZCZE JEDNĄ KARTĘ Z POZOSTAŁYCH OFERT.', '<b>DOUBLE PICK:</b> CHOOSE ONE MORE CARD FROM THE REMAINING OFFERS.');
+  else if (info.pactOffer) foot = L('PAKT JEST OPCJONALNY • MOŻESZ PRZYJĄĆ KLĄTWĘ ALBO WYBRAĆ ZWYKŁY AUGMENT PONIŻEJ', 'THE PACT IS OPTIONAL • ACCEPT THE CURSE OR PICK A REGULAR AUGMENT BELOW');
   if (E.upgradeFootBar) E.upgradeFootBar.innerHTML = foot;
 }
 
@@ -1931,8 +2020,8 @@ function renderEventOverlay() {
   const code = lang();
   const level = (ui.draftInfo && ui.draftInfo.level) || (game && game.level) || 1;
   setText(E.eventKicker, eventKickerText(level, code));
-  setText(E.eventTitle, offer.name || '');
-  setText(E.eventDesc, offer.desc || '');
+  setText(E.eventTitle, loc('events', offer, 'name'));
+  setText(E.eventDesc, loc('events', offer, 'desc'));
   if (E.eventIconUse) E.eventIconUse.setAttribute('href', `#${offer.icon || 'i-spark'}`);
   if (E.eventOverlay) E.eventOverlay.style.setProperty('--event-color', offer.color || '#ffd45c');
   const views = eventChoiceViews(offer, code);
@@ -1958,10 +2047,11 @@ function showEventOverlay() {
   if (game.state !== 'levelclear' || !game.eventOffer) return false;
   renderEventOverlay();
   setOverlay('event');
+  const eventName = loc('events', game.eventOffer, 'name');
   announce(
     lang() === 'en'
-      ? `${game.eventOffer.name}. Choose your response.`
-      : `${game.eventOffer.name}. Wybierz reakcję.`,
+      ? `${eventName}. Choose your response.`
+      : `${eventName}. Wybierz reakcję.`,
   );
   return true;
 }
@@ -2178,6 +2268,8 @@ function renderShop() {
   renderShopLoan();
   const free = typeof game.canUseVendingFree === 'function' && game.canUseVendingFree();
   E.shopItems.innerHTML = SHOP_ITEMS.map((item) => {
+    const itemName = loc('shop', item, 'name');
+    const itemDesc = loc('shop', item, 'desc');
     const cost = game.getShopCost(item.id);
     const usable = typeof game.isShopItemUsable === 'function' ? game.isShopItemUsable(item.id) : true;
     let reason = '';
@@ -2196,16 +2288,16 @@ function renderShop() {
         : '';
     const costNumber = isFree ? `<s>${cost}</s>` : `<b>${cost}</b>`;
     const aria = isFree
-      ? `${item.name}, ${item.desc} ${tr('shop.freeBadge', 'GRATIS')}.`
-      : `${item.name}, ${item.desc} ${tr('shop.tokens', 'ŻETONY')}: ${cost}.`;
+      ? `${itemName}, ${itemDesc} ${tr('shop.freeBadge', 'FREE')}.`
+      : `${itemName}, ${itemDesc} ${tr('shop.tokens', 'TOKENS')}: ${cost}.`;
     return `
       <button type="button" class="shop-item${disabled ? ' is-disabled' : ''}${afford ? '' : ' is-poor'}${isFree ? ' is-free' : ''}" data-shop-id="${escapeAttr(item.id)}"
         style="--shop-color:${item.color};--shop-rgb:${hexToRgb(item.color)}" ${disabled ? 'disabled' : ''}
         aria-label="${escapeAttr(aria)}">
         <span class="shop-ico"><svg class="icon" aria-hidden="true"><use href="#${item.icon}"></use></svg></span>
         <span class="shop-body">
-          <strong class="shop-name">${escapeHtml(item.name)}</strong>
-          <span class="shop-desc">${escapeHtml(item.desc)}</span>
+          <strong class="shop-name">${escapeHtml(itemName)}</strong>
+          <span class="shop-desc">${escapeHtml(itemDesc)}</span>
         </span>
         <span class="shop-cost">${badge}${costNumber} <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg></span>
       </button>`;
@@ -2313,10 +2405,11 @@ function announceAchievements(fresh) {
   if (!fresh || !fresh.length) return;
   for (const def of fresh) {
     const sparks = Math.max(0, Math.floor(Number(def.sparks) || 0));
-    const msg = `${lang() === 'en' ? 'Achievement unlocked' : 'Osiągnięcie odblokowane'}: ${def.name}!${sparks > 0 ? ` +${sparks} ✦` : ''}`;
+    const achName = loc('achievements', def, 'name');
+    const msg = `${lang() === 'en' ? 'Achievement unlocked' : 'Osiągnięcie odblokowane'}: ${achName}!${sparks > 0 ? ` +${sparks} ✦` : ''}`;
     announce(msg);
     const p = toS(game.pac.x, game.pac.y);
-    fx.text(p.x, Math.max(36, p.y - 52), `TROFEA: ${def.name.toUpperCase()}${sparks > 0 ? ` +${sparks}✦` : ''}`, {
+    fx.text(p.x, Math.max(36, p.y - 52), L(`TROFEA: ${achName.toUpperCase()}`, `TROPHY: ${achName.toUpperCase()}`) + `${sparks > 0 ? ` +${sparks}✦` : ''}`, {
       color: def.color || '#ffe14a',
       size: 14,
       life: 1.8,
@@ -2473,14 +2566,15 @@ function finalizeRunOnGameOver(e) {
 function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0, prevBestScore = 0, codexAdded = 0, bountiesCompleted = []) {
   const stats = e.stats || {};
   const biome = game.getBiome();
+  const biomeName = loc('biomes', biome, 'name');
   const mode = e.mode || game.mode;
-  setText(E.gameoverKicker, `${biome.name} • FALA ${e.level} • ${modeLabel(mode).toUpperCase()}`);
+  setText(E.gameoverKicker, `${biomeName} • ${L('FALA', 'WAVE')} ${e.level} • ${modeLabel(mode).toUpperCase()}`);
   E.gameoverBadge.hidden = !isNewRecord;
   if (isNewRecord) {
     E.gameoverBadge.innerHTML = `<svg class="icon icon-xs"><use href="#i-trophy"></use></svg> ${lang() === 'en' ? 'NEW RECORD' : 'NOWY REKORD'}`;
   }
-  setText(E.gameoverTitle, e.victory ? tr('victory.title', 'ZWYCIĘSTWO!') : tr('gameover.title', 'KONIEC GRY'));
-  if (e.victory) setText(E.gameoverKicker, `${biome.name} • FALA ${e.level} • ${tr('victory.badge', 'ZWYCIĘSTWO')}`);
+  setText(E.gameoverTitle, e.victory ? tr('victory.title', 'VICTORY!') : tr('gameover.title', 'GAME OVER'));
+  if (e.victory) setText(E.gameoverKicker, `${biomeName} • ${L('FALA', 'WAVE')} ${e.level} • ${tr('victory.badge', 'VICTORY')}`);
   setText(E.gameoverScore, formatNumber(e.score));
   setText(
     E.gameoverRecord,
@@ -2502,22 +2596,22 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0, prevBestScor
   if (mode === 'daily') metaBits.push(`DAILY ${dateKeyUTC()}`);
   if (game.seed && mode !== 'classic') metaBits.push(`SEED ${displaySeed(game.seed)}`);
   if (mode === 'roguelite' && game.ascension > 0) metaBits.push(`ASCENSION ${game.ascension}`);
-  if (charDef) metaBits.push(charDef.name.toUpperCase());
+  if (charDef) metaBits.push(loc('characters', charDef, 'name').toUpperCase());
   setText(E.gameoverMeta, metaBits.join(' • '));
 
   const cells = [
-    ['FALA', String(e.level), 'is-cyan'],
-    ['CZAS', formatTime(stats.time), ''],
-    ['KROPKI', formatNumber(stats.dots || 0), ''],
-    ['DUCHY', formatNumber(stats.ghosts || 0), 'is-gold'],
-    ['BOSSY', formatNumber(stats.bossKills || 0), ''],
-    ['KRYSZTAŁY', formatNumber(stats.fruits || 0), ''],
-    ['KOMBO', `×${formatMult(stats.bestCombo || 1)}`, 'is-gold'],
-    ['SZAŁY', formatNumber(stats.frenzies || 0), ''],
-    ['TARCZE', formatNumber(stats.shieldBlocks || 0), ''],
-    ['ŻETONY', formatNumber(stats.tokens || 0), ''],
-    ['WYDARZENIA', formatNumber(stats.eventsResolved || 0), ''],
-    ['ISKRY', `+${formatNumber(sparksEarned)}`, 'is-gold'],
+    [L('FALA', 'WAVE'), String(e.level), 'is-cyan'],
+    [L('CZAS', 'TIME'), formatTime(stats.time), ''],
+    [L('KROPKI', 'DOTS'), formatNumber(stats.dots || 0), ''],
+    [L('DUCHY', 'GHOSTS'), formatNumber(stats.ghosts || 0), 'is-gold'],
+    [L('BOSSY', 'BOSSES'), formatNumber(stats.bossKills || 0), ''],
+    [L('KRYSZTAŁY', 'CRYSTALS'), formatNumber(stats.fruits || 0), ''],
+    [L('KOMBO', 'COMBO'), `×${formatMult(stats.bestCombo || 1)}`, 'is-gold'],
+    [L('SZAŁY', 'FRENZIES'), formatNumber(stats.frenzies || 0), ''],
+    [L('TARCZE', 'SHIELDS'), formatNumber(stats.shieldBlocks || 0), ''],
+    [L('ŻETONY', 'TOKENS'), formatNumber(stats.tokens || 0), ''],
+    [L('WYDARZENIA', 'EVENTS'), formatNumber(stats.eventsResolved || 0), ''],
+    [L('ISKRY', 'SPARKS'), `+${formatNumber(sparksEarned)}`, 'is-gold'],
   ];
   E.gameoverGrid.innerHTML = cells
     .map(([label, value, cls]) => `<div class="result-cell ${cls}"><span>${label}</span><strong>${value}</strong></div>`)
@@ -2527,12 +2621,12 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0, prevBestScor
   const activeSyn = activeSynergies(game.upgradeCounts || {});
   const synergyHtml = activeSyn
     .map(
-      (s) => `<span class="recap-chip recap-synergy" style="--aug-color:#ffd45c" title="${escapeAttr(s.desc)}"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>${escapeHtml(s.name)}${s.trio ? ' <b>TRIO</b>' : ''}</span>`,
+      (s) => `<span class="recap-chip recap-synergy" style="--aug-color:#ffd45c" title="${escapeAttr(loc('synergies', s, 'desc'))}"><svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>${escapeHtml(loc('synergies', s, 'name'))}${s.trio ? ' <b>TRIO</b>' : ''}</span>`,
     )
     .join('');
   const freshHtml = (fresh || [])
     .map(
-      (def) => `<span class="recap-chip recap-achievement" style="--aug-color:${def.color || '#ffe14a'}" title="${escapeAttr(def.desc)}"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>${escapeHtml(def.name)} <b>TROFEUM</b></span>`,
+      (def) => `<span class="recap-chip recap-achievement" style="--aug-color:${def.color || '#ffe14a'}" title="${escapeAttr(loc('achievements', def, 'desc'))}"><svg class="icon" aria-hidden="true"><use href="#i-trophy"></use></svg>${escapeHtml(loc('achievements', def, 'name'))} <b>${escapeHtml(L('TROFEUM', 'TROPHY'))}</b></span>`,
     )
     .join('');
   if (!owned.length && !freshHtml) {
@@ -2556,7 +2650,7 @@ function fillGameover(e, isNewRecord, fresh = [], sparksEarned = 0, prevBestScor
         .map(([id, count]) => {
           const u = UPGRADES[id];
           if (!u) return '';
-          return `<span class="recap-chip" style="--aug-color:${u.color}" title="${escapeAttr(u.desc)}"><svg class="icon" aria-hidden="true"><use href="#${u.icon}"></use></svg>${escapeHtml(u.name)}${count > 1 ? ` <b>×${count}</b>` : ''}</span>`;
+          return `<span class="recap-chip" style="--aug-color:${u.color}" title="${escapeAttr(loc('upgrades', u, 'desc'))}"><svg class="icon" aria-hidden="true"><use href="#${u.icon}"></use></svg>${escapeHtml(loc('upgrades', u, 'name'))}${count > 1 ? ` <b>×${count}</b>` : ''}</span>`;
         })
         .join('');
   }
@@ -2601,36 +2695,37 @@ function fillVictory(e, unlock = {}) {
   if (E.victoryKicker) {
     setText(
       E.victoryKicker,
-      `${game.getBiome().name.toUpperCase()} • ${tr('victory.kicker', 'FALA 12 • WŁADCA POPIOŁU POKONANY')}`,
+      `${loc('biomes', game.getBiome(), 'name').toUpperCase()} • ${tr('victory.kicker', 'WAVE 12 • ASH LORD DEFEATED')}`,
     );
   }
-  if (E.victoryTitle) setText(E.victoryTitle, tr('victory.title', 'ZWYCIĘSTWO!'));
-  if (E.victoryText) setText(E.victoryText, tr('victory.text', 'Pokonałeś Władcę Popiołu i domknąłeś drugi cykl światów.'));
+  if (E.victoryTitle) setText(E.victoryTitle, tr('victory.title', 'VICTORY!'));
+  if (E.victoryText) setText(E.victoryText, tr('victory.text', 'You defeated the Ash Lord and closed the second world cycle.'));
   if (E.victoryUnlock) {
     let msg = '';
     if (unlock.newLevel !== null && unlock.newLevel !== undefined) {
-      msg = tr('victory.unlocked', 'Odblokowano Ascension {level}: {name}')
+      const ascName = loc('ascension', getAscension(unlock.newLevel), 'name');
+      msg = tr('victory.unlocked', 'Ascension {level} unlocked: {name}')
         .replace('{level}', String(unlock.newLevel))
-        .replace('{name}', getAscension(unlock.newLevel).name);
+        .replace('{name}', ascName);
     } else if (unlock.maxed) {
-      msg = tr('victory.maxed', 'Ascension 10 odblokowane — najwyższy poziom trudności.');
+      msg = tr('victory.maxed', 'Ascension 10 unlocked — the highest difficulty.');
     } else if (unlock.dailyBlocked) {
-      msg = tr('victory.dailyNote', 'Bieg dzienny nie zmienia odblokowania Ascension.');
+      msg = tr('victory.dailyNote', 'Daily runs do not change Ascension unlocks.');
     }
     E.victoryUnlock.hidden = !msg;
     E.victoryUnlock.textContent = msg;
     E.victoryUnlock.classList.toggle('is-new', !!(unlock.newLevel !== null && unlock.newLevel !== undefined));
   }
   const cells = [
-    ['FALA', String(e.level), 'is-cyan'],
-    ['WYNIK', formatNumber(e.score || 0), 'is-gold'],
-    ['CZAS', formatTime(stats.time), ''],
-    ['ŻYCIA', formatNumber(e.lives || 0), ''],
-    ['DUCHY', formatNumber(stats.ghosts || 0), ''],
-    ['BOSSY', formatNumber(stats.bossKills || 0), ''],
-    ['KOMBO', `×${formatMult(stats.bestCombo || 1)}`, 'is-gold'],
-    ['SZAŁY', formatNumber(stats.frenzies || 0), ''],
-    ['ŻETONY', formatNumber(e.tokens || 0), ''],
+    [L('FALA', 'WAVE'), String(e.level), 'is-cyan'],
+    [L('WYNIK', 'SCORE'), formatNumber(e.score || 0), 'is-gold'],
+    [L('CZAS', 'TIME'), formatTime(stats.time), ''],
+    [L('ŻYCIA', 'LIVES'), formatNumber(e.lives || 0), ''],
+    [L('DUCHY', 'GHOSTS'), formatNumber(stats.ghosts || 0), ''],
+    [L('BOSSY', 'BOSSES'), formatNumber(stats.bossKills || 0), ''],
+    [L('KOMBO', 'COMBO'), `×${formatMult(stats.bestCombo || 1)}`, 'is-gold'],
+    [L('SZAŁY', 'FRENZIES'), formatNumber(stats.frenzies || 0), ''],
+    [L('ŻETONY', 'TOKENS'), formatNumber(e.tokens || 0), ''],
     ['ASCENSION', String(e.ascension || 0), 'is-cyan'],
   ];
   if (E.victoryGrid) {
@@ -2647,7 +2742,7 @@ function continueAfterVictory() {
   ui.pendingUpgradeAt = performance.now() + 140;
   synth.ensure();
   synth.sfxUI();
-  announce(lang() === 'en' ? 'Endless mode continues. Choose an augment.' : 'Kontynuujesz bez końca. Wybierz augment.');
+  announce(L('Kontynuujesz bez końca. Wybierz augment.', 'Endless mode continues. Choose an augment.'));
   return true;
 }
 
@@ -2673,7 +2768,7 @@ function downloadShareCard() {
     });
     data.owned = (data.owned || []).map((entry) => ({
       ...entry,
-      name: UPGRADES[entry.id]?.name || entry.id,
+      name: UPGRADES[entry.id] ? loc('upgrades', UPGRADES[entry.id], 'name') : entry.id,
     }));
     const canvas = document.createElement('canvas');
     canvas.width = SHARECARD_WIDTH;
@@ -2682,12 +2777,12 @@ function downloadShareCard() {
     drawShareCard(ctx, data);
     const done = (blob) => {
       if (!blob) {
-        announce('Nie udało się wygenerować karty wyniku.');
+        announce(L('Nie udało się wygenerować karty wyniku.', 'Could not generate the score card.'));
         return;
       }
       downloadBlob(blob, 'neon-chomp-wynik.png');
       synth.sfxUI();
-      announce('Karta wyniku PNG została pobrana.');
+      announce(L('Karta wyniku PNG została pobrana.', 'Score card PNG downloaded.'));
     };
     if (typeof canvas.toBlob === 'function') canvas.toBlob(done, 'image/png');
     else {
@@ -2697,20 +2792,20 @@ function downloadShareCard() {
       a.click();
     }
   } catch {
-    announce('Nie udało się wygenerować karty wyniku.');
+    announce(L('Nie udało się wygenerować karty wyniku.', 'Could not generate the score card.'));
   }
 }
 
 function downloadReplayFile() {
   const rec = normalizeReplay(save.lastReplay);
   if (!rec) {
-    announce('Brak zapisanej powtórki.');
+    announce(L('Brak zapisanej powtórki.', 'No saved replay.'));
     return;
   }
   const blob = new Blob([serializeReplay(rec)], { type: 'application/json' });
   downloadBlob(blob, 'neon-chomp-replay.json');
   synth.sfxUI();
-  announce('Powtórka zapisana jako JSON.');
+  announce(L('Powtórka zapisana jako JSON.', 'Replay saved as JSON.'));
 }
 
 function fillPauseStats() {
@@ -2731,9 +2826,12 @@ function openSettingsPanel(returnKey) {
   ui.settingsReturn = returnKey || (ui.overlay && ui.overlay !== 'settings' ? ui.overlay : 'menu');
   ui.remapAction = null;
   ui.remapMessage = '';
-  if (E.settingsNote) E.settingsNote.textContent = lang() === 'en'
-    ? 'The save covers records, achievements, settings, capsules and run history.'
-    : 'Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.';
+  if (E.settingsNote) {
+    E.settingsNote.textContent = L(
+      'Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.',
+      'The save covers records, achievements, settings, capsules and run history.',
+    );
+  }
   if (E.settingsVersion) {
     E.settingsVersion.textContent = `v${PWA_CACHE_NAME.replace('neon-chomp-v', '')}`;
   }
@@ -2741,7 +2839,7 @@ function openSettingsPanel(returnKey) {
   synth.ensure();
   synth.sfxUI();
   setOverlay('settings');
-  announce(tr('settings.title', 'Ustawienia'));
+  announce(L('Ustawienia.', 'Settings.'));
 }
 
 function closeSettingsPanel() {
@@ -2781,15 +2879,15 @@ function renderAchievements() {
   if (!E.achievementsList) return;
   const prog = achievementProgress(save);
   setText(E.achievementsProgress, `${prog.unlocked} / ${prog.total}`);
-  setText(E.achievementsTitle, lang() === 'en' ? 'ACHIEVEMENTS' : 'OSIĄGNIĘCIA');
+  setText(E.achievementsTitle, tr('achievements.title', 'ACHIEVEMENTS'));
   if (E.achievementsSparks) {
-    setText(E.achievementsSparks, `✦ ${formatNumber(save.sparks || 0)} ${lang() === 'en' ? 'SPARKS' : 'ISKIER'}`);
+    setText(E.achievementsSparks, `✦ ${formatNumber(save.sparks || 0)} ${L('ISKIER', 'SPARKS')}`);
   }
   if (E.achievementsBounties) {
-    const bViews = bountyCardViews(save);
+    const bViews = bountyCardViews(save, lang());
     if (bViews.length) {
       E.achievementsBounties.innerHTML =
-        `<div class="bounties-head">${escapeHtml(tr('bounties.title', 'AKTYWNE MISJE'))}</div>` +
+        `<div class="bounties-head">${escapeHtml(tr('bounties.title', 'ACTIVE MISSIONS'))}</div>` +
         `<div class="bounties-grid">${bViews.map((b) => `
           <div class="bounty-card">
             <span class="bounty-ico" aria-hidden="true"><svg class="icon icon-xs"><use href="#${b.icon}"></use></svg></span>
@@ -2804,8 +2902,9 @@ function renderAchievements() {
   }
   E.achievementsList.innerHTML = ACHIEVEMENTS.map((def) => {
     const unlocked = isAchievementUnlocked(save, def.id);
-    const reward = def.reward && CHARACTERS[def.reward]
-      ? `<span class="achievement-reward">${lang() === 'en' ? 'Unlocks capsule' : 'Odblokowuje kapsułę'}: ${escapeHtml(CHARACTERS[def.reward].name)}</span>`
+    const rewardChar = def.reward && CHARACTERS[def.reward] ? CHARACTERS[def.reward] : null;
+    const reward = rewardChar
+      ? `<span class="achievement-reward">${L('Odblokowuje kapsułę', 'Unlocks capsule')}: ${escapeHtml(loc('characters', rewardChar, 'name'))}</span>`
       : '';
     const sparks = Math.max(0, Math.floor(Number(def.sparks) || 0));
     const sparksTag = sparks > 0
@@ -2819,12 +2918,12 @@ function renderAchievements() {
       <div class="achievement-card${unlocked ? ' is-unlocked' : ' is-locked'}" style="--ach-color:${def.color || '#ffe14a'};--ach-rgb:${hexToRgb(def.color || '#ffe14a')}">
         <span class="achievement-ico" aria-hidden="true"><svg class="icon"><use href="#${def.icon}"></use></svg></span>
         <span class="achievement-body">
-          <strong>${escapeHtml(def.name)} ${sparksTag}</strong>
-          <span>${escapeHtml(def.desc)}</span>
+          <strong>${escapeHtml(loc('achievements', def, 'name'))} ${sparksTag}</strong>
+          <span>${escapeHtml(loc('achievements', def, 'desc'))}</span>
           ${reward}
           ${progBar}
         </span>
-        <span class="achievement-state" aria-label="${unlocked ? 'Zdobyte' : 'Zablokowane'}">${unlocked ? '✓' : '—'}</span>
+        <span class="achievement-state" aria-label="${unlocked ? L('Zdobyte', 'Unlocked') : L('Zablokowane', 'Locked')}">${unlocked ? '✓' : '—'}</span>
       </div>`;
   }).join('');
 }
@@ -2835,7 +2934,7 @@ function openAchievements() {
   synth.sfxUI();
   ui.settingsReturn = ui.overlay || 'menu';
   setOverlay('achievements');
-  announce(lang() === 'en' ? 'Achievements.' : 'Osiągnięcia.');
+  announce(L('Osiągnięcia.', 'Achievements.'));
 }
 
 function renderStats() {
@@ -2863,7 +2962,7 @@ function renderStats() {
     .map(([label, value, cls]) => `<div class="stat-card ${cls}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`)
     .join('');
   const fav = (hs.favoriteAugments || [])
-    .map((a) => `${UPGRADES[a.id]?.name || a.id} ×${a.count}`)
+    .map((a) => `${UPGRADES[a.id] ? loc('upgrades', UPGRADES[a.id], 'name') : a.id} ×${a.count}`)
     .join(' • ');
   if (fav) E.statsSummary.innerHTML += `<p class="stats-fav"><b>${lang() === 'en' ? 'Favourite augments' : 'Ulubione augmenty'}:</b> ${escapeHtml(fav)}</p>`;
 
@@ -2877,8 +2976,10 @@ function renderStats() {
         const date = String(entry.date || '').replace('T', ' ').slice(0, 16);
         const seed = entry.mode === 'classic' ? 'ARCADE' : `SEED ${entry.seed || '—'}`;
         const extra = entry.mode === 'roguelite' && entry.ascension > 0 ? ` • A${entry.ascension}` : '';
+        const unit = L('pkt', 'pts');
+        const waveWord = L('Fala', 'Wave');
         return `<div class="stats-row">
-          <div class="stats-row-main"><strong>${formatNumber(entry.score)} pkt</strong><span>${escapeHtml(modeName(entry.mode))} • ${escapeHtml(seed)}${extra} • Fala ${entry.level}</span></div>
+          <div class="stats-row-main"><strong>${formatNumber(entry.score)} ${unit}</strong><span>${escapeHtml(modeName(entry.mode))} • ${escapeHtml(seed)}${extra} • ${waveWord} ${entry.level}</span></div>
           <div class="stats-row-side"><span>${escapeHtml(date)}</span><em>${formatTime(entry.time || 0)}</em></div>
         </div>`;
       })
@@ -2889,7 +2990,7 @@ function renderStats() {
     E.statsClassic.innerHTML = `<p class="empty-note">${lang() === 'en' ? 'No classic scores yet.' : 'Brak wyników w Klasycznym Arcade.'}</p>`;
   } else {
     E.statsClassic.innerHTML = top
-      .map((entry, i) => `<div class="stats-row"><div class="stats-row-main"><strong>#${i + 1} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level}</span></div><div class="stats-row-side"><span>${escapeHtml(String(entry.date || '').slice(0, 10))}</span></div></div>`)
+      .map((entry, i) => `<div class="stats-row"><div class="stats-row-main"><strong>#${i + 1} • ${formatNumber(entry.score)} ${L('pkt', 'pts')}</strong><span>${L('Fala', 'Wave')} ${entry.level}</span></div><div class="stats-row-side"><span>${escapeHtml(String(entry.date || '').slice(0, 10))}</span></div></div>`)
       .join('');
   }
   const daily = hs.dailyHistory || [];
@@ -2900,7 +3001,7 @@ function renderStats() {
     E.statsDaily.innerHTML =
       `<p class="stats-streak-note">${escapeHtml(streakInfo.text)}</p>` +
       daily
-        .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.date)} • ${formatNumber(entry.score)} pkt</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div></div>`)
+        .map((entry) => `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.date)} • ${formatNumber(entry.score)} ${L('pkt', 'pts')}</strong><span>${L('Fala', 'Wave')} ${entry.level} • ${formatTime(entry.time || 0)}</span></div></div>`)
         .join('');
   }
   if (E.statsWeekly) {
@@ -2916,7 +3017,7 @@ function renderStats() {
           const medalChip = entry.medal
             ? `<span class="weekly-medal is-${escapeAttr(entry.medal)}">${escapeHtml(medalLabel)}</span>`
             : '';
-          return `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.week)} • ${formatNumber(entry.score)} pkt ${medalChip}</strong><span>Fala ${entry.level} • ${formatTime(entry.time || 0)}</span></div><div class="stats-row-side"><span>×${entry.runs}</span></div></div>`;
+          return `<div class="stats-row"><div class="stats-row-main"><strong>${escapeHtml(entry.week)} • ${formatNumber(entry.score)} ${L('pkt', 'pts')} ${medalChip}</strong><span>${L('Fala', 'Wave')} ${entry.level} • ${formatTime(entry.time || 0)}</span></div><div class="stats-row-side"><span>×${entry.runs}</span></div></div>`;
         })
         .join('');
     }
@@ -2931,10 +3032,21 @@ function renderStats() {
       curses: CURSES.length + ELITE_CURSES.length,
     });
     const rows = codexSummaryRows(codexSum, lang());
-    const bossDefs = ['overlord', 'harbinger', 'ashlord', 'architect'].map((id) => GHOST_DEFS[id]).filter(Boolean);
+    const bossDefs = ['overlord', 'harbinger', 'ashlord', 'architect']
+      .map((id) => GHOST_DEFS[id])
+      .filter(Boolean)
+      .map((g) => ({ ...g, name: loc('ghosts', g, 'name'), blurb: loc('ghosts', g, 'blurb') }));
     const bossGrid = codexGridItems(save, bossDefs, 'bosses');
-    const curseGrid = codexGridItems(save, [...CURSES, ...ELITE_CURSES], 'curses');
-    const evoGrid = codexGridItems(save, EVOLUTION_LIST, 'evolutions');
+    const curseGrid = codexGridItems(
+      save,
+      [...CURSES, ...ELITE_CURSES].map((c) => ({ ...c, name: loc('curses', c, 'name'), desc: loc('curses', c, 'desc') })),
+      'curses',
+    );
+    const evoGrid = codexGridItems(
+      save,
+      EVOLUTION_LIST.map((u) => ({ ...u, name: loc('upgrades', u, 'name'), desc: loc('upgrades', u, 'desc') })),
+      'evolutions',
+    );
     const renderGrid = (title, items) => `
       <div class="codex-grid-block">
         <div class="codex-grid-title">${escapeHtml(title)}</div>
@@ -2958,7 +3070,7 @@ function renderStats() {
   for (const id of MODE_STAT_IDS) modeLabels[id] = modeLabel(id);
   const charLabels = { none: lang() === 'en' ? 'No capsule' : 'Bez kapsuły' };
   for (const id of CHAR_STAT_IDS) {
-    if (CHARACTERS[id]) charLabels[id] = CHARACTERS[id].name;
+    if (CHARACTERS[id]) charLabels[id] = loc('characters', CHARACTERS[id], 'name');
   }
   const renderUsage = (rows, emptyText) => {
     if (!rows.length) return `<p class="empty-note">${escapeHtml(emptyText)}</p>`;
@@ -3002,14 +3114,16 @@ function openStats() {
 function renderCosmetics() {
   if (!E.cosmeticsGrid) return;
   const code = lang();
-  setText(E.cosmeticsTitle, code === 'en' ? 'NEON WARDROBE' : 'SZATA NEONÓW');
+  setText(E.cosmeticsTitle, tr('cosmetics.title', 'NEON WARDROBE'));
   setText(E.cosmeticsSparks, cosmeticSparksLine(save.sparks || 0, code));
   const clean = normalizeCosmetics(save.ownedCosmetics, save.equipped);
   const sparks = Math.max(0, Math.floor(Number(save.sparks) || 0));
   E.cosmeticsGrid.innerHTML = COSMETIC_CATEGORIES.map((cat) => {
-    const catLabel = cosmeticCategoryLabel(cat.id, code === 'en' ? cat.id : cat.name, code);
+    const catLabel = cosmeticCategoryLabel(cat.id, loc('cosmeticCategories', cat, 'name'), code);
     const items = cosmeticsByCategory(cat.id)
       .map((item) => {
+        const itemName = loc('cosmetics', item, 'name');
+        const itemDesc = loc('cosmetics', item, 'desc');
         const owned = clean.owned.includes(item.id);
         const isEquipped = clean.equipped[item.category] === item.id;
         const act = cosmeticActionState(item, { lang: code, owned, equipped: isEquipped, sparks });
@@ -3025,13 +3139,13 @@ function renderCosmetics() {
           ? `<span class="cosmetic-equipped-mark" aria-hidden="true">✓</span>`
           : `<button type="button" class="btn btn-sm cosmetic-action cosmetic-action-${act.action}${act.disabled ? ' is-disabled' : ''}"
               data-cosmetic-id="${escapeAttr(item.id)}" data-cosmetic-action="${escapeAttr(act.action)}"${act.disabled ? ' disabled' : ''}
-              aria-label="${escapeAttr(`${item.name}: ${act.label}`)}">${escapeHtml(act.label)}</button>`;
+              aria-label="${escapeAttr(`${itemName}: ${act.label}`)}">${escapeHtml(act.label)}</button>`;
         return `
           <article class="cosmetic-card${isEquipped ? ' is-equipped' : ''}${owned ? ' is-owned' : ' is-locked'}" data-cosmetic-card="${escapeAttr(item.id)}">
             <div class="cosmetic-preview cosmetic-preview-${escapeAttr(item.category)}">${swatch}</div>
             <div class="cosmetic-body">
-              <div class="cosmetic-head"><strong class="cosmetic-name">${escapeHtml(item.name)}</strong>${badge}</div>
-              <p class="cosmetic-desc">${escapeHtml(item.desc)}</p>
+              <div class="cosmetic-head"><strong class="cosmetic-name">${escapeHtml(itemName)}</strong>${badge}</div>
+              <p class="cosmetic-desc">${escapeHtml(itemDesc)}</p>
               <div class="cosmetic-foot">${action}</div>
             </div>
           </article>`;
@@ -3051,7 +3165,7 @@ function openCosmetics() {
   synth.sfxUI();
   ui.settingsReturn = ui.overlay || 'menu';
   setOverlay('cosmetics');
-  announce(lang() === 'en' ? 'Neon Wardrobe.' : 'Szata Neonów.');
+  announce(L('Szata Neonów.', 'Neon Wardrobe.'));
 }
 
 function closeCosmetics() {
@@ -3068,9 +3182,9 @@ function buyCosmeticFromUI(id) {
   if (!res.ok) {
     synth.sfxContractFail();
     if (res.reason === 'sparks') {
-      announce(lang() === 'en' ? `Not enough sparks. ${res.missing} short.` : `Brakuje ${res.missing} iskier.`);
+      announce(L(`Brakuje ${res.missing} iskier.`, `Not enough sparks. ${res.missing} short.`));
     } else {
-      announce(lang() === 'en' ? 'Cannot buy this item.' : 'Nie można kupić tej rzeczy.');
+      announce(L('Nie można kupić tej rzeczy.', 'Cannot buy this item.'));
     }
     return res;
   }
@@ -3079,7 +3193,8 @@ function buyCosmeticFromUI(id) {
   renderCosmetics();
   refreshMenu();
   synth.sfxBuy();
-  announce(lang() === 'en' ? `Bought: ${res.item.name}.` : `Kupiono: ${res.item.name}.`);
+  const boughtName = loc('cosmetics', res.item, 'name');
+  announce(L(`Kupiono: ${boughtName}.`, `Bought: ${boughtName}.`));
   if (ui.overlay === 'cosmetics') focusOverlayPrimary();
   return res;
 }
@@ -3096,7 +3211,8 @@ function equipCosmeticFromUI(id) {
   renderCosmetics();
   refreshMenu();
   synth.sfxUI();
-  announce(lang() === 'en' ? `Equipped: ${res.item.name}.` : `Założono: ${res.item.name}.`);
+  const equippedName = loc('cosmetics', res.item, 'name');
+  announce(L(`Założono: ${equippedName}.`, `Equipped: ${equippedName}.`));
   return res;
 }
 
@@ -3112,9 +3228,9 @@ function renderTutorial() {
     .map((_, i) => `<span class="tutorial-dot${i === index ? ' is-active' : ''}${i < index ? ' is-done' : ''}"></span>`)
     .join('');
   setText(E.btnTutorialNext, index === steps.length - 1
-    ? (lang() === 'en' ? 'FINISH' : 'ZAKOŃCZ')
-    : tr('tutorial.next', 'DALEJ'));
-  setText(E.btnTutorialSkip, tr('tutorial.skip', 'POMIŃ'));
+    ? L('ZAKOŃCZ', 'FINISH')
+    : tr('tutorial.next', 'NEXT'));
+  setText(E.btnTutorialSkip, tr('tutorial.skip', 'SKIP'));
 }
 
 function openTutorial(returnKey) {
@@ -3124,7 +3240,7 @@ function openTutorial(returnKey) {
   synth.ensure();
   synth.sfxUI();
   setOverlay('tutorial');
-  announce(lang() === 'en' ? 'Interactive tutorial.' : 'Interaktywny samouczek.');
+  announce(L('Interaktywny samouczek.', 'Interactive tutorial.'));
 }
 
 function closeTutorial(markDone = true) {
@@ -3166,8 +3282,8 @@ function askConfirm({ title, text, yesLabel, onYes, returnOverlay }) {
   ui.confirmReturn = returnOverlay || ui.overlay || 'menu';
   setText(E.confirmTitle, title || '');
   setText(E.confirmText, text || '');
-  setText(E.btnConfirmYes, yesLabel || (lang() === 'en' ? 'YES' : 'TAK'));
-  setText(E.btnConfirmCancel, lang() === 'en' ? 'CANCEL' : 'ANULUJ');
+  setText(E.btnConfirmYes, yesLabel || L('TAK', 'YES'));
+  setText(E.btnConfirmCancel, L('ANULUJ', 'CANCEL'));
   synth.ensure();
   synth.sfxUI();
   setOverlay('confirm');
@@ -3215,24 +3331,23 @@ function resetSaveWithConfirm() {
   persistSave();
   openSettingsPanel('menu');
   if (E.settingsNote) {
-    E.settingsNote.textContent = lang() === 'en'
-      ? 'Save has been reset to defaults.'
-      : 'Zapis został zresetowany do ustawień domyślnych.';
+    E.settingsNote.textContent = L('Zapis został zresetowany do ustawień domyślnych.', 'Save has been reset to defaults.');
   }
-  announce(lang() === 'en' ? 'Save reset.' : 'Zapis zresetowany.');
+  announce(L('Zapis zresetowany.', 'Save reset.'));
 }
 
 function exportSaveFile() {
   const text = exportSave(save);
   downloadBlob(new Blob([text], { type: 'application/json' }), 'neon-chomp-save.json');
   if (E.settingsNote) {
-    E.settingsNote.textContent = lang() === 'en'
-      ? 'Save exported as neon-chomp-save.json.'
-      : 'Zapis wyeksportowany jako neon-chomp-save.json.';
+    E.settingsNote.textContent = L(
+      'Zapis wyeksportowany jako neon-chomp-save.json.',
+      'Save exported as neon-chomp-save.json.',
+    );
   }
   synth.ensure();
   synth.sfxUI();
-  announce(lang() === 'en' ? 'Save exported.' : 'Zapis wyeksportowany.');
+  announce(L('Zapis wyeksportowany.', 'Save exported.'));
 }
 
 async function importSaveFromFile(file) {
@@ -3241,9 +3356,10 @@ async function importSaveFromFile(file) {
     const text = await file.text();
     const result = importSave(text);
     if (!result || !result.ok || !result.save) {
-      if (E.settingsNote) E.settingsNote.textContent = result?.error || 'Nie udało się zaimportować zapisu.';
+      const failMsg = L(result?.error || 'Nie udało się zaimportować zapisu.', 'Could not import the save.');
+      if (E.settingsNote) E.settingsNote.textContent = failMsg;
       synth.sfxContractFail();
-      announce(result?.error || 'Nie udało się zaimportować zapisu.');
+      announce(failMsg);
       return;
     }
     Object.assign(save, result.save);
@@ -3255,15 +3371,13 @@ async function importSaveFromFile(file) {
     persistSave();
     openSettingsPanel(ui.settingsReturn || 'menu');
     if (E.settingsNote) {
-      E.settingsNote.textContent = lang() === 'en'
-        ? 'Save imported successfully.'
-        : 'Zapis zaimportowany pomyślnie.';
+      E.settingsNote.textContent = L('Zapis zaimportowany pomyślnie.', 'Save imported successfully.');
     }
     synth.sfxUpgrade();
-    announce(lang() === 'en' ? 'Save imported.' : 'Zapis zaimportowany.');
+    announce(L('Zapis zaimportowany.', 'Save imported.'));
   } catch {
-    if (E.settingsNote) E.settingsNote.textContent = 'Nie udało się odczytać pliku.';
-    announce('Nie udało się odczytać pliku.');
+    if (E.settingsNote) E.settingsNote.textContent = L('Nie udało się odczytać pliku.', 'Could not read the file.');
+    announce(L('Nie udało się odczytać pliku.', 'Could not read the file.'));
   } finally {
     if (E.importFile) E.importFile.value = '';
   }
@@ -3312,6 +3426,16 @@ function abilityShortName(id) {
   return def.short || def.name || id.toUpperCase();
 }
 
+function abilityName(def) {
+  if (!def) return '';
+  return lang() === 'en' ? (def.nameEn || def.name || '') : (def.name || '');
+}
+
+function abilityDesc(def) {
+  if (!def) return '';
+  return lang() === 'en' ? (def.descEn || def.desc || '') : (def.desc || '');
+}
+
 function abilityRomanLevel(level) {
   return level >= 3 ? 'III' : level === 2 ? 'II' : 'I';
 }
@@ -3357,7 +3481,7 @@ function buildAbilityChips() {
     const shortName = abilityShortName(slot.id);
     const lv = abilityRomanLevel(slot.level || 1);
     return `
-      <button type="button" class="ability-chip" data-ability="${escapeAttr(slot.id)}" data-slot="${slotIdx}" style="--ab-color:${def.color};--ab-rgb:${hexToRgb(def.color)}" aria-label="${escapeAttr(def.name)}" disabled>
+      <button type="button" class="ability-chip" data-ability="${escapeAttr(slot.id)}" data-slot="${slotIdx}" style="--ab-color:${def.color};--ab-rgb:${hexToRgb(def.color)}" aria-label="${escapeAttr(abilityName(def))}" disabled>
         <span class="ability-ico"><svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg></span>
         <span class="ability-info">
           <span class="ability-top">
@@ -3397,8 +3521,12 @@ function buildAbilityChips() {
     tbtn.dataset.ability = id;
     tbtn.dataset.slot = String(slotIdx);
     tbtn.style.setProperty('--ab-color', def.color);
-    tbtn.setAttribute('aria-label', def.name);
-    tbtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg><b>${Math.floor(slot.charge || 0)}%</b>`;
+    tbtn.setAttribute('aria-label', abilityName(def));
+    const tbtnLabel =
+      id === 'dash' && slot.charges !== undefined
+        ? `${Math.max(0, Math.floor(Number(slot.charges) || 0))}/${Math.max(1, Math.floor(abilityDef('dash')?.charges || 2))}`
+        : `${Math.floor(slot.charge || 0)}%`;
+    tbtn.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#${def.icon}"></use></svg><b>${tbtnLabel}</b>`;
     tbtn.addEventListener('click', () => {
       useAbilityFromUI(slotIdx);
       tbtn.blur();
@@ -3450,16 +3578,26 @@ function syncAbilityChips(playingState) {
   if (keyHintsDirty) ui._abilityLang = lang();
   for (const node of ui.abilityNodes) {
     const slot = equipped[node.slotIdx];
+    const dashStock = !!(slot && slot.id === 'dash' && slot.charges !== undefined);
+    const maxCharges = dashStock ? Math.max(1, Math.floor((abilityDef('dash')?.charges || 2))) : 0;
+    const charges = dashStock
+      ? Math.max(0, Math.min(maxCharges, Math.floor(Number(slot.charges) || 0)))
+      : 0;
     const charge = Math.max(0, Math.min(100, Number(slot && slot.charge) || 0));
     const pctInt = Math.floor(charge);
-    const ready = charge >= 100;
+    const ready = dashStock ? charges > 0 : charge >= 100;
     const active = !!(slot && slot.activeTimer > 0) || (node.id === 'dash' && game.dashTimer > 0) || (node.id === 'freeze' && game.freezeTimer > 0);
     const usable = ready && !blocked;
-    const sig = `${pctInt}:${ready ? 1 : 0}:${active ? 1 : 0}:${usable ? 1 : 0}:${classic ? 1 : 0}`;
+    const sig = `${pctInt}:${dashStock ? charges : -1}:${ready ? 1 : 0}:${active ? 1 : 0}:${usable ? 1 : 0}:${classic ? 1 : 0}`;
     if (!resetCache && !keyHintsDirty && node._lastSig === sig) continue;
     node._lastSig = sig;
-    const pctLabel = ready && !classic ? tr('ability.ready', 'GOTOWE!') : `${pctInt}%`;
-    const touchLabel = `${pctInt}%`;
+    const dashLabel = dashStock ? `${charges}/${maxCharges}` : '';
+    const pctLabel = dashStock
+      ? dashLabel
+      : ready && !classic
+        ? tr('ability.ready', 'GOTOWE!')
+        : `${pctInt}%`;
+    const touchLabel = dashStock ? dashLabel : `${pctInt}%`;
     const scale = Math.round((charge / 100) * 200) / 200;
     setText(node.pct, pctLabel);
     if (node.touchPct) setText(node.touchPct, touchLabel);
@@ -3476,12 +3614,12 @@ function syncAbilityChips(playingState) {
     if (node.btn.classList.contains('is-ready') !== showReady) node.btn.classList.toggle('is-ready', showReady);
     if (node.btn.classList.contains('is-active') !== active) node.btn.classList.toggle('is-active', active);
     if (node.btn.disabled !== !usable) node.btn.disabled = !usable;
-    const aria = `${node.def.name} (${hint}) — ${touchLabel}`;
+    const aria = `${abilityName(node.def)} (${hint}) — ${touchLabel}`;
     if (node._lastAria !== aria) {
       node._lastAria = aria;
       node.btn.setAttribute('aria-label', aria);
     }
-    const title = `${node.def.name} — ${node.def.desc}`;
+    const title = `${abilityName(node.def)} — ${abilityDesc(node.def)}`;
     if (node._lastTitle !== title) {
       node._lastTitle = title;
       node.btn.title = title;
@@ -3506,7 +3644,7 @@ function renderLives(lives) {
   } else {
     E.uiLives.innerHTML = '<span class="life-dot"></span>'.repeat(count);
   }
-  E.uiLives.setAttribute('aria-label', `Życia: ${count} z ${maxLives}`);
+  E.uiLives.setAttribute('aria-label', L(`Życia: ${count} z ${maxLives}`, `Lives: ${count} of ${maxLives}`));
   ui.livesCache = count;
 }
 
@@ -3518,21 +3656,27 @@ function renderContractHUD(force) {
   const timedLeft = c.id === 'timed' ? Math.max(0, c.timeLimit - c.elapsed) : null;
   const progressText = c.status === 'active' && c.id === 'timed'
     ? `${Math.ceil(timedLeft)} s`
-    : contractProgressLabel(c);
+    : contractProgressLabel(c, lang());
   let ratio;
   if (c.status === 'done') ratio = 1;
   else if (c.status === 'failed') ratio = 0;
   else if (c.id === 'timed') ratio = clamp01(c.timeLimit > 0 ? timedLeft / c.timeLimit : 0);
   else if (c.id === 'ghostChain') ratio = clamp01((c.progress || 0) / Math.max(1, c.target || 1));
   else ratio = (c.progress || 0) > 0 ? 1 : 0;
-  const sig = `${c.id}:${c.status}:${c.progress}:${c.target}:${progressText}:${c.rewardTokens}:${c.rewardPoints}`;
+  const sig = `${lang()}:${c.id}:${c.status}:${c.progress}:${c.target}:${progressText}:${c.rewardTokens}:${c.rewardPoints}`;
   if (!force && sig === ui.contractSig) return;
   ui.contractSig = sig;
-  setText(E.uiContractReward, `+${c.rewardTokens || 2} ŻETONÓW • +${formatNumber(c.rewardPoints || 0)} PKT`);
+  setText(
+    E.uiContractReward,
+    L(`+${c.rewardTokens || 2} ŻETONÓW • +${formatNumber(c.rewardPoints || 0)} PKT`, `+${c.rewardTokens || 2} TOKENS • +${formatNumber(c.rewardPoints || 0)} PTS`),
+  );
   if (E.uiContractIconUse) E.uiContractIconUse.setAttribute('href', `#${c.icon || 'i-spark'}`);
   if (E.uiContractIcon) E.uiContractIcon.style.setProperty('--contract-color', c.color || '#3ff2ff');
-  setText(E.uiContractName, c.name);
-  setText(E.uiContractDesc, c.desc);
+  setText(E.uiContractName, loc('contracts', c, 'name'));
+  const contractDesc = c.id === 'timed'
+    ? L(`Ukończ falę w ciągu ${c.timeLimit} s.`, `Clear the wave within ${c.timeLimit} s.`)
+    : loc('contracts', c, 'desc');
+  setText(E.uiContractDesc, contractDesc);
   setText(E.uiContractProgress, progressText);
   setWidth(E.uiContractFill, ratio * 100);
   E.contractCard.classList.toggle('is-done', c.status === 'done');
@@ -3546,7 +3690,7 @@ function renderCursesHUD(force) {
   const show = list.length > 0 && game.isRogueliteLike();
   if (E.cursesCard.hidden === show) E.cursesCard.hidden = !show;
   if (!show) return;
-  const sig = list.join('|');
+  const sig = `${lang()}|` + list.join('|');
   if (!force && sig === ui.cursesSig) return;
   ui.cursesSig = sig;
   setText(E.uiCurseCount, `×${list.length}`);
@@ -3554,7 +3698,9 @@ function renderCursesHUD(force) {
     .map((id) => {
       const curse = getCurse(id);
       if (!curse) return '';
-      return `<span class="curse-chip" title="${escapeAttr(curse.desc)}"><svg class="icon icon-xs" aria-hidden="true"><use href="#${curse.icon || 'i-flame'}"></use></svg><b>${escapeHtml(curse.name)}</b><em>${escapeHtml(curse.desc)}</em></span>`;
+      const curseName = loc('curses', curse, 'name');
+      const curseDesc = loc('curses', curse, 'desc');
+      return `<span class="curse-chip" title="${escapeAttr(curseDesc)}"><svg class="icon icon-xs" aria-hidden="true"><use href="#${curse.icon || 'i-flame'}"></use></svg><b>${escapeHtml(curseName)}</b><em>${escapeHtml(curseDesc)}</em></span>`;
     })
     .join('');
 }
@@ -3597,23 +3743,29 @@ function updateHUD(force = false) {
   if (frenzyActive) {
     ringOffset = 100 - clamp01(game.frenzyTimer / frenzyDuration) * 100;
     dialPct = `${Math.max(0, game.frenzyTimer).toFixed(1)}s`;
-    dialSub = 'SZAŁ!';
-    frenzyHint = `Duchy są jadalne, a punkty liczą się ×${formatMult(game.getGlobalScoreMult())}!`;
+    dialSub = L('SZAŁ!', 'FRENZY!');
+    frenzyHint = L(
+      `Duchy są jadalne, a punkty liczą się ×${formatMult(game.getGlobalScoreMult())}!`,
+      `Ghosts are edible and points count ×${formatMult(game.getGlobalScoreMult())}!`,
+    );
   } else if (frenzyReady) {
     ringOffset = 0;
     dialPct = maxCharges > 1 ? `${Math.floor(rawMeter)}%` : '100%';
-    dialSub = maxCharges > 1 ? `SZAŁ ×${Math.ceil(rawMeter / 100)}` : 'GOTOWY!';
+    dialSub = maxCharges > 1 ? L(`SZAŁ ×${Math.ceil(rawMeter / 100)}`, `FRENZY ×${Math.ceil(rawMeter / 100)}`) : L('GOTOWY!', 'READY!');
     frenzyHint = maxCharges > 1
-      ? `Puls płonie! Wciśnij SPACJĘ — masz ${Math.floor(rawMeter / 100)} pełne ładunki (każde 100% to jeden Szał).`
-      : 'Puls płonie! Wciśnij SPACJĘ, aby wywołać Neonowy Szał.';
+      ? L(
+          `Puls płonie! Wciśnij SPACJĘ — masz ${Math.floor(rawMeter / 100)} pełne ładunki (każde 100% to jeden Szał).`,
+          `The Pulse is burning! Press SPACE — you have ${Math.floor(rawMeter / 100)} full charges (every 100% is one Frenzy).`,
+        )
+      : L('Puls płonie! Wciśnij SPACJĘ, aby wywołać Neonowy Szał.', 'The Pulse is burning! Press SPACE to trigger Neon Frenzy.');
   } else {
     ringOffset = rawMeter >= 100 ? 0 : 100 - meterPct;
     dialPct = `${Math.floor(rawMeter)}%`;
-    dialSub = 'ŁADUJ';
+    dialSub = L('ŁADUJ', 'CHARGING');
     frenzyHint =
       state === 'menu' || state === 'gameover'
-        ? 'Zbieraj kropki, duchy i kryształy, aby naładować Puls Szału.'
-        : 'Zbieraj kropki, duchy i kryształy, aby naładować Puls.';
+        ? L('Zbieraj kropki, duchy i kryształy, aby naładować Puls Szału.', 'Collect dots, ghosts and crystals to charge the Frenzy Pulse.')
+        : L('Zbieraj kropki, duchy i kryształy, aby naładować Puls.', 'Collect dots, ghosts and crystals to charge the Pulse.');
   }
   const ringValue = String(Math.round(Math.max(0, Math.min(100, ringOffset)) * 2) / 2);
   if (ui.ringOffset !== ringValue) {
@@ -3627,8 +3779,11 @@ function updateHUD(force = false) {
   setText(
     E.uiFrenzyCharges,
     maxCharges > 1
-      ? `ładunki: ${Math.floor(rawMeter / 100)} / ${maxCharges}${frenzyActive ? ' + aktywny' : ''}`
-      : tr('frenzy.idleHint', 'aktywuj przy 100% Pulsu'),
+      ? L(
+          `ładunki: ${Math.floor(rawMeter / 100)} / ${maxCharges}${frenzyActive ? ' + aktywny' : ''}`,
+          `charges: ${Math.floor(rawMeter / 100)} / ${maxCharges}${frenzyActive ? ' + active' : ''}`,
+        )
+      : tr('frenzy.idleHint', 'activate at 100% Pulse'),
   );
   E.frenzyCard.classList.toggle('is-ready', frenzyReady);
   E.frenzyCard.classList.toggle('is-active', frenzyActive);
@@ -3639,10 +3794,13 @@ function updateHUD(force = false) {
   const touchPct = frenzyActive ? `${Math.max(0, game.frenzyTimer).toFixed(1)}s` : `${Math.floor(meterPct)}%`;
   setText(E.touchFrenzyPct, touchPct);
   const frenzyAria = frenzyActive
-    ? `Neonowy Szał aktywny, pozostało ${Math.max(0, game.frenzyTimer).toFixed(1)} sekundy`
+    ? L(
+        `Neonowy Szał aktywny, pozostało ${Math.max(0, game.frenzyTimer).toFixed(1)} sekundy`,
+        `Neon Frenzy active, ${Math.max(0, game.frenzyTimer).toFixed(1)} seconds left`,
+      )
     : frenzyReady
-      ? 'Aktywuj Neonowy Szał (Spacja)'
-      : `Puls Szału: ${Math.floor(meterPct)} procent`;
+      ? tr('hud.frenzyAria', 'Activate Neon Frenzy (Space)')
+      : L(`Puls Szału: ${Math.floor(meterPct)} procent`, `Frenzy Pulse: ${Math.floor(meterPct)} percent`);
   if (ui.frenzyAria !== frenzyAria) {
     ui.frenzyAria = frenzyAria;
     E.frenzyButton.setAttribute('aria-label', frenzyAria);
@@ -3666,19 +3824,19 @@ function updateHUD(force = false) {
   }
 
   let powerState = 'idle';
-  let powerLabel = 'MOC NIEAKTYWNA';
+  let powerLabel = L('MOC NIEAKTYWNA', 'POWER INACTIVE');
   let powerTimeText = '—';
   let powerRatio = 0;
   if (powerActive) {
     powerTimeText = `${timeLeft.toFixed(1)} s`;
     if (frenzyActive) {
       powerState = 'frenzy';
-      powerLabel = flashing ? 'SZAŁ WYGASA' : 'NEONOWY SZAŁ';
+      powerLabel = flashing ? L('SZAŁ WYGASA', 'FRENZY FADING') : L('NEONOWY SZAŁ', 'NEON FRENZY');
       const total = Math.max(frenzyDuration, timeLeft, 0.1);
       powerRatio = clamp01(timeLeft / total);
     } else {
       powerState = 'power';
-      powerLabel = flashing ? 'MOC WYGASA' : 'MOC AKTYWNA';
+      powerLabel = flashing ? L('MOC WYGASA', 'POWER FADING') : L('MOC AKTYWNA', 'POWER ACTIVE');
       const total = Math.max(game.getPowerDuration(), timeLeft, 0.1);
       powerRatio = clamp01(timeLeft / total);
     }
@@ -3691,74 +3849,83 @@ function updateHUD(force = false) {
 
   let comboHint;
   if (ghostCombo > 0) {
-    comboHint = `Łańcuch ×${formatMult(nextMult)} aktywny! Następny duch: ${formatNumber(nextGhostPoints)} pkt.`;
+    comboHint = L(
+      `Łańcuch ×${formatMult(nextMult)} aktywny! Następny duch: ${formatNumber(nextGhostPoints)} pkt.`,
+      `Chain ×${formatMult(nextMult)} active! Next ghost: ${formatNumber(nextGhostPoints)} pts.`,
+    );
   } else if (edibleActive) {
-    comboHint = `Duchy są jadalne! Pierwszy z nich da ${formatNumber(nextGhostPoints)} pkt.`;
+    comboHint = L(
+      `Duchy są jadalne! Pierwszy z nich da ${formatNumber(nextGhostPoints)} pkt.`,
+      `Ghosts are edible! The first one grants ${formatNumber(nextGhostPoints)} pts.`,
+    );
   } else {
-    comboHint = 'Zjedz kulkę energii i ścigaj duchy: 200 → 400 → 800 → 1600 pkt.';
+    comboHint = L(
+      'Zjedz kulkę energii i ścigaj duchy: 200 → 400 → 800 → 1600 pkt.',
+      'Eat a power pellet and chase ghosts: 200 → 400 → 800 → 1600 pts.',
+    );
   }
   setText(E.uiComboHint, comboHint);
 
   // --- Active effects ------------------------------------------------------
   const effects = [];
-  if (frenzyActive) effects.push({ label: 'SZAŁ', value: `${timeLeft.toFixed(1)} s`, color: '#ffe14a' });
-  else if (powerActive) effects.push({ label: 'MOC', value: `${timeLeft.toFixed(1)} s`, color: '#5ce1ff' });
-  if (game.freezeTimer > 0) effects.push({ label: 'ZAMROŻENIE', value: `${game.freezeTimer.toFixed(1)} s`, color: '#9ff7ff' });
+  if (frenzyActive) effects.push({ label: L('SZAŁ', 'FRENZY'), value: `${timeLeft.toFixed(1)} s`, color: '#ffe14a' });
+  else if (powerActive) effects.push({ label: L('MOC', 'POWER'), value: `${timeLeft.toFixed(1)} s`, color: '#5ce1ff' });
+  if (game.freezeTimer > 0) effects.push({ label: L('ZAMROŻENIE', 'FREEZE'), value: `${game.freezeTimer.toFixed(1)} s`, color: '#9ff7ff' });
   if (game.dashTimer > 0) effects.push({ label: 'DASH', value: `${game.dashTimer.toFixed(1)} s`, color: '#3ff2ff' });
-  if (game.shield > 0) effects.push({ label: 'TARCZA', value: `×${game.shield}`, color: '#4fe9ff' });
-  if (game.invulnTimer > 0) effects.push({ label: 'NIETYKALNY', value: `${game.invulnTimer.toFixed(1)} s`, color: '#9ff7ff' });
+  if (game.shield > 0) effects.push({ label: L('TARCZA', 'SHIELD'), value: `×${game.shield}`, color: '#4fe9ff' });
+  if (game.invulnTimer > 0) effects.push({ label: L('NIETYKALNY', 'INVULNERABLE'), value: `${game.invulnTimer.toFixed(1)} s`, color: '#9ff7ff' });
   if (game.feverTimer > 0) effects.push({ label: 'GOLD FEVER', value: `×${formatMult(1.5 + game.stats.crystalFeverBonus)} • ${game.feverTimer.toFixed(1)} s`, color: '#ffd23f' });
-  if (game.hasteTimer > 0) effects.push({ label: 'PRZYSPIESZENIE', value: `${game.hasteTimer.toFixed(1)} s`, color: '#7dfcff' });
-  if (game.magnetTimer > 0) effects.push({ label: 'MAGNES', value: `${game.magnetTimer.toFixed(1)} s`, color: '#b69bff' });
-  if (game.slowTimer > 0) effects.push({ label: 'BAŃKA CZASU', value: `${game.slowTimer.toFixed(1)} s`, color: '#9fefff' });
-  if ((game.lastBiteTimer || 0) > 0) effects.push({ label: tr('fx.lastBiteChip', 'OSTATNI KĘS'), value: `${game.lastBiteTimer.toFixed(1)} s`, color: '#ff7a3d' });
+  if (game.hasteTimer > 0) effects.push({ label: L('PRZYSPIESZENIE', 'HASTE'), value: `${game.hasteTimer.toFixed(1)} s`, color: '#7dfcff' });
+  if (game.magnetTimer > 0) effects.push({ label: L('MAGNES', 'MAGNET'), value: `${game.magnetTimer.toFixed(1)} s`, color: '#b69bff' });
+  if (game.slowTimer > 0) effects.push({ label: tr('effect.timeBubble', 'TIME BUBBLE'), value: `${game.slowTimer.toFixed(1)} s`, color: '#9fefff' });
+  if ((game.lastBiteTimer || 0) > 0) effects.push({ label: tr('fx.lastBiteChip', 'LAST BITE'), value: `${game.lastBiteTimer.toFixed(1)} s`, color: '#ff7a3d' });
   if ((game.spiritLoanDebt || 0) > 0) {
     effects.push({
-      label: tr('fx.debt', 'DŁUG U DUCHA'),
+      label: tr('fx.debt', 'SPIRIT DEBT'),
       value: tr('fx.debtValue', '−1 ×{count}').replace('{count}', String(game.spiritLoanDebt)),
       color: '#c79bff',
     });
   }
   if (game.stats.bankPulse) {
     effects.push({
-      label: tr('fx.bank', 'BANK PULSU'),
+      label: tr('fx.bank', 'PULSE BANK'),
       value: tr('fx.bankValue', '{count}/25').replace('{count}', String(Math.floor(game.bankPulseRemainder || 0))),
       color: '#ffe14a',
     });
   }
   if (game.stats.vendingContract) {
     effects.push({
-      label: tr('fx.vending', 'UMOWA'),
-      value: game.vendingContractUsed ? tr('fx.vendingUsed', 'wykorzystana') : tr('fx.vendingReady', '1 darmowy zakup'),
+      label: tr('fx.vending', 'CONTRACT'),
+      value: game.vendingContractUsed ? tr('fx.vendingUsed', 'used') : tr('fx.vendingReady', '1 free purchase'),
       color: '#5ce1e6',
     });
   }
   if (game.stats.tokenInterest && game.isRogueliteLike && game.isRogueliteLike()) {
     const interestPreview = ((game.shopSpentThisWave || 0) === 0 ? 1 : 0) + ((game.tokensAtWaveStart || 0) >= 6 ? 2 : 0);
     effects.push({
-      label: tr('fx.interest', 'ODSETKI'),
-      value: `${interestPreview > 0 ? '+' : ''}${interestPreview} ${tr('fx.tokensShort', 'ż.')}`,
+      label: tr('fx.interest', 'INTEREST'),
+      value: `${interestPreview > 0 ? '+' : ''}${interestPreview} ${tr('fx.tokensShort', 'tok.')}`,
       color: '#ffd45c',
     });
   }
   if (game.stats.mirrorReward && game.mutator && game.mutator.id === 'mirror') {
     effects.push({
-      label: tr('fx.mirror', 'LUSTRO'),
-      value: game.dashUsedThisWave ? tr('fx.mirrorNone', 'Dash użyty') : tr('fx.mirrorValue', '+25% • +1 ż.'),
+      label: tr('fx.mirror', 'MIRROR'),
+      value: game.dashUsedThisWave ? tr('fx.mirrorNone', 'Dash used') : tr('fx.mirrorValue', '+25% • +1 tok.'),
       color: '#ff7be8',
     });
   }
-  if ((game.pendingCombo || 0) > 0) effects.push({ label: 'COMBO W REZERWIE', value: `×${formatMult(Math.pow(game.stats.comboStep, game.pendingCombo))}`, color: '#ff8a3d' });
-  if (game.stats.clutch && game.lives === 1) effects.push({ label: 'ADRENALINA', value: `×${formatMult(game.stats.clutchMult)}`, color: '#ff8a3d' });
-  if (game.stats.critChance > 0) effects.push({ label: 'KRYT', value: `${Math.round(game.stats.critChance * 100)}%`, color: '#ffd45c' });
-  if (game.stats.goldenDotChance > 0) effects.push({ label: 'ZŁOTE KROPKI', value: `${Math.round(Math.min(0.85, game.stats.goldenDotChance) * 100)}%`, color: '#ffe14a' });
-  if (game.stats.magnetRadius > 0) effects.push({ label: 'MAGNES', value: game.stats.magnetRadius.toFixed(1), color: '#5ce1e6' });
-  if (game.stats.chainExtend > 0) effects.push({ label: 'ŁAŃCUCH', value: `+${game.stats.chainExtend.toFixed(1)} s`, color: '#b69bff' });
-  if (game.stats.speedMult > 1.001) effects.push({ label: 'TEMPO', value: `+${Math.round((game.stats.speedMult - 1) * 100)}%`, color: '#ff6fdc' });
-  if (game.stats.reviveCharges > 0) effects.push({ label: 'DRUGA SZANSA', value: `×${Math.max(0, game.stats.reviveCharges - (game.runStats.revives || 0))}`, color: '#6dffb0' });
+  if ((game.pendingCombo || 0) > 0) effects.push({ label: L('COMBO W REZERWIE', 'COMBO IN RESERVE'), value: `×${formatMult(Math.pow(game.stats.comboStep, game.pendingCombo))}`, color: '#ff8a3d' });
+  if (game.stats.clutch && game.lives === 1) effects.push({ label: L('ADRENALINA', 'ADRENALINE'), value: `×${formatMult(game.stats.clutchMult)}`, color: '#ff8a3d' });
+  if (game.stats.critChance > 0) effects.push({ label: L('KRYT', 'CRIT'), value: `${Math.round(game.stats.critChance * 100)}%`, color: '#ffd45c' });
+  if (game.stats.goldenDotChance > 0) effects.push({ label: L('ZŁOTE KROPKI', 'GOLDEN DOTS'), value: `${Math.round(Math.min(0.85, game.stats.goldenDotChance) * 100)}%`, color: '#ffe14a' });
+  if (game.stats.magnetRadius > 0) effects.push({ label: L('MAGNES', 'MAGNET'), value: game.stats.magnetRadius.toFixed(1), color: '#5ce1e6' });
+  if (game.stats.chainExtend > 0) effects.push({ label: L('ŁAŃCUCH', 'CHAIN'), value: `+${game.stats.chainExtend.toFixed(1)} s`, color: '#b69bff' });
+  if (game.stats.speedMult > 1.001) effects.push({ label: L('TEMPO', 'SPEED'), value: `+${Math.round((game.stats.speedMult - 1) * 100)}%`, color: '#ff6fdc' });
+  if (game.stats.reviveCharges > 0) effects.push({ label: L('DRUGA SZANSA', 'SECOND CHANCE'), value: `×${Math.max(0, game.stats.reviveCharges - (game.runStats.revives || 0))}`, color: '#6dffb0' });
   if (game.mode !== 'classic' && game.abilities) {
     const readyAbilities = ABILITY_IDS.filter((id) => (game.abilities[id] || 0) >= 100);
-    if (readyAbilities.length) effects.push({ label: 'ZDOLNOŚCI', value: readyAbilities.map((id) => abilityDef(id).name).join(', '), color: '#3ff2ff' });
+    if (readyAbilities.length) effects.push({ label: L('ZDOLNOŚCI', 'ABILITIES'), value: readyAbilities.map((id) => abilityName(abilityDef(id))).join(', '), color: '#3ff2ff' });
   }
 
   const effectsLayoutSig = effects.map((item) => `${item.label}:${item.color}`).join('|');
@@ -3766,7 +3933,7 @@ function updateHUD(force = false) {
     ui.effectsLayoutSig = effectsLayoutSig;
     ui.effectsSig = effects.map((item) => `${item.label}:${item.value}`).join('|');
     if (!effects.length) {
-      E.uiEffects.innerHTML = '<p class="empty-note">Brak aktywnych efektów. Sięgnij po kulkę energii albo kryształ.</p>';
+      E.uiEffects.innerHTML = `<p class="empty-note">${escapeHtml(L('Brak aktywnych efektów. Sięgnij po kulkę energii albo kryształ.', 'No active effects. Grab a power pellet or a crystal.'))}</p>`;
       ui.effectValueNodes = [];
     } else {
       E.uiEffects.innerHTML = effects
@@ -3791,7 +3958,7 @@ function updateHUD(force = false) {
   const pauseIcon = game.paused ? '#i-play' : '#i-pause';
   if (E.pauseIconUse && E.pauseIconUse.getAttribute('href') !== pauseIcon) E.pauseIconUse.setAttribute('href', pauseIcon);
   E.btnPause.classList.toggle('is-active', game.paused);
-  const pauseLabel = game.paused ? 'Wznów grę' : 'Pauza';
+  const pauseLabel = game.paused ? L('Wznów grę', 'Resume game') : L('Pauza', 'Pause');
   if (E.btnPause.getAttribute('aria-label') !== pauseLabel) E.btnPause.setAttribute('aria-label', pauseLabel);
 
   // --- Wave card -----------------------------------------------------------
@@ -3800,13 +3967,13 @@ function updateHUD(force = false) {
   const bossInfo = game.getBossInfo ? game.getBossInfo() : null;
   const hazardTypes = game.hazards && Array.isArray(game.hazards.types) ? game.hazards.types : [];
   setText(E.uiWave, String(game.level).padStart(2, '0'));
-  setText(E.uiBiome, biome.name);
-  setText(E.uiBiomeTag, biome.tagline);
-  setText(E.uiCycle, game.mode === 'bossrush' ? `BOSS RUSH ${game.bossrushStage || 1}` : `CYKL ${cycleNow}`);
-  const mazeBits = [`${game.maze.cols}×${game.maze.rowCount}`, `${game.ghosts.length} duchów`];
+  setText(E.uiBiome, loc('biomes', biome, 'name'));
+  setText(E.uiBiomeTag, loc('biomes', biome, 'tagline'));
+  setText(E.uiCycle, game.mode === 'bossrush' ? `BOSS RUSH ${game.bossrushStage || 1}` : L(`CYKL ${cycleNow}`, `CYCLE ${cycleNow}`));
+  const mazeBits = [`${game.maze.cols}×${game.maze.rowCount}`, L(`${game.ghosts.length} duchów`, `${game.ghosts.length} ghosts`)];
   if (bossInfo) mazeBits.push(bossInfo.kind === 'miniboss' ? 'MINI-BOSS' : 'BOSS');
-  if (hazardTypes.length) mazeBits.push(`${hazardTypes.length} haz.`);
-  if (ringCount > 0) mazeBits.push(`+${ringCount} rozmiar`);
+  if (hazardTypes.length) mazeBits.push(L(`${hazardTypes.length} haz.`, `${hazardTypes.length} hazards`));
+  if (ringCount > 0) mazeBits.push(L(`+${ringCount} rozmiar`, `+${ringCount} size`));
   setText(E.uiMazeInfo, mazeBits.join(' • '));
   const seedLabel = game.seed ? displaySeed(game.seed) : '—';
   if (ui.seedCache !== seedLabel) {
@@ -3820,10 +3987,11 @@ function updateHUD(force = false) {
       ui.mutatorHidden = mutatorHidden;
       E.uiMutator.hidden = mutatorHidden;
     }
-    if (mutator && ui.mutatorId !== mutator.id) {
+    if (mutator && (ui.mutatorId !== mutator.id || ui.mutatorLang !== lang())) {
       ui.mutatorId = mutator.id;
-      setText(E.uiMutatorName, mutator.name);
-      setText(E.uiMutatorDesc, mutator.desc);
+      ui.mutatorLang = lang();
+      setText(E.uiMutatorName, loc('mutators', mutator, 'name'));
+      setText(E.uiMutatorDesc, loc('mutators', mutator, 'desc'));
     }
   }
   const totalPellets = game.maze.totalPellets;
@@ -3843,9 +4011,12 @@ function updateHUD(force = false) {
     setVar(E.uiFruitCard, '--gem-color', tier.color);
     setVar(E.uiFruitCard, '--gem-color2', tier.color2);
   }
-  setText(E.uiFruitName, tier.name);
-  setText(E.uiFruitValue, `+${formatNumber(game.getFruitValue())} PKT`);
-  setText(E.uiFruitEffect, `${tier.effectName}: ${tier.effectText}`);
+  setText(E.uiFruitName, loc('fruitTiers', { id: tierIndex, name: tier.name }, 'name'));
+  setText(E.uiFruitValue, L(`+${formatNumber(game.getFruitValue())} PKT`, `+${formatNumber(game.getFruitValue())} PTS`));
+  setText(
+    E.uiFruitEffect,
+    `${loc('fruitTiers', { id: tierIndex, effectName: tier.effectName }, 'effectName')}: ${loc('fruitTiers', { id: tierIndex, effectText: tier.effectText }, 'effectText')}`,
+  );
 
   const fruit = game.fruit || { active: false, timer: 0, spawned: 0, nextThreshold: 1 };
   const fruitCount = game.stats.fruitCount;
@@ -3856,31 +4027,37 @@ function updateHUD(force = false) {
   );
   let fruitActive = false;
   let fruitDone = false;
-  let fruitStatus = 'UKRYTY';
+  let fruitStatus = L('UKRYTY', 'HIDDEN');
   let fruitHint;
   let fruitFill = 0;
   if (fruit.active) {
     fruitActive = true;
     const secs = Math.max(0, fruit.timer).toFixed(1);
-    fruitStatus = `ZNIKA ${secs} s`;
-    fruitHint = `Zjedz kryształ, zanim zniknie! Zostało ${secs} s.`;
+    fruitStatus = L(`ZNIKA ${secs} s`, `FADES IN ${secs} s`);
+    fruitHint = L(`Zjedz kryształ, zanim zniknie! Zostało ${secs} s.`, `Eat the crystal before it vanishes! ${secs} s left.`);
     fruitFill = clamp01(fruit.timer / Math.max(0.1, fruitMaxTimer)) * 100;
   } else if (fruit.spawned >= fruitCount) {
     fruitDone = true;
-    fruitStatus = ui.fruitOutcome === 'collected' ? 'ZEBRANY' : 'PRZEPADŁ';
+    fruitStatus = ui.fruitOutcome === 'collected' ? L('ZEBRANY', 'COLLECTED') : L('PRZEPADŁ', 'MISSED');
     fruitHint =
       ui.fruitOutcome === 'collected'
-        ? 'Kryształ tej fali jest Twój. Kolejny pojawi się w następnej fali.'
-        : 'Kryształ zniknął. Następny pojawi się w kolejnej fali.';
+        ? L('Kryształ tej fali jest Twój. Kolejny pojawi się w następnej fali.', 'This wave\'s crystal is yours. The next one appears on the next wave.')
+        : L('Kryształ zniknął. Następny pojawi się w kolejnej fali.', 'The crystal vanished. The next one appears on the next wave.');
     fruitFill = 0;
   } else {
-    fruitStatus = fruit.spawned > 0 ? 'NASTĘPNY' : 'UKRYTY';
+    fruitStatus = fruit.spawned > 0 ? L('NASTĘPNY', 'NEXT') : L('UKRYTY', 'HIDDEN');
     const threshold = Math.max(1, fruit.nextThreshold);
     const remaining = Math.max(0, threshold - game.dotsEatenLevel);
     fruitHint =
       fruit.spawned > 0
-        ? `Drugi kryształ pojawi się po ${threshold} kropkach (zostało ${remaining}).`
-        : `Pojawi się po zjedzeniu ${threshold} kropek (zostało ${remaining}).`;
+        ? L(
+            `Drugi kryształ pojawi się po ${threshold} kropkach (zostało ${remaining}).`,
+            `The second crystal appears after ${threshold} dots (${remaining} left).`,
+          )
+        : L(
+            `Pojawi się po zjedzeniu ${threshold} kropek (zostało ${remaining}).`,
+            `Appears after eating ${threshold} dots (${remaining} left).`,
+          );
     fruitFill = clamp01(game.dotsEatenLevel / threshold) * 100;
   }
   setText(E.uiFruitStatus, fruitStatus);
@@ -3894,38 +4071,49 @@ function updateHUD(force = false) {
   // --- Owned augments + active synergies -----------------------------------
   const owned = Object.entries(game.upgradeCounts || {}).filter(([, count]) => count > 0);
   const activeSyn = activeSynergies(game.upgradeCounts || {});
-  const augSig = `${owned.map(([id, count]) => `${id}:${count}`).join(',')}|syn:${activeSyn.map((s) => s.id).join(',')}`;
+  const augSig = `${lang()}|${owned.map(([id, count]) => `${id}:${count}`).join(',')}|syn:${activeSyn.map((s) => s.id).join(',')}`;
   if (force || augSig !== ui.augSig) {
     ui.augSig = augSig;
     setText(E.uiSynCount, `${activeSyn.length} / ${SYNERGIES.length}`);
     if (!activeSyn.length) {
       E.uiSynergies.innerHTML =
-        '<p class="empty-note">Brak aktywnych synergii. Karty z partnerami są oznaczone w wyborze augmentu.</p>';
+        `<p class="empty-note">${escapeHtml(L('Brak aktywnych synergii. Karty z partnerami są oznaczone w wyborze augmentu.', 'No active synergies. Cards with partners are highlighted in the augment choice.'))}</p>`;
     } else {
       E.uiSynergies.innerHTML = activeSyn
         .map((s) => {
-          const names = s.requires.map((id) => UPGRADES[id]?.name || id).join(' + ');
-          return `<span class="synergy-chip ${s.trio ? 'is-trio' : ''}" style="--syn-color:${s.trio ? '#ffd45c' : '#8dffdc'}" title="${escapeAttr(`${s.desc} (${names})`)}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg><b>${escapeHtml(s.name)}</b>${s.trio ? '<i>TRIO</i>' : ''}</span>`;
+          const names = s.requires.map((id) => (UPGRADES[id] ? loc('upgrades', UPGRADES[id], 'name') : id)).join(' + ');
+          const synName = loc('synergies', s, 'name');
+          const synDesc = loc('synergies', s, 'desc');
+          return `<span class="synergy-chip ${s.trio ? 'is-trio' : ''}" style="--syn-color:${s.trio ? '#ffd45c' : '#8dffdc'}" title="${escapeAttr(`${synDesc} (${names})`)}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg><b>${escapeHtml(synName)}</b>${s.trio ? '<i>TRIO</i>' : ''}</span>`;
         })
         .join('');
     }
     if (!owned.length) {
-      E.uiAugments.innerHTML = '<p class="empty-note">Ukończ falę, aby wybrać pierwszy augment.</p>';
+      E.uiAugments.innerHTML = `<p class="empty-note">${escapeHtml(L('Ukończ falę, aby wybrać pierwszy augment.', 'Clear a wave to pick your first augment.'))}</p>`;
     } else {
       E.uiAugments.innerHTML = owned
         .map(([id, count]) => {
           const upgrade = UPGRADES[id];
           if (!upgrade) return '';
+          const upName = loc('upgrades', upgrade, 'name');
+          const upDesc = loc('upgrades', upgrade, 'desc');
+          const upFlavor = loc('upgrades', upgrade, 'flavor');
           return `
-            <div class="augment-item" style="--aug-color:${upgrade.color}" title="${escapeAttr(`${upgrade.desc} — ${upgrade.flavor || ''}`)}">
+            <div class="augment-item" style="--aug-color:${upgrade.color}" title="${escapeAttr(`${upDesc} — ${upFlavor || ''}`)}">
               <span class="augment-ico"><svg class="icon" aria-hidden="true"><use href="#${upgrade.icon}"></use></svg></span>
-              <div class="augment-txt"><strong>${escapeHtml(upgrade.name)}</strong><span>${escapeHtml(upgrade.desc)}</span></div>
+              <div class="augment-txt"><strong>${escapeHtml(upName)}</strong><span>${escapeHtml(upDesc)}</span></div>
               <span class="augment-count">×${count}</span>
             </div>`;
         })
         .join('');
     }
-    setText(E.uiAugCount, `${owned.length} rodz. / ${owned.reduce((sum, [, count]) => sum + count, 0)} szt.`);
+    setText(
+      E.uiAugCount,
+      L(
+        `${owned.length} rodz. / ${owned.reduce((sum, [, count]) => sum + count, 0)} szt.`,
+        `${owned.length} kinds / ${owned.reduce((sum, [, count]) => sum + count, 0)} stacks`,
+      ),
+    );
   }
 
   // --- Boss HUD (supports paired mini-bosses) ------------------------------
@@ -3934,24 +4122,24 @@ function updateHUD(force = false) {
   );
   const bossVisible = bosses.length > 0 && activeRun;
   const bossKicker = game.mode === 'bossrush'
-    ? `BOSS RUSH • ETAP ${game.bossrushStage || 1}`
+    ? L(`BOSS RUSH • ETAP ${game.bossrushStage || 1}`, `BOSS RUSH • STAGE ${game.bossrushStage || 1}`)
     : bossInfo && bossInfo.kind === 'miniboss'
-      ? 'MINI-BOSS FALI'
-      : 'BOSS FALI';
+      ? L('MINI-BOSS FALI', 'WAVE MINI-BOSS')
+      : L('BOSS FALI', 'WAVE BOSS');
   const bossNames = [];
   for (const b of bosses) {
-    const n = b.name || (bossInfo && bossInfo.name) || 'BOSS';
+    const n = loc('ghosts', { id: b.id, name: b.name || (bossInfo && bossInfo.name) || 'BOSS' }, 'name');
     if (!bossNames.includes(n)) bossNames.push(n);
   }
   const bossSig = bossVisible
-    ? `${bossKicker}|${bossNames.join('+')}|${bosses.map((b) => `${b.id}:${b.armor}/${b.maxArmor}:${b.phase || 1}`).join(',')}`
+    ? `${lang()}|${bossKicker}|${bossNames.join('+')}|${bosses.map((b) => `${b.id}:${b.armor}/${b.maxArmor}:${b.phase || 1}`).join(',')}`
     : 'off';
   if (force || bossSig !== ui.bossSig) {
     ui.bossSig = bossSig;
     E.uiBossHud.hidden = !bossVisible;
     if (bossVisible) {
       setText(E.uiBossKicker, bossKicker);
-      setText(E.uiBossName, bossNames.join(' + ') || (bossInfo ? bossInfo.name : 'BOSS'));
+      setText(E.uiBossName, bossNames.join(' + ') || (bossInfo ? loc('ghosts', bossInfo, 'name') : 'BOSS'));
       E.uiBossPips.innerHTML = bosses
         .map(
           (boss) =>
@@ -4017,7 +4205,7 @@ function processEvents(events) {
         ui.bossSig = '';
         ui.mutatorHidden = null;
         setOverlay(null);
-        announce('Nowa gra. Fala pierwsza.');
+        announce(L('Nowa gra. Fala pierwsza.', 'New game. Wave one.'));
         break;
       }
 
@@ -4041,13 +4229,28 @@ function processEvents(events) {
         applyBiome(game.getBiome());
         synth.setTrack(musicTrackForGame(), true);
         const nextBiome = game.getBiome();
-        const bits = [`Fala ${e.level}: ${nextBiome.name}`, `cykl ${game.cycle || getCycle(e.level)}`];
-        if (e.mutator && game.mutator) bits.push(`zakłócenie: ${game.mutator.name}`);
-        if (e.boss && e.bossName) bits.push(`boss: ${e.bossName}`);
-        else if (e.miniboss && e.bossName) bits.push(`mini-boss: ${e.bossName}`);
-        if (e.hazards && e.hazards.length) bits.push(`hazardy: ${e.hazards.length}`);
-        if (e.rings > 0) bits.push(`labirynt ${e.cols} na ${e.rowCount}`);
-        if (e.mode === 'bossrush') bits.push(`etap ${e.bossrushStage}`);
+        const nextMutator = game.mutator;
+        const nextBossName = e.bossName ? loc('ghosts', { id: e.bossId || '', name: e.bossName }, 'name') : '';
+        const bits = L(
+          [
+            `Fala ${e.level}: ${loc('biomes', nextBiome, 'name')}`,
+            `cykl ${game.cycle || getCycle(e.level)}`,
+            ...(e.mutator && nextMutator ? [`zakłócenie: ${loc('mutators', nextMutator, 'name')}`] : []),
+            ...(e.boss && e.bossName ? [`boss: ${nextBossName}`] : e.miniboss && e.bossName ? [`mini-boss: ${nextBossName}`] : []),
+            ...(e.hazards && e.hazards.length ? [`hazardy: ${e.hazards.length}`] : []),
+            ...(e.rings > 0 ? [`labirynt ${e.cols} na ${e.rowCount}`] : []),
+            ...(e.mode === 'bossrush' ? [`etap ${e.bossrushStage}`] : []),
+          ],
+          [
+            `Wave ${e.level}: ${loc('biomes', nextBiome, 'name')}`,
+            `cycle ${game.cycle || getCycle(e.level)}`,
+            ...(e.mutator && nextMutator ? [`mutator: ${loc('mutators', nextMutator, 'name')}`] : []),
+            ...(e.boss && e.bossName ? [`boss: ${nextBossName}`] : e.miniboss && e.bossName ? [`mini-boss: ${nextBossName}`] : []),
+            ...(e.hazards && e.hazards.length ? [`hazards: ${e.hazards.length}`] : []),
+            ...(e.rings > 0 ? [`maze ${e.cols} by ${e.rowCount}`] : []),
+            ...(e.mode === 'bossrush' ? [`stage ${e.bossrushStage}`] : []),
+          ],
+        );
         if (!replaying) announce(`${bits.join('. ')}.`);
         break;
       }
@@ -4058,18 +4261,18 @@ function processEvents(events) {
         fx.ring(center.x, center.y, { color: '#ffd45c', radius: 230, life: 0.8, width: 3, delay: 0.1 });
         if (!reduced) fx.setFlash('#8ff4ff', 0.16, 3);
         synth.sfxMazeGrow();
-        announce(`Labirynt rośnie do rozmiaru ${e.cols} na ${e.rowCount}.`);
+        announce(L(`Labirynt rośnie do rozmiaru ${e.cols} na ${e.rowCount}.`, `The maze grows to ${e.cols} by ${e.rowCount}.`));
         break;
       }
 
       case 'cycleStart': {
         synth.sfxCycle();
-        announce(`Nowy cykl ${e.cycle}. Świat przyspiesza, premie rosną.`);
+        announce(L(`Nowy cykl ${e.cycle}. Świat przyspiesza, premie rosną.`, `New cycle ${e.cycle}. The world speeds up and rewards grow.`));
         break;
       }
 
       case 'cycleClear': {
-        announce(`Cykl ${e.cycle} ukończony! Premia ${formatNumber(e.bonus)} punktów.`);
+        announce(L(`Cykl ${e.cycle} ukończony! Premia ${formatNumber(e.bonus)} punktów.`, `Cycle ${e.cycle} complete! Bonus ${formatNumber(e.bonus)} points.`));
         break;
       }
 
@@ -4080,10 +4283,10 @@ function processEvents(events) {
         if (!replaying) {
           ui.picking = false;
           setOverlay(null);
-          if (e.respawn) announce('Powrót na planszę.');
+          if (e.respawn) announce(L('Powrót na planszę.', 'Back on the board.'));
           else if (isBeginnerWave1() && !ui.waveTipShown.start) {
             ui.waveTipShown.start = true;
-            showWaveTip(tr('tip.wave1Start', 'Zbieraj kropki! Duża kulka pozwala zjadać duchy.'), 4.5);
+            showWaveTip(tr('tip.wave1Start', 'Eat dots! Big power orbs let you eat ghosts.'), 4.5);
           }
         }
         break;
@@ -4095,7 +4298,7 @@ function processEvents(events) {
           setOverlay(null);
           blurActive();
         }
-        announce('Start!');
+        announce(L('Start!', 'Go!'));
         break;
       }
 
@@ -4106,14 +4309,14 @@ function processEvents(events) {
           setOverlay('pause');
           saveActiveRun();
         }
-        announce('Pauza.');
+        announce(L('Pauza.', 'Paused.'));
         break;
       }
 
       case 'resume': {
         synth.setPaused(false);
         if (!replaying && ui.overlay === 'pause') setOverlay(null);
-        announce('Wznowiono grę.');
+        announce(L('Wznowiono grę.', 'Game resumed.'));
         break;
       }
 
@@ -4141,7 +4344,7 @@ function processEvents(events) {
               drag: 2.6,
             });
             fx.ring(p.x, p.y, { color: '#ffd23f', radius: 38, life: 0.4, width: 2.4 });
-            fx.text(p.x, p.y - 11, `ZŁOTO +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.95 });
+            fx.text(p.x, p.y - 11, `${L('ZŁOTO', 'GOLD')} +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.95 });
             synth.sfxCrit();
           } else if (e.crit) {
             fx.burst(p.x, p.y, {
@@ -4153,7 +4356,7 @@ function processEvents(events) {
               drag: 2.9,
             });
             fx.ring(p.x, p.y, { color: '#ffe14a', radius: 32, life: 0.34, width: 2.2 });
-            fx.text(p.x, p.y - 11, `KRYT +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.9 });
+            fx.text(p.x, p.y - 11, `${L('KRYT', 'CRIT')} +${formatNumber(e.points)}`, { color: '#ffe14a', size: 15, life: 0.9 });
             synth.sfxCrit();
           } else {
             if (!reduced) {
@@ -4183,7 +4386,10 @@ function processEvents(events) {
         if (!reduced) fx.setFlash(biome.power, 0.16, 3.8);
         synth.setFrenzy(game.frenzyTimer > 0);
         synth.sfxPower();
-        announce(`Moc aktywna przez ${e.duration.toFixed(1)} sekundy. Duchy są jadalne.`);
+        announce(L(
+          `Moc aktywna przez ${e.duration.toFixed(1)} sekundy. Duchy są jadalne.`,
+          `Power active for ${e.duration.toFixed(1)} seconds. Ghosts are edible.`,
+        ));
         break;
       }
 
@@ -4207,7 +4413,7 @@ function processEvents(events) {
         if (!reduced) fx.setFlash('#ffd45c', 0.1, 3);
         synth.sfxToken();
         if (e.curse) {
-          fx.text(p.x, Math.max(20, p.y - 52), 'KLĄTWA', { color: '#ff5d6c', size: 12, life: 1.4, vy: -14 });
+          fx.text(p.x, Math.max(20, p.y - 52), L('KLĄTWA', 'CURSE'), { color: '#ff5d6c', size: 12, life: 1.4, vy: -14 });
           synth.sfxCurse();
         }
         vibrate(15, save.settings.vibration);
@@ -4218,7 +4424,7 @@ function processEvents(events) {
       case 'comboCashout': {
         const p = toS(e.x, e.y);
         fx.ring(p.x, p.y, { color: '#8dffdc', radius: 70, life: 0.5, width: 2.6 });
-        fx.text(p.x, p.y - 22, `KOMBO ×${e.combo} +${formatNumber(e.points)}`, {
+        fx.text(p.x, p.y - 22, `${L('KOMBO', 'COMBO')} ×${e.combo} +${formatNumber(e.points)}`, {
           color: '#8dffdc',
           size: 13,
           life: 1.15,
@@ -4226,14 +4432,14 @@ function processEvents(events) {
         });
         fx.sparkle(p.x, p.y, '#8dffdc', 10);
         synth.sfxToken();
-        announce(`Wypłata kombinacji: ${formatNumber(e.points)} punktów.`);
+        announce(L(`Wypłata kombinacji: ${formatNumber(e.points)} punktów.`, `Combo cashout: ${formatNumber(e.points)} points.`));
         break;
       }
 
       case 'milestone': {
         const p = toS(e.x, e.y);
         fx.ring(p.x, p.y, { color: '#ffd45c', radius: 56, life: 0.45, width: 2.4 });
-        fx.text(p.x, p.y - 18, `${e.dots} KROPEK +${formatNumber(e.points)}`, {
+        fx.text(p.x, p.y - 18, `${e.dots} ${L('KROPEK', 'DOTS')} +${formatNumber(e.points)}`, {
           color: '#ffd45c',
           size: 12.5,
           life: 1.1,
@@ -4245,7 +4451,7 @@ function processEvents(events) {
 
       case 'powerExtend': {
         const p = toS(game.pac.x, game.pac.y);
-        fx.text(p.x, Math.max(28, p.y - 30), `MOC +${Number(e.seconds || 0).toFixed(1)} s`, {
+        fx.text(p.x, Math.max(28, p.y - 30), `${L('MOC', 'POWER')} +${Number(e.seconds || 0).toFixed(1)} s`, {
           color: '#8dffdc',
           size: 12,
           life: 1.0,
@@ -4286,9 +4492,9 @@ function processEvents(events) {
           life: [0.3, 0.6],
           drag: 2.6,
         });
-        fx.text(p.x, p.y - 26, tr('fx.fakeShadow', 'FAŁSZYWY CIEŃ'), { color: '#9ff7ff', size: 12.5, life: 1.1, vy: -14 });
+        fx.text(p.x, p.y - 26, tr('fx.fakeShadow', 'FAKE SHADOW'), { color: '#9ff7ff', size: 12.5, life: 1.1, vy: -14 });
         synth.sfxTeleport();
-        announce(tr('announce.fakeShadow', 'Fałszywy cień przyciąga dwa najbliższe duchy.'));
+        announce(tr('announce.fakeShadow', 'The fake shadow lures the two nearest ghosts.'));
         break;
       }
 
@@ -4299,11 +4505,11 @@ function processEvents(events) {
         fx.text(
           p.x,
           p.y - 26,
-          tr('fx.cascade', 'KASKADA ×{count}').replace('{count}', String(e.count || 0)),
+          tr('fx.cascade', 'CASCADE ×{count}').replace('{count}', String(e.count || 0)),
           { color: '#ff7be8', size: 12.5, life: 1.1, vy: -14 },
         );
         synth.sfxCrit();
-        announce(tr('announce.crystalCascade', 'Kaskada kryształów: {count} kropek zamieniono w Puls.').replace('{count}', String(e.count || 0)));
+        announce(tr('announce.crystalCascade', 'Crystal cascade: {count} dots turned into Pulse.').replace('{count}', String(e.count || 0)));
         break;
       }
 
@@ -4312,19 +4518,19 @@ function processEvents(events) {
         fx.ring(p.x, p.y, { color: '#ff7a3d', radius: 130, life: 0.6, width: 3.5 });
         fx.ring(p.x, p.y, { color: '#ffe14a', radius: 80, life: 0.44, width: 2.4, delay: 0.05 });
         if (!reduced) fx.setFlash('#ff9f4a', 0.12, 3.2);
-        fx.text(p.x, Math.max(30, p.y - 34), tr('fx.lastBite', 'OSTATNI KĘS +150 PULSU'), { color: '#ff9f4a', size: 13.5, life: 1.35, vy: -16 });
+        fx.text(p.x, Math.max(30, p.y - 34), tr('fx.lastBite', 'LAST BITE +150 PULSE'), { color: '#ff9f4a', size: 13.5, life: 1.35, vy: -16 });
         synth.sfxCrit();
         vibrate(20, save.settings.vibration);
-        announce(tr('announce.lastBite', 'Ostatni Kęs: +150 Pulsu i 2 sekundy nietykalności. Fala kończy się po 3 sekundach.'));
+        announce(tr('announce.lastBite', 'Last Bite: +150 Pulse and 2 seconds of invulnerability. The wave ends after 3 seconds.'));
         break;
       }
 
       case 'spiritLoan': {
         const p = toS(game.pac.x, game.pac.y);
         fx.ring(p.x, p.y, { color: '#c79bff', radius: 110, life: 0.6, width: 3 });
-        fx.text(p.x, p.y - 28, tr('fx.loan', 'KREDYT +2 ŻETONY'), { color: '#c79bff', size: 13.5, life: 1.25, vy: -16 });
+        fx.text(p.x, p.y - 28, tr('fx.loan', 'LOAN +2 TOKENS'), { color: '#c79bff', size: 13.5, life: 1.25, vy: -16 });
         synth.sfxToken();
-        announce(tr('announce.spiritLoan', 'Kredyt u Ducha: +2 żetony. Duch zabierze po 1 żetonie przez 3 kolejne fale.'));
+        announce(tr('announce.spiritLoan', 'Spirit loan: +2 tokens. The Spirit will take 1 token from each of the next 3 waves.'));
         if (!replaying && ui.overlay === 'shop') renderShop();
         break;
       }
@@ -4333,7 +4539,7 @@ function processEvents(events) {
         const amount = Number(e.amount) || 0;
         if (amount > 0) {
           const p = toS(game.pac.x, game.pac.y);
-          fx.text(p.x, Math.max(24, p.y - 32), tr('fx.debtPaid', '−1 ŻETON (DŁUG)'), { color: '#ff8a8a', size: 12.5, life: 1.15, vy: -14 });
+          fx.text(p.x, Math.max(24, p.y - 32), tr('fx.debtPaid', '−1 TOKEN (DEBT)'), { color: '#ff8a8a', size: 12.5, life: 1.15, vy: -14 });
           synth.sfxToken();
         }
         ui.tokensCache = -1;
@@ -4345,12 +4551,12 @@ function processEvents(events) {
         fx.ring(p.x, p.y, { color: '#ffe14a', radius: 66, life: 0.6, width: 3 });
         fx.ring(p.x, p.y, { color: '#ff4fd8', radius: 96, life: 0.72, width: 2, delay: 0.07 });
         fx.sparkle(p.x, p.y, '#ffe14a', 10);
-        fx.text(p.x, p.y - 28, 'SZAŁ GOTOWY!', { color: '#ffe14a', size: 14, life: 1.2 });
+        fx.text(p.x, p.y - 28, L('SZAŁ GOTOWY!', 'FRENZY READY!'), { color: '#ffe14a', size: 14, life: 1.2 });
         synth.sfxCrit();
-        announce('Puls Szału gotowy. Wciśnij spację.');
+        announce(L('Puls Szału gotowy. Wciśnij spację.', 'Frenzy Pulse ready. Press Space.'));
         if (isBeginnerWave1() && !ui.waveTipShown.frenzy) {
           ui.waveTipShown.frenzy = true;
-          showWaveTip(tr('tip.wave1Frenzy', 'SZAŁ gotowy! Wciśnij SPACJĘ!'), 4.5);
+          showWaveTip(tr('tip.wave1Frenzy', 'FRENZY ready! Press SPACE!'), 4.5);
         }
         break;
       }
@@ -4366,15 +4572,18 @@ function processEvents(events) {
         fx.burst(p.x, p.y, { count: reduced ? 18 : 44, colors, speed: [60, 330], size: [2, 5.5], life: [0.45, 0.95], drag: 2 });
         if (!reduced) fx.setFlash('#ffd76a', 0.3, 3.2);
         fx.addShake(reduced ? 3 : 10);
-        fx.text(p.x, p.y - 36, 'NEONOWY SZAŁ!', { color: '#ffe14a', size: 18, life: 1.3, vy: -20 });
-        if (e.blast) fx.text(p.x, p.y - 56, 'PRZYCIĄGNIĘCIE!', { color: '#ff9f2e', size: 11.5, life: 1.1, vy: -16 });
+        fx.text(p.x, p.y - 36, L('NEONOWY SZAŁ!', 'NEON FRENZY!'), { color: '#ffe14a', size: 18, life: 1.3, vy: -20 });
+        if (e.blast) fx.text(p.x, p.y - 56, L('PRZYCIĄGNIĘCIE!', 'PULLED IN!'), { color: '#ff9f2e', size: 11.5, life: 1.1, vy: -16 });
         setFrenzyVisual(true);
         synth.ensure();
         synth.setFrenzy(true);
         synth.sfxFrenzyStart();
         vibrate(20, save.settings.vibration);
         announce(
-          `Neonowy Szał na ${e.duration.toFixed(1)} sekundy.${e.charges > 1 ? ` Pozostałe ładunki: ${e.charges - 1}.` : ''}`,
+          L(
+            `Neonowy Szał na ${e.duration.toFixed(1)} sekundy.${e.charges > 1 ? ` Pozostałe ładunki: ${e.charges - 1}.` : ''}`,
+            `Neon Frenzy for ${e.duration.toFixed(1)} seconds.${e.charges > 1 ? ` Charges left: ${e.charges - 1}.` : ''}`,
+          ),
         );
         break;
       }
@@ -4383,7 +4592,7 @@ function processEvents(events) {
         synth.setFrenzy(false);
         setFrenzyVisual(false);
         synth.sfxFrenzyEnd();
-        if (!e.interrupted) announce('Neonowy Szał dobiegł końca.');
+        if (!e.interrupted) announce(L('Neonowy Szał dobiegł końca.', 'Neon Frenzy has ended.'));
         break;
       }
 
@@ -4407,15 +4616,15 @@ function processEvents(events) {
           life: 1.05,
         });
         if (e.multiplier >= 4) {
-          fx.text(p.x, p.y + 15, `KOMBO ×${formatMult(e.multiplier)}`, { color: '#ffffff', size: 11.5, life: 1.05, vy: -16 });
+          fx.text(p.x, p.y + 15, `${L('KOMBO', 'COMBO')} ×${formatMult(e.multiplier)}`, { color: '#ffffff', size: 11.5, life: 1.05, vy: -16 });
         }
         if (e.extended) {
-          fx.text(p.x, p.y + 33, '+0.8 s MOCY', { color: '#8dffdc', size: 11, life: 0.95, vy: -14 });
+          fx.text(p.x, p.y + 33, L('+0.8 s MOCY', '+0.8 s POWER'), { color: '#8dffdc', size: 11, life: 0.95, vy: -14 });
         }
         fx.addShake(reduced ? 1.5 : Math.min(9, 3 + e.combo * 1.5));
         synth.sfxGhost(e.multiplier);
         vibrate(18, save.settings.vibration);
-        announce(`Zjedzono ducha: ${formatNumber(e.points)} punktów.`);
+        announce(L(`Zjedzono ducha: ${formatNumber(e.points)} punktów.`, `Ghost eaten: ${formatNumber(e.points)} points.`));
         break;
       }
 
@@ -4430,26 +4639,34 @@ function processEvents(events) {
 
       case 'modeChange': {
         synth.sfxModeShift();
-        announce(e.mode === 'chase' ? 'Duchy przechodzą do pościgu.' : 'Duchy się rozpraszają.');
+        announce(e.mode === 'chase' ? L('Duchy przechodzą do pościgu.', 'Ghosts switch to chase.') : L('Duchy się rozpraszają.', 'Ghosts scatter.'));
         break;
       }
 
       case 'fruitSpawn': {
         const p = toS(e.x, e.y);
         const tier = FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, e.tier))];
+        const tierName = loc('fruitTiers', { id: e.tier, name: tier.name }, 'name');
+        const effName = loc('fruitTiers', { id: e.tier, effectName: e.effectName || tier.effectName }, 'effectName');
+        const effText = loc('fruitTiers', { id: e.tier, effectText: tier.effectText }, 'effectText');
         fx.ring(p.x, p.y, { color: tier.color, radius: 84, life: 0.62, width: 3 });
         fx.sparkle(p.x, p.y, tier.color, 14);
-        fx.text(p.x, p.y - 26, 'KRYSZTAŁ!', { color: tier.color, size: 15, life: 1.15 });
+        fx.text(p.x, p.y - 26, L('KRYSZTAŁ!', 'CRYSTAL!'), { color: tier.color, size: 15, life: 1.15 });
         ui.fruitOutcome = null;
         synth.sfxUI();
         synth.sfxReady();
-        announce(`Pojawił się ${tier.name}: ${e.effectName || tier.effectName} — ${tier.effectText}. Wart ${formatNumber(e.value)} punktów.`);
+        announce(L(
+          `Pojawił się ${tierName}: ${effName} — ${effText}. Wart ${formatNumber(e.value)} punktów.`,
+          `${tierName} appeared: ${effName} — ${effText}. Worth ${formatNumber(e.value)} points.`,
+        ));
         break;
       }
 
       case 'fruitCollect': {
         const p = toS(e.x, e.y);
         const tier = FRUIT_TIERS[Math.min(FRUIT_TIERS.length - 1, Math.max(0, e.tier))];
+        const tierName = loc('fruitTiers', { id: e.tier, name: tier.name }, 'name');
+        const effName = loc('fruitTiers', { id: e.tier, effectName: e.effectName || tier.effectName }, 'effectName');
         ui.fruitOutcome = 'collected';
         fx.ring(p.x, p.y, { color: tier.color, radius: 190, life: 0.68, width: 4 });
         fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.46, width: 2, delay: 0.05 });
@@ -4462,9 +4679,9 @@ function processEvents(events) {
           drag: 2.1,
         });
         fx.text(p.x, p.y - 16, `+${formatNumber(e.points)}`, { color: tier.color, size: 22, life: 1.25 });
-        fx.text(p.x, p.y + 16, `${tier.name.toUpperCase()}${e.doubled ? ' ×2!' : ''}`, { color: '#ffffff', size: 11.5, life: 1.15, vy: -16 });
+        fx.text(p.x, p.y + 16, `${tierName.toUpperCase()}${e.doubled ? ' ×2!' : ''}`, { color: '#ffffff', size: 11.5, life: 1.15, vy: -16 });
         if (e.effectName) {
-          fx.text(p.x, p.y + 34, `${e.effectName.toUpperCase()}${e.doubled ? ' PODWÓJNIE' : ''}`, {
+          fx.text(p.x, p.y + 34, `${effName.toUpperCase()}${e.doubled ? L(' PODWÓJNIE', ' TWICE') : ''}`, {
             color: tier.color2,
             size: 11,
             life: 1.2,
@@ -4474,7 +4691,10 @@ function processEvents(events) {
         if (!reduced) fx.setFlash(tier.color, 0.17, 4);
         fx.addShake(reduced ? 2 : 6);
         synth.sfxFruit();
-        announce(`Zdobyto ${tier.name}: ${formatNumber(e.points)} punktów. Efekt: ${e.effectName || tier.effectName}${e.doubled ? ' podwójnie' : ''}.`);
+        announce(L(
+          `Zdobyto ${tierName}: ${formatNumber(e.points)} punktów. Efekt: ${effName}${e.doubled ? ' podwójnie' : ''}.`,
+          `Collected ${tierName}: ${formatNumber(e.points)} points. Effect: ${effName}${e.doubled ? ' twice' : ''}.`,
+        ));
         break;
       }
 
@@ -4484,17 +4704,20 @@ function processEvents(events) {
         if (typeof synth[fn] === 'function') synth[fn]();
         fx.ring(p.x, p.y, { color: '#ffe14a', radius: 110, life: 0.55, width: 3 });
         fx.sparkle(p.x, p.y, '#ffe14a', 10);
+        const effName = e.tier !== undefined
+          ? loc('fruitTiers', { id: e.tier, effectName: e.effectName || '' }, 'effectName')
+          : (e.effectName || '');
         const label = e.effect === 'timebubble'
-          ? 'BAŃKA CZASU'
+          ? L('BAŃKA CZASU', 'TIME BUBBLE')
           : e.effect === 'fever'
             ? 'GOLD FEVER ×1.5'
             : e.effect === 'shield'
-              ? 'TARCZA +'
+              ? L('TARCZA +', 'SHIELD +')
               : e.effect === 'core'
-                ? 'RDZEŃ!'
-                : (e.effectName || 'KRYYSZTAŁ').toUpperCase();
+                ? L('RDZEŃ!', 'CORE!')
+                : (effName || L('KRYYSZTAŁ', 'CRYSTAL')).toUpperCase();
         fx.text(p.x, p.y - 30, label, { color: '#ffe14a', size: 14, life: 1.2, vy: -18 });
-        announce(`Kryształ: ${e.effectName || e.effect}${e.doubled ? ' podwójnie' : ''}.`);
+        announce(L(`Kryształ: ${effName || e.effect}${e.doubled ? ' podwójnie' : ''}.`, `Crystal: ${effName || e.effect}${e.doubled ? ' twice' : ''}.`));
         break;
       }
 
@@ -4502,7 +4725,7 @@ function processEvents(events) {
         if (!reduced) fx.setFlash('#ffd23f', 0.14, 4);
         synth.sfxFever();
         fx.text(toS(game.pac.x, game.pac.y).x, toS(game.pac.x, game.pac.y).y - 30, 'GOLD FEVER', { color: '#ffd23f', size: 15, life: 1.2, vy: -18 });
-        announce(`Gold Fever: wszystkie punkty razy ${(1.5 + game.stats.crystalFeverBonus).toFixed(2)} przez ${Math.round(e.duration)} sekundy.`);
+        announce(L(`Gold Fever: wszystkie punkty razy ${(1.5 + game.stats.crystalFeverBonus).toFixed(2)} przez ${Math.round(e.duration)} sekundy.`, `Gold Fever: all points ×${(1.5 + game.stats.crystalFeverBonus).toFixed(2)} for ${Math.round(e.duration)} seconds.`));
         break;
       }
 
@@ -4510,16 +4733,16 @@ function processEvents(events) {
         if (!reduced) fx.setFlash('#8fefff', 0.1, 4);
         const p = toS(game.pac.x, game.pac.y);
         fx.ring(p.x, p.y, { color: '#9fefff', radius: 170, life: 0.7, width: 3 });
-        fx.text(p.x, p.y - 30, 'BAŃKA CZASU', { color: '#9fefff', size: 14, life: 1.2, vy: -18 });
+        fx.text(p.x, p.y - 30, L('BAŃKA CZASU', 'TIME BUBBLE'), { color: '#9fefff', size: 14, life: 1.2, vy: -18 });
         synth.sfxTimeBubble();
-        announce(`Bańka czasu: duchy zwolniły o ${Math.round(e.slow * 100)}% na ${Math.round(e.duration)} sekundy.`);
+        announce(L(`Bańka czasu: duchy zwolniły o ${Math.round(e.slow * 100)}% na ${Math.round(e.duration)} sekundy.`, `Time Bubble: ghosts slowed by ${Math.round(e.slow * 100)}% for ${Math.round(e.duration)} seconds.`));
         break;
       }
 
       case 'frenzyBlast': {
         const p = toS(game.pac.x, game.pac.y);
         fx.ring(p.x, p.y, { color: '#ff8a3d', radius: 120, life: 0.5, width: 3.5 });
-        fx.text(p.x, p.y - 30, 'FALA UDERZENIOWA!', { color: '#ff9f2e', size: 13, life: 1.0, vy: -16 });
+        fx.text(p.x, p.y - 30, L('FALA UDERZENIOWA!', 'SHOCKWAVE!'), { color: '#ff9f2e', size: 13, life: 1.0, vy: -16 });
         synth.sfxBlast();
         break;
       }
@@ -4535,14 +4758,14 @@ function processEvents(events) {
           life: [0.28, 0.56],
           drag: 2.8,
         });
-        fx.text(p.x, p.y - 16, e.armorBroken ? `PANCERZ ZNISZCZONY! +${formatNumber(e.points)}` : `PANCERZ −${e.broken} +${formatNumber(e.points)}`, {
+        fx.text(p.x, p.y - 16, e.armorBroken ? L(`PANCERZ ZNISZCZONY! +${formatNumber(e.points)}`, `ARMOUR BROKEN! +${formatNumber(e.points)}`) : L(`PANCERZ −${e.broken} +${formatNumber(e.points)}`, `ARMOUR −${e.broken} +${formatNumber(e.points)}`), {
           color: '#9df2ff',
           size: 12,
           life: 1.05,
         });
         fx.addShake(reduced ? 1 : 4);
         synth.sfxArmor();
-        announce(e.armorBroken ? 'Pancerz zniszczony — teraz duch jest jadalny.' : `Trafiasz w pancerz: zostało ${e.armor}.`);
+        announce(e.armorBroken ? L('Pancerz zniszczony — teraz duch jest jadalny.', 'Armour broken — the ghost is now edible.') : L(`Trafiasz w pancerz: zostało ${e.armor}.`, `Armour hit: ${e.armor} left.`));
         break;
       }
 
@@ -4578,8 +4801,8 @@ function processEvents(events) {
         fx.ring(p.x, p.y, { color: '#ff5f7a', radius: 170, life: 0.6, width: 4 });
         fx.addShake(reduced ? 2 : 8);
         synth.sfxModeShift();
-        fx.text(p.x, p.y - 30, `${e.name || 'BOSS'}: FAZA ${e.phase}`, { color: '#ff8a3d', size: 14, life: 1.25, vy: -16 });
-        announce(`${e.name || 'Boss'} wchodzi w fazę ${e.phase}.`);
+        fx.text(p.x, p.y - 30, `${loc('ghosts', { id: e.id || '', name: e.name || 'BOSS' }, 'name')}: ${L('FAZA', 'PHASE')} ${e.phase}`, { color: '#ff8a3d', size: 14, life: 1.25, vy: -16 });
+        announce(L(`${loc('ghosts', { id: e.id || '', name: e.name || 'Boss' }, 'name')} wchodzi w fazę ${e.phase}.`, `${loc('ghosts', { id: e.id || '', name: e.name || 'Boss' }, 'name')} enters phase ${e.phase}.`));
         break;
       }
 
@@ -4600,12 +4823,13 @@ function processEvents(events) {
         if (!reduced) fx.setFlash('#ffd76a', 0.22, 3);
         if (!reduced) ui.hitstopTimer = Math.max(ui.hitstopTimer, 0.085);
         fx.addShake(reduced ? 3 : 12);
-        const label = mini ? 'MINI-BOSS POKONANY!' : 'BOSS POKONANY!';
+        const label = mini ? L('MINI-BOSS POKONANY!', 'MINI-BOSS DEFEATED!') : L('BOSS POKONANY!', 'BOSS DEFEATED!');
+        const bossName = loc('ghosts', { id: (info && info.id) || '', name: e.name || 'BOSS' }, 'name');
         fx.text(p.x, p.y - 34, label, { color: '#ffcf3f', size: 18, life: 1.4, vy: -18 });
-        fx.text(p.x, p.y - 12, (e.name || 'BOSS').toUpperCase(), { color: '#ffffff', size: 12, life: 1.3, vy: -12 });
+        fx.text(p.x, p.y - 12, bossName.toUpperCase(), { color: '#ffffff', size: 12, life: 1.3, vy: -12 });
         synth.sfxBossDefeated();
         vibrate(60, save.settings.vibration);
-        announce(`${e.name || 'Boss'} pokonany! +${formatNumber(e.points || 0)} punktów.`);
+        announce(L(`${bossName} pokonany! +${formatNumber(e.points || 0)} punktów.`, `${bossName} defeated! +${formatNumber(e.points || 0)} points.`));
         break;
       }
 
@@ -4622,15 +4846,15 @@ function processEvents(events) {
           drag: 2.2,
         });
         if (!reduced) fx.setFlash('#b6ffd8', 0.16, 3.4);
-        fx.text(p.x, p.y - 32, 'DRUGA SZANSA!', { color: '#6dffb0', size: 17, life: 1.3, vy: -18 });
+        fx.text(p.x, p.y - 32, L('DRUGA SZANSA!', 'SECOND CHANCE!'), { color: '#6dffb0', size: 17, life: 1.3, vy: -18 });
         synth.sfxExtraLife();
-        announce('Druga szansa! Wracasz do gry z chwilową nietykalnością.');
+        announce(L('Druga szansa! Wracasz do gry z chwilową nietykalnością.', 'Second chance! You are back with brief invulnerability.'));
         break;
       }
 
       case 'comboKept': {
         const p = toS(game.pac.x, game.pac.y);
-        fx.text(p.x, p.y - 28, `KOMBO ×${formatMult(game.getComboMultiplier())} UTRZYMANE`, {
+        fx.text(p.x, p.y - 28, L(`KOMBO ×${formatMult(game.getComboMultiplier())} UTRZYMANE`, `COMBO ×${formatMult(game.getComboMultiplier())} KEPT`), {
           color: '#b69bff',
           size: 12,
           life: 1.05,
@@ -4643,7 +4867,7 @@ function processEvents(events) {
         const p = toS(game.pac.x, game.pac.y);
         if (e.source !== 'frenzy') {
           fx.ring(p.x, p.y, { color: '#5cecff', radius: 52, life: 0.42, width: 2.4 });
-          fx.text(p.x, p.y - 26, `TARCZA ×${e.shield}`, { color: '#5cecff', size: 12, life: 0.95, vy: -14 });
+          fx.text(p.x, p.y - 26, L(`TARCZA ×${e.shield}`, `SHIELD ×${e.shield}`), { color: '#5cecff', size: 12, life: 0.95, vy: -14 });
         }
         if (e.source === 'combo' || e.source === 'crystal') synth.sfxShield();
         break;
@@ -4658,8 +4882,8 @@ function processEvents(events) {
       case 'fruitExpire': {
         ui.fruitOutcome = 'expired';
         const p = toS(game.fruit.x, game.fruit.y);
-        fx.text(p.x, p.y - 14, 'Kryształ przepadł', { color: '#9aa6d6', size: 11, life: 1.05, vy: -18 });
-        announce('Kryształ zniknął z planszy.');
+        fx.text(p.x, p.y - 14, L('Kryształ przepadł', 'Crystal missed'), { color: '#9aa6d6', size: 11, life: 1.05, vy: -18 });
+        announce(L('Kryształ zniknął z planszy.', 'The crystal vanished from the board.'));
         break;
       }
 
@@ -4675,13 +4899,13 @@ function processEvents(events) {
           life: [0.35, 0.75],
           drag: 2.5,
         });
-        fx.text(p.x, p.y - 28, 'TARCZA!', { color: '#5cecff', size: 16, life: 1.1 });
+        fx.text(p.x, p.y - 28, L('TARCZA!', 'SHIELD!'), { color: '#5cecff', size: 16, life: 1.1 });
         if (!reduced) fx.setFlash('#5cecff', 0.2, 3.6);
         if (!reduced) ui.hitstopTimer = Math.max(ui.hitstopTimer, 0.055);
         fx.addShake(reduced ? 2 : 7);
         synth.sfxShield();
         vibrate(35, save.settings.vibration);
-        announce('Tarcza pochłonęła zderzenie. Chwilowa nietykalność.');
+        announce(L('Tarcza pochłonęła zderzenie. Chwilowa nietykalność.', 'The shield absorbed the hit. Brief invulnerability.'));
         break;
       }
 
@@ -4704,7 +4928,7 @@ function processEvents(events) {
         setFrenzyVisual(false);
         vibrate(90, save.settings.vibration);
         if (!replaying) setOverlay(null);
-        announce(e.lives > 0 ? `Straciłeś życie. Pozostało żyć: ${e.lives}.` : 'Straciłeś ostatnie życie.');
+        announce(e.lives > 0 ? L(`Straciłeś życie. Pozostało żyć: ${e.lives}.`, `You lost a life. Lives left: ${e.lives}.`) : L('Straciłeś ostatnie życie.', 'You lost your last life.'));
         break;
       }
 
@@ -4712,15 +4936,15 @@ function processEvents(events) {
         const p = toS(game.pac.x, game.pac.y);
         if (e.reason === 'doublePick') {
           fx.ring(p.x, p.y, { color: '#ffe14a', radius: 90, life: 0.5, width: 3 });
-          fx.text(p.x, p.y - 30, '−1 ŻYCIE • PODWÓJNY WYBÓR', { color: '#ffe14a', size: 12.5, life: 1.15, vy: -14 });
+          fx.text(p.x, p.y - 30, L('−1 ŻYCIE • PODWÓJNY WYBÓR', '−1 LIFE • DOUBLE PICK'), { color: '#ffe14a', size: 12.5, life: 1.15, vy: -14 });
           synth.sfxUI();
-          announce('Podwójny wybór opłacony życiem.');
+          announce(L('Podwójny wybór opłacony życiem.', 'Double pick paid with a life.'));
         } else {
           fx.ring(p.x, p.y, { color: '#6dffb0', radius: 125, life: 0.68, width: 3 });
           fx.sparkle(p.x, p.y, '#6dffb0', 14);
-          fx.text(p.x, p.y - 30, '+1 ŻYCIE', { color: '#6dffb0', size: 16, life: 1.25 });
+          fx.text(p.x, p.y - 30, L('+1 ŻYCIE', '+1 LIFE'), { color: '#6dffb0', size: 16, life: 1.25 });
           synth.sfxExtraLife();
-          announce('Dodatkowe życie!');
+          announce(L('Dodatkowe życie!', 'Extra life!'));
         }
         break;
       }
@@ -4730,9 +4954,9 @@ function processEvents(events) {
         if (amount > 0) {
           const p = toS(game.pac.x, game.pac.y);
           fx.ring(p.x, p.y, { color: '#3ff2ff', radius: 60, life: 0.42, width: 2.4 });
-          fx.text(p.x, p.y - 26, `+${amount} ŻETON${amount > 1 ? 'Y' : ''}`, { color: '#3ff2ff', size: 14, life: 1.1, vy: -16 });
+          fx.text(p.x, p.y - 26, L(`+${amount} ŻETON${amount > 1 ? 'Y' : ''}`, `+${amount} TOKEN${amount === 1 ? '' : 'S'}`), { color: '#3ff2ff', size: 14, life: 1.1, vy: -16 });
           synth.sfxToken();
-          if (e.source === 'boss' || e.source === 'contract') announce(`+${amount} żetonów.`);
+          if (e.source === 'boss' || e.source === 'contract') announce(L(`+${amount} żetonów.`, `+${amount} tokens.`));
         }
         ui.tokensCache = -1;
         break;
@@ -4741,20 +4965,21 @@ function processEvents(events) {
       case 'shopPurchase': {
         synth.sfxBuy();
         const p = toS(game.pac.x, game.pac.y);
-        let msg = 'Zakup w automacie.';
-        if (e.item === 'reroll') msg = 'Przerzut: nowe karty w drafcie.';
-        else if (e.item === 'discard') msg = 'Wyrzuć kartę: kliknij ofertę do usunięcia.';
-        else if (e.item === 'life') msg = 'Dodatkowe życie kupione.';
+        let msg = L('Zakup w automacie.', 'Vending machine purchase.');
+        if (e.item === 'reroll') msg = L('Przerzut: nowe karty w drafcie.', 'Reroll: new cards in the draft.');
+        else if (e.item === 'discard') msg = L('Wyrzuć kartę: kliknij ofertę do usunięcia.', 'Discard card: click the offer to remove.');
+        else if (e.item === 'life') msg = L('Dodatkowe życie kupione.', 'Extra life bought.');
         else if (e.item === 'stack') {
           const card = UPGRADES[e.augmentId];
-          msg = `Ulepszono augment: ${card ? card.name : e.augmentId} (×${e.stacks}).`;
-          fx.text(p.x, p.y - 30, `${(card ? card.name : 'AUGMENT').toUpperCase()} ×${e.stacks}`, { color: card ? card.color : '#c79bff', size: 13, life: 1.2, vy: -16 });
-        } else if (e.item === 'crystal') msg = `Kryształ z automatu: ${e.effectName || e.effect}.`;
+          const cardName = card ? loc('upgrades', card, 'name') : e.augmentId;
+          msg = L(`Ulepszono augment: ${cardName} (×${e.stacks}).`, `Augment upgraded: ${cardName} (×${e.stacks}).`);
+          fx.text(p.x, p.y - 30, `${(card ? cardName : 'AUGMENT').toUpperCase()} ×${e.stacks}`, { color: card ? card.color : '#c79bff', size: 13, life: 1.2, vy: -16 });
+        } else if (e.item === 'crystal') msg = L(`Kryształ z automatu: ${e.effectName || e.effect}.`, `Vending crystal: ${e.effectName || e.effect}.`);
         if (e.free) {
-          msg = tr('announce.shopFree', 'Darmowy zakup z Umowy z Automatem. Następny pakt będzie groźniejszy.');
-          fx.text(p.x, p.y - 16, tr('fx.freeBuy', 'GRATIS!'), { color: '#8dffdc', size: 15, life: 1.15, vy: -16 });
+          msg = tr('announce.shopFree', 'Free purchase from the Vending Contract. The next pact will be harsher.');
+          fx.text(p.x, p.y - 16, tr('fx.freeBuy', 'FREE!'), { color: '#8dffdc', size: 15, life: 1.15, vy: -16 });
         } else {
-          fx.text(p.x, p.y - 16, `−${e.cost} ŻETONÓW`, { color: '#ff8a3d', size: 12.5, life: 1.0, vy: -14 });
+          fx.text(p.x, p.y - 16, L(`−${e.cost} ŻETONÓW`, `−${e.cost} TOKENS`), { color: '#ff8a3d', size: 12.5, life: 1.0, vy: -14 });
         }
         announce(msg);
         syncDraftFromGame();
@@ -4769,17 +4994,19 @@ function processEvents(events) {
         const p = toS(game.pac.x, game.pac.y);
         fx.ring(p.x, p.y, { color: '#8dffdc', radius: 140, life: 0.65, width: 3.5 });
         fx.sparkle(p.x, p.y, '#8dffdc', 12);
-        fx.text(p.x, p.y - 34, `KONTRAKT: +${e.tokens} ŻETONÓW`, { color: '#8dffdc', size: 14, life: 1.35, vy: -16 });
+        const contractName = loc('contracts', { id: e.id || (game.contract && game.contract.id) || '', name: e.name || '' }, 'name');
+        fx.text(p.x, p.y - 34, L(`KONTRAKT: +${e.tokens} ŻETONÓW`, `CONTRACT: +${e.tokens} TOKENS`), { color: '#8dffdc', size: 14, life: 1.35, vy: -16 });
         synth.sfxContract();
-        announce(`Kontrakt ukończony: ${e.name}. +${e.tokens} żetonów i ${formatNumber(e.points)} punktów.`);
+        announce(L(`Kontrakt ukończony: ${contractName}. +${e.tokens} żetonów i ${formatNumber(e.points)} punktów.`, `Contract complete: ${contractName}. +${e.tokens} tokens and ${formatNumber(e.points)} points.`));
         break;
       }
 
       case 'contractFailed': {
         const p = toS(game.pac.x, game.pac.y);
-        fx.text(p.x, p.y - 34, 'KONTRAKT NIEUDANY', { color: '#ff5f7a', size: 13.5, life: 1.25, vy: -14 });
+        const failName = loc('contracts', { id: e.id || (game.contract && game.contract.id) || '', name: e.name || '' }, 'name');
+        fx.text(p.x, p.y - 34, L('KONTRAKT NIEUDANY', 'CONTRACT FAILED'), { color: '#ff5f7a', size: 13.5, life: 1.25, vy: -14 });
         synth.sfxContractFail();
-        announce(`Kontrakt nieudany: ${e.name}.`);
+        announce(L(`Kontrakt nieudany: ${failName}.`, `Contract failed: ${failName}.`));
         break;
       }
 
@@ -4797,11 +5024,13 @@ function processEvents(events) {
       case 'curseGain': {
         const p = toS(game.pac.x, game.pac.y);
         fx.ring(p.x, p.y, { color: '#ff4f6d', radius: 180, life: 0.7, width: 4 });
-        fx.text(p.x, p.y - 34, `KLĄTWA: ${(e.name || '').toUpperCase()}`, { color: '#ff5f7a', size: 14, life: 1.6, vy: -14 });
+        const curseName = loc('curses', { id: e.id || '', name: e.name || '' }, 'name');
+        const curseDesc = loc('curses', { id: e.id || '', desc: e.desc || '' }, 'desc');
+        fx.text(p.x, p.y - 34, `${L('KLĄTWA', 'CURSE')}: ${curseName.toUpperCase()}`, { color: '#ff5f7a', size: 14, life: 1.6, vy: -14 });
         if (!reduced) fx.setFlash('#ff3d71', 0.14, 3);
         fx.addShake(reduced ? 2 : 7);
         synth.sfxCurse();
-        announce(`Klątwa: ${e.name}. ${e.desc || ''}`);
+        announce(L(`Klątwa: ${curseName}. ${curseDesc}`, `Curse: ${curseName}. ${curseDesc}`));
         ui.cursesSig = '';
         break;
       }
@@ -4810,15 +5039,19 @@ function processEvents(events) {
         const p = toS(game.pac.x, game.pac.y);
         fx.ring(p.x, p.y, { color: '#c79bff', radius: 200, life: 0.8, width: 4 });
         fx.burst(p.x, p.y, { count: 30, colors: ['#c79bff', '#ff4f6d', '#ffe14a', '#ffffff'], speed: [60, 260], size: [2, 5], life: [0.4, 0.9], drag: 2.2 });
-        fx.text(p.x, p.y - 48, `PAKT: ${(e.augmentName || '').toUpperCase()}`, { color: '#c79bff', size: 15, life: 1.5, vy: -16 });
+        const pactAug = e.augmentId && UPGRADES[e.augmentId]
+          ? loc('upgrades', UPGRADES[e.augmentId], 'name')
+          : (e.augmentName || '');
+        const pactCurse = loc('curses', { id: e.curseId || '', name: e.curseName || '' }, 'name');
+        fx.text(p.x, p.y - 48, `${L('PAKT', 'PACT')}: ${pactAug.toUpperCase()}`, { color: '#c79bff', size: 15, life: 1.5, vy: -16 });
         synth.sfxPact();
-        announce(`Pakt zawarty: ${e.augmentName} za klątwę ${e.curseName}.`);
+        announce(L(`Pakt zawarty: ${pactAug} za klątwę ${pactCurse}.`, `Pact made: ${pactAug} for the curse ${pactCurse}.`));
         break;
       }
 
       case 'pactDeclined': {
         synth.sfxUI();
-        announce('Pakt odrzucony.');
+        announce(L('Pakt odrzucony.', 'Pact declined.'));
         break;
       }
 
@@ -4827,7 +5060,8 @@ function processEvents(events) {
         syncDraftFromGame();
         if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
         const card = UPGRADES[e.id];
-        announce(`Wyrzucono kartę: ${card ? card.name : e.id}.`);
+        const discardName = card ? loc('upgrades', card, 'name') : e.id;
+        announce(L(`Wyrzucono kartę: ${discardName}.`, `Card discarded: ${discardName}.`));
         break;
       }
 
@@ -4835,7 +5069,7 @@ function processEvents(events) {
         synth.sfxUI();
         syncDraftFromGame();
         if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
-        announce(e.free ? 'Darmowy przerzut kart.' : 'Przerzut kart.');
+        announce(e.free ? L('Darmowy przerzut kart.', 'Free card reroll.') : L('Przerzut kart.', 'Card reroll.'));
         break;
       }
 
@@ -4844,7 +5078,8 @@ function processEvents(events) {
         syncDraftFromGame();
         if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
         const card = UPGRADES[e.removed];
-        announce(`Recykling: usunięto ${card ? card.name : e.removed}.`);
+        const recycleName = card ? loc('upgrades', card, 'name') : e.removed;
+        announce(L(`Recykling: usunięto ${recycleName}.`, `Recycle: removed ${recycleName}.`));
         break;
       }
 
@@ -4852,7 +5087,7 @@ function processEvents(events) {
         synth.sfxUI();
         syncDraftFromGame();
         if (!replaying && ui.draftInfo) buildUpgradeCards(ui.draftInfo);
-        announce(e.paid === 'tokens' ? 'Podwójny wybór opłacony 3 żetonami. Wybierz drugą kartę.' : 'Podwójny wybór opłacony życiem. Wybierz drugą kartę.');
+        announce(e.paid === 'tokens' ? L('Podwójny wybór opłacony 3 żetonami. Wybierz drugą kartę.', 'Double pick paid with 3 tokens. Choose a second card.') : L('Podwójny wybór opłacony życiem. Wybierz drugą kartę.', 'Double pick paid with a life. Choose a second card.'));
         break;
       }
 
@@ -4870,20 +5105,20 @@ function processEvents(events) {
           fx.burst(p.x, p.y, { count: reduced ? 18 : 40, colors: ['#ff8a3d', '#ffe14a', '#ffffff', '#ff4fd8'], speed: [60, 300], size: [2, 5.5], life: [0.35, 0.8], drag: 2.4 });
           if (!reduced) fx.setFlash('#ffb347', 0.2, 3.2);
           fx.addShake(reduced ? 3 : 11);
-          fx.text(p.x, p.y - 32, 'BOMBA!', { color: '#ff8a3d', size: 17, life: 1.1, vy: -16 });
+          fx.text(p.x, p.y - 32, 'BOMB!', { color: '#ff8a3d', size: 17, life: 1.1, vy: -16 });
           synth.sfxAbility('bomb');
           vibrate(45, save.settings.vibration);
-          announce(`Bomba: trafiono ${e.hit ? e.hit.length : 0} duchów.`);
+          announce(L(`Bomba: trafiono ${e.hit ? e.hit.length : 0} duchów.`, `Bomb: hit ${e.hit ? e.hit.length : 0} ghosts.`));
         } else if (e.id === 'freeze') {
           const dur = Number(e.duration) || 3;
           fx.ring(p.x, p.y, { color: '#9ff7ff', radius: 190, life: 0.7, width: 4 });
           fx.ring(p.x, p.y, { color: '#ffffff', radius: 110, life: 0.5, width: 2, delay: 0.05 });
           fx.burst(p.x, p.y, { count: 26, colors: ['#9ff7ff', '#ffffff', '#3ff2ff'], speed: [40, 200], size: [1.8, 4.5], life: [0.35, 0.75], drag: 2.6 });
           if (!reduced) fx.setFlash('#9ff7ff', 0.16, 3.4);
-          fx.text(p.x, p.y - 32, `ZAMROŻENIE ${dur.toFixed(1)} s`, { color: '#9ff7ff', size: 15, life: 1.2, vy: -16 });
+          fx.text(p.x, p.y - 32, L(`ZAMROŻENIE ${dur.toFixed(1)} s`, `FREEZE ${dur.toFixed(1)} s`), { color: '#9ff7ff', size: 15, life: 1.2, vy: -16 });
           synth.sfxFreeze();
           synth.sfxAbility('freeze');
-          announce(`Zamrożenie na ${dur.toFixed(1)} sekundy.`);
+          announce(L(`Zamrożenie na ${dur.toFixed(1)} sekundy.`, `Freeze for ${dur.toFixed(1)} seconds.`));
         } else {
           const def = abilityDef(e.id);
           const col = (def && def.color) || '#3ff2ff';
@@ -4895,11 +5130,39 @@ function processEvents(events) {
         break;
       }
 
+      case 'dashRam': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#3ff2ff', radius: 52, life: 0.32, width: 2.6 });
+        fx.sparkle(p.x, p.y, '#ffe14a', reduced ? 4 : 8);
+        fx.text(p.x, p.y - 24, `${tr('fx.dashRam', 'RAM')} +${formatNumber(e.points || 0)}`, {
+          color: '#3ff2ff',
+          size: 12,
+          life: 0.95,
+          vy: -16,
+        });
+        fx.addShake(reduced ? 1 : 4);
+        synth.sfxCrit();
+        break;
+      }
+
+      case 'dashRecharged': {
+        const p = toS(e.x, e.y);
+        fx.ring(p.x, p.y, { color: '#3ff2ff', radius: 44, life: 0.34, width: 2.2 });
+        fx.text(p.x, p.y - 24, tr('fx.dashRecharge', '+DASH'), {
+          color: '#3ff2ff',
+          size: 11.5,
+          life: 0.9,
+          vy: -16,
+        });
+        synth.sfxToken();
+        break;
+      }
+
       case 'powerEquipped': {
         const p = toS(game.pac.x, game.pac.y);
         const def = abilityDef(e.id);
         fx.ring(p.x, p.y, { color: (def && def.color) || '#3ff2ff', radius: 120, life: 0.6, width: 3.5 });
-        fx.text(p.x, p.y - 32, tr('fx.powerEquipped', 'NOWA MOC: {name}!').replace('{name}', abilityShortName(e.id)), {
+        fx.text(p.x, p.y - 32, tr('fx.powerEquipped', 'EQUIPPED: {name}!').replace('{name}', abilityShortName(e.id)), {
           color: (def && def.color) || '#3ff2ff',
           size: 14,
           life: 1.4,
@@ -4915,7 +5178,7 @@ function processEvents(events) {
         fx.text(
           p.x,
           p.y - 32,
-          tr('fx.powerUpgraded', '{name} POZ. {lv}!').replace('{name}', abilityShortName(e.id)).replace('{lv}', abilityRomanLevel(e.level || 2)),
+          tr('fx.powerUpgraded', '{name} LV {lv}!').replace('{name}', abilityShortName(e.id)).replace('{lv}', abilityRomanLevel(e.level || 2)),
           { color: '#ffd45c', size: 15, life: 1.45 },
         );
         synth.sfxEvolution();
@@ -4926,7 +5189,9 @@ function processEvents(events) {
         const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
         fx.ring(p.x, p.y, { color: '#ffd45c', radius: 135, life: 0.6, width: 3.6 });
         fx.sparkle(p.x, p.y, '#ffd45c', reduced ? 6 : 14);
-        fx.text(p.x, p.y - 36, tr('fx.powerCombo', 'KOMBO: {name}!').replace('{name}', (e.name || '').toUpperCase()), {
+        const combo = findPowerCombo(game.equippedAbilities || []);
+        const comboName = lang() === 'en' && combo && combo.nameEn ? combo.nameEn : (e.name || '');
+        fx.text(p.x, p.y - 36, tr('fx.powerCombo', 'COMBO: {name}!').replace('{name}', comboName.toUpperCase()), {
           color: '#ffd45c',
           size: 14,
           life: 1.35,
@@ -4939,7 +5204,7 @@ function processEvents(events) {
       case 'courierSpawn': {
         const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
         fx.ring(p.x, p.y, { color: '#ffd45c', radius: 90, life: 0.55, width: 3 });
-        fx.text(p.x, p.y - 24, tr('fx.courierSpawn', 'ZŁOTY KURIER!'), { color: '#ffd45c', size: 13, life: 1.3 });
+        fx.text(p.x, p.y - 24, tr('fx.courierSpawn', 'GOLD COURIER!'), { color: '#ffd45c', size: 13, life: 1.3 });
         synth.sfxToken();
         break;
       }
@@ -4948,7 +5213,7 @@ function processEvents(events) {
         const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
         fx.ring(p.x, p.y, { color: '#ffd45c', radius: 130, life: 0.6, width: 3.5 });
         fx.sparkle(p.x, p.y, '#ffd45c', reduced ? 6 : 16);
-        fx.text(p.x, p.y - 28, tr('fx.courierCaught', 'ZŁOTY KURIER! +2 Ż.'), { color: '#ffd45c', size: 14, life: 1.4 });
+        fx.text(p.x, p.y - 28, tr('fx.courierCaught', 'GOLD COURIER! +2 TOK.'), { color: '#ffd45c', size: 14, life: 1.4 });
         synth.sfxEvolution();
         break;
       }
@@ -4956,7 +5221,7 @@ function processEvents(events) {
       case 'overchargeZoneStart': {
         const p = toS(e.cx ?? game.pac.x, e.cy ?? game.pac.y);
         fx.ring(p.x, p.y, { color: '#ffd45c', radius: 150, life: 0.65, width: 3.5 });
-        fx.text(p.x, p.y - 28, tr('fx.overchargeStart', 'STREFA 2×!'), { color: '#ffd45c', size: 15, life: 1.35 });
+        fx.text(p.x, p.y - 28, tr('fx.overchargeStart', '2× ZONE!'), { color: '#ffd45c', size: 15, life: 1.35 });
         synth.sfxCrit();
         break;
       }
@@ -4964,7 +5229,7 @@ function processEvents(events) {
       case 'bossTelegraph': {
         const p = toS(e.x ?? game.pac.x, e.y ?? game.pac.y);
         fx.ring(p.x, p.y, { color: '#ff4f6d', radius: 140, life: 0.7, width: 4 });
-        fx.text(p.x, p.y - 34, tr('fx.bossTelegraph', 'FAZA 2!'), { color: '#ff4f6d', size: 15, life: 1.2 });
+        fx.text(p.x, p.y - 34, tr('fx.bossTelegraph', 'PHASE 2!'), { color: '#ff4f6d', size: 15, life: 1.2 });
         synth.sfxBossPhase();
         break;
       }
@@ -5016,9 +5281,9 @@ function processEvents(events) {
         const p = toS(e.x, e.y);
         fx.ring(p.x, p.y, { color: '#8dffdc', radius: 64, life: 0.46, width: 3 });
         fx.burst(p.x, p.y, { count: 18, colors: ['#8dffdc', '#ffffff', '#3ff2ff'], speed: [40, 190], size: [1.8, 4.4], life: [0.3, 0.65], drag: 2.6 });
-        fx.text(p.x, p.y - 22, `PĘKA NA ${e.count}!`, { color: '#8dffdc', size: 12.5, life: 1.05, vy: -14 });
+        fx.text(p.x, p.y - 22, L(`PĘKA NA ${e.count}!`, `SPLITS INTO ${e.count}!`), { color: '#8dffdc', size: 12.5, life: 1.05, vy: -14 });
         synth.sfxSplit();
-        announce('Splitter pękł na dwa duchy.');
+        announce(L('Splitter pękł na dwa duchy.', 'Splitter split into two ghosts.'));
         break;
       }
 
@@ -5033,7 +5298,7 @@ function processEvents(events) {
         const p = toS(e.x, e.y);
         fx.ring(p.x, p.y, { color: '#ff7be8', radius: 58, life: 0.45, width: 3 });
         fx.burst(p.x, p.y, { count: 16, colors: ['#ff7be8', '#ffffff', '#ff4fd8'], speed: [40, 180], size: [1.8, 4.2], life: [0.3, 0.6], drag: 2.8 });
-        fx.text(p.x, p.y - 22, 'MIMIK!', { color: '#ff7be8', size: 13, life: 1.0, vy: -14 });
+        fx.text(p.x, p.y - 22, 'MIMIC!', { color: '#ff7be8', size: 13, life: 1.0, vy: -14 });
         synth.sfxModeShift();
         break;
       }
@@ -5058,18 +5323,20 @@ function processEvents(events) {
         fx.burst(p.x, p.y, { count: reduced ? 20 : 38, colors: [e.color || '#8dffdc', '#ffffff', '#ffe14a'], speed: [60, 280], size: [2, 5.2], life: [0.4, 0.85], drag: 2.2 });
         if (!reduced) fx.setFlash(e.color || '#8dffdc', 0.16, 3.4);
         if (!reduced) ui.hitstopTimer = Math.max(ui.hitstopTimer, 0.045);
-        fx.text(p.x, p.y - 40, `EWOLUCJA: ${(e.name || '').toUpperCase()}`, { color: e.color || '#8dffdc', size: 16, life: 1.6, vy: -16 });
+        const evoName = e.id && UPGRADES[e.id] ? loc('upgrades', UPGRADES[e.id], 'name') : (e.name || '');
+        fx.text(p.x, p.y - 40, `${L('EWOLUCJA', 'EVOLUTION')}: ${evoName.toUpperCase()}`, { color: e.color || '#8dffdc', size: 16, life: 1.6, vy: -16 });
         synth.sfxEvolution();
-        announce(`Ewolucja augmentu: ${e.name}!`);
+        announce(L(`Ewolucja augmentu: ${evoName}!`, `Augment evolution: ${evoName}!`));
         break;
       }
 
       case 'upgradeChosen': {
         const upgrade = UPGRADES[e.id];
+        const upName = upgrade ? loc('upgrades', upgrade, 'name') : L('AUGMENT', 'AUGMENT');
         ui.picking = false;
         const p = toS(game.pac.x, game.pac.y);
         fx.ring(p.x, p.y, { color: upgrade ? upgrade.color : '#7fe9ff', radius: 150, life: 0.7, width: 3.5 });
-        fx.text(p.x, p.y - 34, `${upgrade ? upgrade.name : 'AUGMENT'} ×${e.stacks}`, {
+        fx.text(p.x, p.y - 34, `${upName} ×${e.stacks}`, {
           color: upgrade ? upgrade.color : '#ffffff',
           size: 14,
           life: 1.35,
@@ -5080,7 +5347,7 @@ function processEvents(events) {
             ui.pendingUpgradeAt = 0;
             syncDraftFromGame();
             if (ui.draftInfo) buildUpgradeCards(ui.draftInfo);
-            announce(`Wybrano augment: ${upgrade ? upgrade.name : e.id}. Wybierz drugą kartę.`);
+            announce(L(`Wybrano augment: ${upName}. Wybierz drugą kartę.`, `Augment chosen: ${upName}. Pick the second card.`));
           } else {
             ui.pendingUpgradeAt = 0;
             ui.draftInfo = null;
@@ -5089,7 +5356,7 @@ function processEvents(events) {
             synth.setFrenzy(false);
             synth.setPaused(false);
             setFrenzyVisual(false);
-            announce(`Wybrano augment: ${upgrade ? upgrade.name : e.id}.`);
+            announce(L(`Wybrano augment: ${upName}.`, `Augment chosen: ${upName}.`));
           }
         }
         break;
@@ -5161,18 +5428,19 @@ function processEvents(events) {
         });
         if (!reduced) fx.setFlash('#ffe9a6', 0.2, 3);
         const tail = rogue
-          ? 'Wybierz augment.'
+          ? L('Wybierz augment.', 'Choose an augment.')
           : e.mode === 'bossrush'
-            ? `Etap ${e.bossrushStage} ukończony. Następny boss!`
-            : 'Następna fala!';
+            ? L(`Etap ${e.bossrushStage} ukończony. Następny boss!`, `Stage ${e.bossrushStage} cleared. Next boss!`)
+            : L('Następna fala!', 'Next wave!');
         const levelTokenNotes = [];
         if (e.interestTokens > 0) levelTokenNotes.push(tr('draft.interest', 'odsetki +{n} ż.').replace('{n}', String(e.interestTokens)));
         if (e.mirrorTokens > 0) levelTokenNotes.push(tr('draft.mirror', 'lustro +{n} ż.').replace('{n}', String(e.mirrorTokens)));
         if (e.loanPaid > 0) levelTokenNotes.push(tr('draft.loanPaid', 'dług −{n} ż.').replace('{n}', String(e.loanPaid)));
         const levelTokenSuffix = levelTokenNotes.length ? ` (${levelTokenNotes.join(', ')})` : '';
-        announce(
+        announce(L(
           `Fala ${e.level} ukończona. Bonus ${formatNumber(e.bonus)} punktów${e.cycleBonus > 0 ? ` i premia cyklu ${formatNumber(e.cycleBonus)}` : ''}.${levelTokenSuffix} ${tail}`,
-        );
+          `Wave ${e.level} cleared. Bonus ${formatNumber(e.bonus)} points${e.cycleBonus > 0 ? ` and cycle bonus ${formatNumber(e.cycleBonus)}` : ''}.${levelTokenSuffix} ${tail}`,
+        ));
         break;
       }
 
@@ -5202,18 +5470,18 @@ function processEvents(events) {
         fx.setFlash('#ffd45c', reduced ? 0.06 : 0.18, 3.4);
         let unlockLine = '';
         if (unlock.newLevel !== null) {
-          unlockLine = ` ${tr('victory.unlocked', 'Odblokowano Ascension {level}: {name}')
+          unlockLine = ` ${tr('victory.unlocked', 'Ascension {level} unlocked: {name}')
             .replace('{level}', String(unlock.newLevel))
-            .replace('{name}', getAscension(unlock.newLevel).name)}`;
+            .replace('{name}', loc('ascension', getAscension(unlock.newLevel), 'name'))}`;
         }
-        announce(`${tr('victory.title', 'ZWYCIĘSTWO!')}!${unlockLine}`);
+        announce(`${tr('victory.title', 'VICTORY!')}!${unlockLine}`);
         break;
       }
 
       case 'gameOver': {
         if (replaying) {
           ui.replay.finished = true;
-          announce('Powtórka zakończona.');
+          announce(L('Powtórka zakończona.', 'Replay finished.'));
           break;
         }
         synth.setFrenzy(false);
@@ -5233,8 +5501,8 @@ function processEvents(events) {
         setOverlay('gameover');
         announce(
           e.victory
-            ? `Zwycięstwo! Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`
-            : `Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`,
+            ? L(`Zwycięstwo! Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`, `Victory! Score ${formatNumber(e.score)}${isNewRecord ? '. New record!' : '.'}`)
+            : L(`Koniec gry. Wynik ${formatNumber(e.score)}${isNewRecord ? '. Nowy rekord!' : '.'}`, `Game over. Score ${formatNumber(e.score)}${isNewRecord ? '. New record!' : '.'}`),
         );
         if (result.fresh && result.fresh.length) announceAchievements(result.fresh);
         break;
@@ -5266,8 +5534,9 @@ function processEvents(events) {
         const p = toS(game.pac.x, game.pac.y);
         for (const syn of list) {
           const isTrio = syn.tier === 'trio' || !!syn.trio;
-          const label = (isTrio ? tr('fx.trioActivated', 'TRIO: {name}!') : tr('fx.synergyActivated', 'SYNERGIA: {name}!'))
-            .replace('{name}', (syn.name || '').toUpperCase());
+          const synName = loc('synergies', { id: syn.id || '', name: syn.name || '' }, 'name');
+          const label = (isTrio ? tr('fx.trioActivated', 'TRIO: {name}!') : tr('fx.synergyActivated', 'SYNERGY: {name}!'))
+            .replace('{name}', synName.toUpperCase());
           fx.ring(p.x, p.y, { color: isTrio ? '#ff7be8' : '#ffd45c', radius: isTrio ? 150 : 120, life: 0.65, width: 3.5 });
           fx.sparkle(p.x, p.y, isTrio ? '#ff7be8' : '#ffd45c', reduced ? 6 : 14);
           fx.text(p.x, p.y - 34, label, { color: isTrio ? '#ff7be8' : '#ffd45c', size: isTrio ? 15 : 13.5, life: 1.5, vy: -18 });
@@ -5280,8 +5549,9 @@ function processEvents(events) {
       case 'augmentTempered': {
         const p = toS(game.pac.x, game.pac.y);
         const upg = UPGRADES[e.id];
+        const upgName = upg ? loc('upgrades', upg, 'name') : e.id;
         fx.sparkle(p.x, p.y, (upg && upg.color) || '#ffd45c', reduced ? 5 : 10);
-        fx.text(p.x, p.y - 30, `${tr('fx.tempered', 'WZMOCNIONO')}: ${upg ? upg.name : e.id} ×${e.stacks || 1}`, {
+        fx.text(p.x, p.y - 30, `${tr('fx.tempered', 'TEMPERED')}: ${upgName} ×${e.stacks || 1}`, {
           color: (upg && upg.color) || '#ffd45c',
           size: 12,
           life: 1.3,
@@ -5375,7 +5645,7 @@ function applyDueReplayInputs() {
 function startReplay() {
   const rec = normalizeReplay(save.lastReplay);
   if (!rec) {
-    announce(lang() === 'en' ? 'No saved replay.' : 'Brak zapisanej powtórki.');
+    announce(L('Brak zapisanej powtórki.', 'No saved replay.'));
     refreshMenu();
     return false;
   }
@@ -5411,7 +5681,7 @@ function startReplay() {
   processEvents(game.drainEvents());
   E.replayOverlay.hidden = false;
   E.btnReplaySpeed.disabled = false;
-  setText(E.replayTitle, tr('replay.title', 'POWTÓRKA'));
+  setText(E.replayTitle, tr('replay.title', 'REPLAY'));
   setText(E.replayInfo, replaySummary(rec));
   setText(E.replaySpeedLabel, '1×');
   applyBiome(game.getBiome(), true);
@@ -5428,7 +5698,7 @@ function exitReplay(silent = false) {
   if (E.btnReplaySpeed) E.btnReplaySpeed.disabled = false;
   if (silent) return;
   goToMenu();
-  announce(lang() === 'en' ? 'Replay closed. Main menu.' : 'Powtórka zakończona. Menu główne.');
+  announce(L('Powtórka zakończona. Menu główne.', 'Replay closed. Main menu.'));
 }
 
 function toggleReplaySpeed() {
@@ -5439,7 +5709,7 @@ function toggleReplaySpeed() {
   setText(E.replaySpeedLabel, `${ui.replay.speed}×`);
   synth.ensure();
   synth.sfxUI();
-  announce(`${lang() === 'en' ? 'Replay speed' : 'Prędkość powtórki'}: ${ui.replay.speed}×`);
+  announce(L(`Prędkość powtórki: ${ui.replay.speed}×`, `Replay speed: ${ui.replay.speed}×`));
 }
 
 // ---------------------------------------------------------------------------
@@ -5852,8 +6122,11 @@ function bindEvents() {
     const wk = weeklySeed();
     E.seedInput.value = wk;
     const preset = typeof getWeeklyChallenge === 'function' ? getWeeklyChallenge(wk) : null;
+    const capsuleName = preset && preset.capsule && CHARACTERS[preset.capsule]
+      ? loc('characters', CHARACTERS[preset.capsule], 'name')
+      : (preset && preset.capsule ? preset.capsule : '');
     const presetText = preset && preset.capsule
-      ? (lang() === 'en' ? ` • capsule: ${CHARACTERS[preset.capsule]?.name || preset.capsule}` : ` • kapsuła: ${CHARACTERS[preset.capsule]?.name || preset.capsule}`)
+      ? L(` • kapsuła: ${capsuleName}`, ` • capsule: ${capsuleName}`)
       : '';
     setMenuMessage(
       lang() === 'en'
@@ -5985,10 +6258,10 @@ function bindEvents() {
     persistSave();
     applySettings();
     refreshMenu();
-    if (ui.overlay === 'settings') setText(E.settingsTitle, tr('settings.title', 'USTAWIENIA'));
+    if (ui.overlay === 'settings') setText(E.settingsTitle, tr('settings.title', 'SETTINGS'));
     synth.ensure();
     synth.sfxUI();
-    announce(save.settings.lang === 'en' ? 'Language set to English.' : 'Język ustawiony na polski.');
+    announce(lang() === 'en' ? 'Language set to English.' : 'Język ustawiony na polski.');
   });
   E.btnExportSave.addEventListener('click', () => exportSaveFile());
   E.btnImportSave.addEventListener('click', () => E.importFile.click());
@@ -6179,7 +6452,7 @@ function stepReplay(dt) {
   fx.update(dt);
   if (ui.replay.finished && !r.endShown) {
     r.endShown = true;
-    setText(E.replayInfo, `${replaySummary(r.rec)} • ${lang() === 'en' ? 'FINISHED' : 'KONIEC'} • ${formatNumber(r.rec.score)} PKT`);
+    setText(E.replayInfo, `${replaySummary(r.rec)} • ${L('KONIEC', 'FINISHED')} • ${formatNumber(r.rec.score)} ${L('PKT', 'PTS')}`);
   }
 }
 

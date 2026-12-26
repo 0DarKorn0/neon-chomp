@@ -20,6 +20,7 @@ import { isLaserActive, LASER_PERIOD, LASER_ON } from './hazards.js';
 import { ABILITY_DEFS } from './abilities.js';
 import { COSMETIC_PALETTE_COLORS, TRAIL_STYLES, DEFAULT_EQUIPPED } from './cosmetics.js';
 import { characterLookFor } from './meta.js';
+import { localizedEntry } from './i18n.js';
 
 const TAU = Math.PI * 2;
 const DOT_SPRITE_SIZE = 48;
@@ -1321,6 +1322,7 @@ export class Renderer {
     ) * k;
     const eaten = ghost.state === 'eaten' || ghost.state === 'entering';
     const edible = game.isGhostEdible(ghost);
+    const stunned = (ghost.stunTimer || 0) > 0 && !eaten;
     const flashing = edible && game.isPowerFlashing() && Math.floor(t * 11) % 2 === 0;
     const frenzy = edible && game.frenzyTimer > 0;
     const frozen = (game.freezeTimer || 0) > 0;
@@ -1415,7 +1417,13 @@ export class Renderer {
     let bottomColor;
     let glowColor;
     let faceColor = '#ffffff';
-    if (edible) {
+    if (stunned) {
+      // Phase Dash ram: dazed grey-blue tint (same idea as reference "stunned" ghosts).
+      topColor = '#8a93b5';
+      bottomColor = '#56607f';
+      glowColor = '#a9b6e6';
+      faceColor = '#ffffff';
+    } else if (edible) {
       if (isBoss) {
         // The frightened Overlord never turns into a regular blue ghost:
         // it keeps its royal gold/crimson livery, crown, ring and BOSS tag.
@@ -1875,6 +1883,27 @@ export class Renderer {
       }
     }
     ctx.restore();
+
+    // Stunned (rammed by Phase Dash): spinning dazed stars above the ghost.
+    if (stunned) {
+      ctx.save();
+      ctx.strokeStyle = '#ffe066';
+      ctx.lineWidth = Math.max(1.2, 1.6 * k);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const a = t * 5 + (i * TAU) / 3 + (ghost.index || 0);
+        const sx = x + Math.cos(a) * R * 1.05;
+        const sy = y - R * 1.08 + Math.sin(a) * R * 0.32;
+        const arm = 2.6 * k;
+        ctx.beginPath();
+        ctx.moveTo(sx - arm, sy);
+        ctx.lineTo(sx + arm, sy);
+        ctx.moveTo(sx, sy - arm);
+        ctx.lineTo(sx, sy + arm);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   drawShield(ctx, x, y, game) {
@@ -2140,7 +2169,12 @@ export class Renderer {
       const readyList = [];
       for (let idx = 0; idx < equipped.length && idx < 2; idx++) {
         const slot = equipped[idx];
-        if (!slot || (slot.charge || 0) < 100) continue;
+        if (!slot) continue;
+        const ready =
+          slot.id === 'dash' && slot.charges !== undefined
+            ? slot.charges > 0
+            : (slot.charge || 0) >= 100;
+        if (!ready) continue;
         const def = ABILITY_DEFS[slot.id];
         readyList.push({
           color: (def && def.color) || (idx === 0 ? '#3ff2ff' : '#ff8a3d'),
@@ -2474,6 +2508,11 @@ export class Renderer {
   drawBanner(ctx, game, biome) {
     const t = this.time;
     const mode = game.mode || 'roguelite';
+    const lng = this.lang === 'pl' ? 'pl' : 'en';
+    const L = (pl, en) => (lng === 'pl' ? pl : en);
+    const loc = (kind, entry, field) => localizedEntry(lng, kind, entry, field);
+    const biomeName = loc('biomes', biome, 'name');
+    const biomeTag = loc('biomes', biome, 'tagline');
     if (game.state === 'ready') {
       const phaseA = game.readyTimer > 1.05;
       const mutator = game.mutator;
@@ -2487,34 +2526,37 @@ export class Renderer {
             : null;
       const isBossFight = mode === 'bossrush' || !!bossKind;
       const bossLabel = bossKind === 'miniboss' ? 'MINI-BOSS' : 'BOSS';
-      const bossName = meta && meta.bossName ? meta.bossName : null;
+      const bossName = meta && meta.bossName
+        ? loc('ghosts', { id: (meta && meta.bossId) || '', name: meta.bossName }, 'name')
+        : null;
+      const ghostCount = game.ghostCount || game.ghosts.length;
       let kicker;
       if (mode === 'bossrush') {
         const stage = (meta && meta.bossrushStage) || game.bossrushStage || 1;
-        kicker = `BOSS RUSH  •  ETAP ${stage}  •  ${biome.name}  •  BOSS`;
+        kicker = `BOSS RUSH  •  ${L('ETAP', 'STAGE')} ${stage}  •  ${biomeName}  •  BOSS`;
       } else if (mode === 'classic') {
-        kicker = `KLASYK  •  PLANSZA ${game.level}  •  ${biome.name}`;
+        kicker = `${L('KLASYK', 'CLASSIC')}  •  ${L('PLANSZA', 'BOARD')} ${game.level}  •  ${biomeName}`;
       } else {
-        kicker = `FALA ${game.level}  •  ${biome.name}  •  CYKL ${game.cycle || 1}${isBossFight ? `  •  ${bossLabel}` : ''}`;
+        kicker = `${L('FALA', 'WAVE')} ${game.level}  •  ${biomeName}  •  ${L('CYKL', 'CYCLE')} ${game.cycle || 1}${isBossFight ? `  •  ${bossLabel}` : ''}`;
       }
-      const title = phaseA ? biome.name : 'GOTOWY?';
+      const title = phaseA ? biomeName : L('GOTOWY?', 'READY?');
       const sub = phaseA
         ? mode === 'bossrush' && bossName
-          ? `${bossName} — boss etapu  •  ${game.ghosts.length} wrogów`
+          ? L(`${bossName} — boss etapu  •  ${ghostCount} wrogów`, `${bossName} — stage boss  •  ${ghostCount} enemies`)
           : isBossFight && bossName
-            ? `${bossName} — ${bossLabel.toLowerCase()}  •  ${game.ghostCount || game.ghosts.length} duchów`
-            : `${biome.tagline}  •  ${game.ghostCount || game.ghosts.length} duchów`
+            ? L(`${bossName} — ${bossLabel.toLowerCase()}  •  ${ghostCount} duchów`, `${bossName} — ${bossLabel.toLowerCase()}  •  ${ghostCount} ghosts`)
+            : L(`${biomeTag}  •  ${ghostCount} duchów`, `${biomeTag}  •  ${ghostCount} ghosts`)
         : mode === 'classic'
-          ? 'Zbierz wszystkie kropki i przetrwaj falę'
+          ? L('Zbierz wszystkie kropki i przetrwaj falę', 'Eat every dot and survive the wave')
           : mode === 'bossrush'
-            ? 'Pokonaj bossa, aby przejść do kolejnego etapu'
+            ? L('Pokonaj bossa, aby przejść do kolejnego etapu', 'Defeat the boss to advance to the next stage')
             : isBossFight
               ? bossKind === 'miniboss'
-                ? 'Mini-boss strzeże tej fali — uważaj na jego sztuczki'
-                : 'Boss strzeże tej fali — zdejmij pancerz w Mocy lub Szałie'
+                ? L('Mini-boss strzeże tej fali — uważaj na jego sztuczki', 'A mini-boss guards this wave — watch out for its tricks')
+                : L('Boss strzeże tej fali — zdejmij pancerz w Mocy lub Szałie', 'A boss guards this wave — strip its armour during Power or Frenzy')
               : mutator
-                ? `Zakłócenie: ${mutator.name} — ${mutator.desc}`
-                : 'Zbierz kropki i przetrwaj falę';
+                ? L(`Zakłócenie: ${loc('mutators', mutator, 'name')} — ${loc('mutators', mutator, 'desc')}`, `Mutator: ${loc('mutators', mutator, 'name')} — ${loc('mutators', mutator, 'desc')}`)
+                : L('Zbierz kropki i przetrwaj falę', 'Eat dots and survive the wave');
       const accent = phaseA
         ? biome.accent
         : isBossFight
@@ -2614,10 +2656,8 @@ export class Renderer {
       const accent = '#ffe14a';
       const accent2 = '#ff5fd8';
       const clearTitle = mode === 'bossrush'
-        ? 'BOSS POKONANY!'
-        : mode === 'classic'
-          ? 'PLANSZA CZYSTA!'
-          : 'PLANSZA CZYSTA!';
+        ? L('BOSS POKONANY!', 'BOSS DEFEATED!')
+        : L('PLANSZA CZYSTA!', 'BOARD CLEAR!');
 
       const w = Math.min(460, VIEW_W - 70);
       const h = 132;
@@ -2662,7 +2702,7 @@ export class Renderer {
       ctx.font = '700 11px "Space Mono", ui-monospace, monospace';
       if ('letterSpacing' in ctx) ctx.letterSpacing = '2.8px';
       ctx.fillStyle = withAlpha('#ffd6f6', 0.95);
-      ctx.fillText(`FALA ${game.level} UKOŃCZONA  •  ${biome.name}`, VIEW_W / 2, y + 28);
+      ctx.fillText(L(`FALA ${game.level} UKOŃCZONA  •  ${biomeName}`, `WAVE ${game.level} CLEARED  •  ${biomeName}`), VIEW_W / 2, y + 28);
       ctx.restore();
 
       // Title: printed offset shadow + gradient fill.
@@ -2685,15 +2725,15 @@ export class Renderer {
       ctx.fillStyle = '#8dffdc';
       let bonusLine;
       if (!hasDraft) {
-        bonusLine = `+${bonus} PKT BONUSU`;
+        bonusLine = L(`+${bonus} PKT BONUSU`, `+${bonus} PTS BONUS`);
         if (mode === 'bossrush') {
           const stage = game.bossrushStage || 1;
-          bonusLine += `  •  ETAP ${stage}  •  ${biome.name}`;
+          bonusLine += `  •  ${L('ETAP', 'STAGE')} ${stage}  •  ${biomeName}`;
         }
       } else if (cycleBonus > 0) {
-        bonusLine = `+${bonus} PKT  •  CYKL +${cycleBonus}  •  WYBIERZ AUGMENT`;
+        bonusLine = L(`+${bonus} PKT  •  CYKL +${cycleBonus}  •  WYBIERZ AUGMENT`, `+${bonus} PTS  •  CYCLE +${cycleBonus}  •  CHOOSE AN AUGMENT`);
       } else {
-        bonusLine = `+${bonus} PKT BONUSU  •  WYBIERZ AUGMENT`;
+        bonusLine = L(`+${bonus} PKT BONUSU  •  WYBIERZ AUGMENT`, `+${bonus} PTS BONUS  •  CHOOSE AN AUGMENT`);
       }
       ctx.fillText(bonusLine, VIEW_W / 2, y + 97, w - 36);
 

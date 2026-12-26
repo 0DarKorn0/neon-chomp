@@ -217,32 +217,32 @@
           </div>
         </div>
 
-        <div class="top-stats" role="group" aria-label="Wynik i życia">
+        <div class="top-stats" role="group" aria-label="Score and lives" data-i18n-aria="top.scoreLivesAria">
           <div class="stat stat-score">
-            <span class="stat-label">WYNIK</span>
+            <span class="stat-label" data-i18n="hud.score">SCORE</span>
             <strong id="uiScore" class="stat-value">0</strong>
           </div>
           <div class="stat stat-best">
-            <span class="stat-label"><svg class="icon icon-xs"><use href="#i-trophy"></use></svg> REKORD</span>
+            <span class="stat-label"><svg class="icon icon-xs"><use href="#i-trophy"></use></svg> <span data-i18n="hud.best">BEST</span></span>
             <strong id="uiBest" class="stat-value">0</strong>
           </div>
           <div class="stat stat-lives">
-            <span class="stat-label">ŻYCIA</span>
+            <span class="stat-label" data-i18n="hud.lives">LIVES</span>
             <div id="uiLives" class="lives" aria-live="polite"></div>
           </div>
         </div>
 
         <div class="top-actions">
-          <button id="btnSound" class="icon-btn" type="button" aria-label="Dźwięk włączony" title="Dźwięk (M)">
+          <button id="btnSound" class="icon-btn" type="button" aria-label="Turn sound on" title="Sound (M)">
             <svg class="icon"><use id="soundIconUse" href="#i-sound"></use></svg>
           </button>
-          <button id="btnHelp" class="icon-btn" type="button" aria-label="Jak grać" title="Jak grać (H)">
+          <button id="btnHelp" class="icon-btn" type="button" aria-label="How to play" title="How to play (H)" data-i18n-aria="top.help" data-i18n-title="top.helpTitle">
             <svg class="icon"><use href="#i-help"></use></svg>
           </button>
-              <button id="btnPause" class="icon-btn" type="button" aria-label="Pauza" title="Pauza (P / Esc)">
+              <button id="btnPause" class="icon-btn" type="button" aria-label="Pause" title="Pause (P / Esc)" data-i18n-aria="top.pause" data-i18n-title="top.pauseTitle">
             <svg class="icon"><use id="pauseIconUse" href="#i-pause"></use></svg>
           </button>
-          <button id="btnFullscreen" class="icon-btn" type="button" aria-label="Pełny ekran" title="Pełny ekran (F)">
+          <button id="btnFullscreen" class="icon-btn" type="button" aria-label="Fullscreen" title="Fullscreen (F)">
             <svg class="icon"><use href="#i-fullscreen"></use></svg>
           </button>
         </div>
@@ -251,13 +251,13 @@
       <!-- =============================== STAGE =============================== -->
       <main class="stage">
         <!-- Left HUD -------------------------------------------------------- -->
-        <aside class="panel panel-left" aria-label="Puls Szału i kombinacje">
+        <aside class="panel panel-left" aria-label="Frenzy Pulse and combos" data-i18n-aria="hud.leftAria">
           <section class="hud-card frenzy-card" id="frenzyCard">
             <div class="card-head">
-              <h2 class="card-title">PULS SZAŁU</h2>
+              <h2 class="card-title" data-i18n="hud.frenzyTitle">FRENZY PULSE</h2>
               <span class="pill pill-hot" id="uiFrenzyMult">x2</span>
             </div>
-            <button id="frenzyButton" class="frenzy-dial" type="button" aria-label="Aktywuj Neonowy Szał (Spacja)" disabled>
+            <button id="frenzyButton" class="frenzy-dial" type="button" aria-label="Activate Neon Frenzy (Space)" disabled>
               <svg class="dial-svg" viewBox="0 0 140 140" aria-hidden="true">
                 <defs>
                   <linearGradient id="dialGrad" x1="0" y1="0" x2="1" y2="1">
@@ -278,18 +278,18 @@
               <span class="dial-center">
                 <span class="dial-icon"><svg class="icon"><use href="#i-frenzy"></use></svg></span>
                 <span class="dial-pct" id="uiFrenzyPct">0%</span>
-                <span class="dial-sub" id="uiFrenzySub">ŁADUJ</span>
+                <span class="dial-sub" id="uiFrenzySub">CHARGING</span>
               </span>
             </button>
-            <p class="card-hint" id="uiFrenzyHint">Zbieraj kropki, duchy i kryształy, aby naładować Puls.</p>
-            <div class="key-hint"><kbd id="uiFrenzyKey">SPACJA</kbd><span id="uiFrenzyCharges">aktywuj przy 100% Pulsu</span></div>
+            <p class="card-hint" id="uiFrenzyHint">Collect dots, ghosts and crystals to charge the Pulse.</p>
+            <div class="key-hint"><kbd id="uiFrenzyKey">SPACE</kbd><span id="uiFrenzyCharges">activate at 100% Pulse</span></div>
           </section>
 
           <!-- Active abilities directly under Frenzy gauge -->
           <section class="hud-card abilities-card ability-dock" id="abilitiesCard">
             <div class="ability-dock-head">
-              <h2 class="card-title">MOCE</h2>
-              <span class="pill token-pill" title="Żetony zdobyte w tym biegu"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="uiTokens">0</b></span>
+              <h2 class="card-title" data-i18n="hud.powers">POWERS</h2>
+              <span class="pill token-pill" title="Tokens earned in this run" data-i18n-title="hud.tokensTitle"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="uiTokens">0</b></span>
             </div>
             <div id="abilityRow" class="ability-row ability-dock-row"></div>
             <div id="uiPowerCombo" class="power-combo-pill" hidden></div>
@@ -297,8 +297,8 @@
 
           <section class="hud-card combo-card">
             <div class="card-head">
-              <h2 class="card-title">KOMBO DUCHÓW</h2>
-              <span class="mini-tag">MOC</span>
+              <h2 class="card-title" data-i18n="hud.comboTitle">GHOST COMBO</h2>
+              <span class="mini-tag" data-i18n="hud.powerTag">POWER</span>
             </div>
             <div class="combo-display">
               <div class="combo-pips" id="uiComboPips" aria-hidden="true">
@@ -308,42 +308,42 @@
             </div>
             <div class="meter-block">
               <div class="meter-head">
-                <span id="uiPowerLabel">MOC NIEAKTYWNA</span>
+                <span id="uiPowerLabel">POWER INACTIVE</span>
                 <span id="uiPowerTime">—</span>
               </div>
               <div class="meter meter-power" id="uiPowerBar">
                 <div class="meter-fill" id="uiPowerFill"></div>
               </div>
             </div>
-            <p class="card-hint" id="uiComboHint">Zjedz kulkę energii i ścigaj duchy: 200 → 400 → 800 → 1600 pkt.</p>
+            <p class="card-hint" id="uiComboHint">Eat a power pellet and chase ghosts: 200 → 400 → 800 → 1600 pts.</p>
           </section>
 
           <section class="hud-card effects-card">
             <div class="card-head">
-              <h2 class="card-title">AKTYWNE EFEKTY</h2>
+              <h2 class="card-title" data-i18n="hud.effectsTitle">ACTIVE EFFECTS</h2>
             </div>
             <div id="uiEffects" class="effects-list"></div>
           </section>
 
-          <div class="controls-mini" aria-label="Sterowanie">
+          <div class="controls-mini" aria-label="Controls" data-i18n-aria="hud.controlsAria">
             <div class="keys-cluster">
               <kbd>W</kbd>
               <div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
             </div>
             <div class="controls-copy">
-              <strong>Sterowanie</strong>
-              <span>Strzałki / WASD · ruch</span>
-              <span><kbd>SPACJA</kbd> szał · <kbd>P</kbd> pauza</span>
+              <strong data-i18n="hud.controls">Controls</strong>
+              <span data-i18n="hud.controlsMove">Arrows / WASD · move</span>
+              <span data-i18n-html="hud.controlsFrenzyHtml"><kbd>SPACE</kbd> frenzy · <kbd>P</kbd> pause</span>
             </div>
           </div>
         </aside>
 
         <!-- Centre cabinet + overlays ---------------------------------------- -->
-        <section class="play-area" aria-label="Plansza gry">
+        <section class="play-area" aria-label="Game board" data-i18n-aria="stage.aria">
           <div class="mobile-strip" aria-hidden="true">
-            <span class="m-chip">FALA <b id="mWave">1</b></span>
-            <span class="m-chip">PULS <b id="mFrenzy">0%</b></span>
-            <span class="m-chip">KOMBO <b id="mCombo">x1</b></span>
+            <span class="m-chip"><span data-i18n="hud.wave">WAVE</span> <b id="mWave">1</b></span>
+            <span class="m-chip"><span data-i18n="hud.pulse">PULSE</span> <b id="mFrenzy">0%</b></span>
+            <span class="m-chip"><span data-i18n="hud.combo">COMBO</span> <b id="mCombo">x1</b></span>
           </div>
 
           <div class="cabinet" id="cabinet">
@@ -355,55 +355,55 @@
             </div>
             <div class="cabinet-bezel">
               <div class="cabinet-inner">
-                <canvas id="gameCanvas" width="652" height="718" aria-label="Plansza NEON CHOMP">
-                  Twoja przeglądarka nie obsługuje Canvas 2D. Uruchom nowoczesną wersję Chrome, Edge lub Firefox.
+                <canvas id="gameCanvas" width="652" height="718" aria-label="NEON CHOMP game board" data-i18n-aria="canvas.aria">
+                  Your browser does not support Canvas 2D. Please use a modern version of Chrome, Edge or Firefox.
                 </canvas>
                 <div class="screen-fx" aria-hidden="true"></div>
                 <div id="uiBossHud" class="boss-hud" hidden>
-                  <span class="boss-hud-kicker" id="uiBossKicker">BOSS FALI</span>
+                  <span class="boss-hud-kicker" id="uiBossKicker">WAVE BOSS</span>
                   <strong class="boss-hud-name" id="uiBossName">OVERLORD</strong>
                   <div id="uiBossPips" class="boss-pips" aria-hidden="true"></div>
                 </div>
 
                 <!-- MENU -->
-                <div id="menuOverlay" class="overlay overlay-menu" role="dialog" aria-label="Menu główne">
+                <div id="menuOverlay" class="overlay overlay-menu" role="dialog" aria-label="Main menu" data-i18n-aria="menu.aria">
                   <div class="menu-content menu-content-v11">
-                    <div class="menu-kicker"><span class="pulse-dot"></span> PAC-MAN PRZEPROGRAMOWANY</div>
+                    <div class="menu-kicker"><span class="pulse-dot"></span> <span data-i18n="menu.kicker">PAC-MAN REPROGRAMMED</span></div>
                     <h1 class="menu-logo">
                       <span class="logo-top">NEON</span>
                       <span class="logo-bottom">CHOMP</span>
                     </h1>
-                    <p class="menu-tagline">Zjedz kropki. Przechytrz duchy.<br /><em>Wpadnij w szał.</em></p>
+                    <p class="menu-tagline" data-i18n-html="menu.taglineHtml">Eat dots. Outsmart ghosts.<br /><em>Go on a frenzy.</em></p>
                     <div class="menu-features">
-                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> 140 augmentów, 29 ewolucji, 78 synergii, 14 mocy</span>
-                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> 16 zakłóceń, 6 światów, proceduralne labirynty</span>
-                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> Ascension 0–10, 24 osiągnięcia, 6 kapsuł, misje i Kodeks</span>
+                      <span><svg class="icon icon-xs"><use href="#i-spark"></use></svg> <span data-i18n="menu.feat1">140 augments, 29 evolutions, 78 synergies, 14 powers</span></span>
+                      <span><svg class="icon icon-xs"><use href="#i-frenzy"></use></svg> <span data-i18n="menu.feat2">16 mutators, 6 worlds, procedural mazes</span></span>
+                      <span><svg class="icon icon-xs"><use href="#i-crown"></use></svg> <span data-i18n="menu.feat3">Ascension 0–10, 24 achievements, 6 capsules, missions and Codex</span></span>
                     </div>
 
                     <div class="menu-setup">
                       <div class="menu-field">
-                        <span class="menu-label" data-i18n="menu.mode">TRYB GRY</span>
-                        <div id="menuModes" class="segmented" role="tablist" aria-label="Tryb gry"></div>
+                        <span class="menu-label" data-i18n="menu.mode">GAME MODE</span>
+                        <div id="menuModes" class="segmented" role="tablist" aria-label="Game mode" data-i18n-aria="menu.modeAria"></div>
                         <p id="menuModeDesc" class="menu-field-desc"></p>
                       </div>
                       <div class="menu-field-row">
                         <label class="menu-field menu-seed-field">
-                          <span class="menu-label" data-i18n="menu.seed">KOD SEEDA</span>
+                          <span class="menu-label" data-i18n="menu.seed">SEED CODE</span>
                           <span class="seed-row">
-                            <input id="seedInput" class="seed-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="np. NEON2026" aria-label="Kod seeda" data-i18n-ph="menu.seedPlaceholder" />
-                            <button id="btnSeedRandom" class="btn btn-chip" type="button" title="Losowy seed"><svg class="icon icon-xs"><use href="#i-dice"></use></svg> <span data-i18n="menu.seedRandom">LOSUJ</span></button>
-                            <button id="btnWeekly" class="btn btn-chip" type="button" title="Wyzwanie tygodnia"><svg class="icon icon-xs"><use href="#i-clock"></use></svg> <span data-i18n="menu.weekly">WYZWANIE TYGODNIA</span></button>
+                            <input id="seedInput" class="seed-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="e.g. NEON2026" aria-label="Seed code" data-i18n-ph="menu.seedPlaceholder" data-i18n-aria="menu.seedAria" />
+                            <button id="btnSeedRandom" class="btn btn-chip" type="button" title="Random seed" data-i18n-title="menu.seedRandomTitle"><svg class="icon icon-xs"><use href="#i-dice"></use></svg> <span data-i18n="menu.seedRandom">RANDOM</span></button>
+                            <button id="btnWeekly" class="btn btn-chip" type="button" title="Weekly challenge" data-i18n-title="menu.weeklyTitle"><svg class="icon icon-xs"><use href="#i-clock"></use></svg> <span data-i18n="menu.weekly">WEEKLY</span></button>
                           </span>
                         </label>
                         <div class="menu-field menu-asc-field">
                           <span class="menu-label" data-i18n="menu.ascension">ASCENSION</span>
-                          <div id="ascSelect" class="asc-select" role="radiogroup" aria-label="Poziom ascension"></div>
+                          <div id="ascSelect" class="asc-select" role="radiogroup" aria-label="Ascension level" data-i18n-aria="menu.ascAria"></div>
                         </div>
                       </div>
                       <p id="ascDesc" class="menu-field-desc asc-detail" aria-live="polite"></p>
                       <div class="menu-field">
-                        <span class="menu-label" data-i18n="menu.character">KAPSUŁA STARTOWA</span>
-                        <div id="characterList" class="character-list" role="radiogroup" aria-label="Kapsuła startowa"></div>
+                        <span class="menu-label" data-i18n="menu.character">STARTER CAPSULE</span>
+                        <div id="characterList" class="character-list" role="radiogroup" aria-label="Starter capsule" data-i18n-aria="menu.charAria"></div>
                         <div id="characterDetail" class="character-detail" aria-live="polite"></div>
                       </div>
                       <div id="menuModeNote" class="menu-mode-note" hidden></div>
@@ -416,51 +416,51 @@
                         <button id="btnContinue" class="btn btn-continue" type="button" hidden disabled>
                           <svg class="icon"><use href="#i-clock"></use></svg>
                           <span class="btn-continue-body">
-                            <span class="btn-label">KONTYNUUJ</span>
+                            <span class="btn-label">CONTINUE</span>
                             <span class="btn-continue-meta"></span>
                           </span>
                         </button>
                         <button id="btnStart" class="btn btn-primary btn-xl" type="button">
                           <svg class="icon"><use href="#i-play"></use></svg>
-                          <span class="btn-label">ROZPOCZNIJ GRĘ</span>
+                          <span class="btn-label">START GAME</span>
                         </button>
                       </div>
                       <div class="menu-actions-row menu-actions-quiet menu-actions-row-4">
                         <button id="btnCosmetics" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-diamond"></use></svg>
-                          <span data-i18n="menu.cosmetics">SZATA NEONÓW</span>
+                          <span data-i18n="menu.cosmetics">NEON WARDROBE</span>
                         </button>
                         <button id="btnAchievements" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-trophy"></use></svg>
-                          <span data-i18n="menu.achievements">OSIĄGNIĘCIA</span>
+                          <span data-i18n="menu.achievements">ACHIEVEMENTS</span>
                         </button>
                         <button id="btnStats" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-loop"></use></svg>
-                          <span data-i18n="menu.stats">STATYSTYKI</span>
+                          <span data-i18n="menu.stats">STATISTICS</span>
                         </button>
                         <button id="btnSettings" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-overclock"></use></svg>
-                          <span data-i18n="menu.settings">USTAWIENIA</span>
+                          <span data-i18n="menu.settings">SETTINGS</span>
                         </button>
                       </div>
                       <div class="menu-actions-row menu-actions-quiet menu-actions-row-3">
                         <button id="btnHow" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-help"></use></svg>
-                          <span class="btn-label">JAK GRAĆ?</span>
+                          <span class="btn-label">HOW TO PLAY?</span>
                         </button>
                         <button id="btnTutorial" class="btn btn-ghost btn-sm" type="button">
                           <svg class="icon icon-xs"><use href="#i-spark"></use></svg>
-                          <span data-i18n="menu.tutorial">SAMOUCZEK</span>
+                          <span data-i18n="menu.tutorial">TUTORIAL</span>
                         </button>
                         <button id="btnReplay" class="btn btn-ghost btn-sm" type="button" disabled>
                           <svg class="icon icon-xs"><use href="#i-play"></use></svg>
-                          <span data-i18n="menu.replay">ODTWÓRZ BIEG</span>
+                          <span data-i18n="menu.replay">LAST REPLAY</span>
                         </button>
                       </div>
                     </div>
                     <div class="menu-best">
                       <svg class="icon icon-xs"><use href="#i-trophy"></use></svg>
-                      NAJLEPSZY WYNIK: <strong id="uiMenuBest">0</strong>
+                      <span data-i18n="menu.bestLabel">BEST SCORE:</span> <strong id="uiMenuBest">0</strong>
                       <span id="uiMenuProgress" class="menu-progress"></span>
                       <span id="uiMenuSparks" class="menu-sparks"></span>
                       <span id="uiMenuStreak" class="menu-streak" hidden></span>
@@ -469,29 +469,29 @@
                 </div>
 
                 <!-- PAUSE -->
-                <div id="pauseOverlay" class="overlay overlay-dim" role="dialog" aria-label="Pauza" hidden>
+                <div id="pauseOverlay" class="overlay overlay-dim" role="dialog" aria-label="Pause" data-i18n-aria="pause.aria" hidden>
                   <div class="dialog-card pause-card">
-                    <div class="dialog-kicker">ODDECH</div>
-                    <h2 class="dialog-title" data-i18n="pause.title">PAUZA</h2>
-                    <p class="dialog-text">Duchy też potrzebują chwili. Wróć, gdy będziesz gotowy.</p>
+                    <div class="dialog-kicker" data-i18n="pause.kicker">BREATHE</div>
+                    <h2 class="dialog-title" data-i18n="pause.title">PAUSED</h2>
+                    <p class="dialog-text" data-i18n="pause.text">Ghosts need a moment too. Come back when you are ready.</p>
                     <div class="pause-stats">
-                      <div><span>FALA</span><strong id="pauseWave">1</strong></div>
-                      <div><span>WYNIK</span><strong id="pauseScore">0</strong></div>
-                      <div><span>PULS</span><strong id="pauseFrenzy">0%</strong></div>
+                      <div><span data-i18n="hud.wave">WAVE</span><strong id="pauseWave">1</strong></div>
+                      <div><span data-i18n="hud.score">SCORE</span><strong id="pauseScore">0</strong></div>
+                      <div><span data-i18n="hud.pulse">PULSE</span><strong id="pauseFrenzy">0%</strong></div>
                       <div><span data-i18n="menu.seed">SEED</span><strong id="pauseSeed">—</strong></div>
                     </div>
                     <div class="dialog-actions">
                       <button id="btnResume" class="btn btn-primary" type="button">
-                        <svg class="icon"><use href="#i-play"></use></svg> <span class="btn-label">WZNÓW</span>
+                        <svg class="icon"><use href="#i-play"></use></svg> <span class="btn-label">RESUME</span>
                       </button>
                       <button id="btnHelpPause" class="btn btn-ghost" type="button">
-                        <svg class="icon"><use href="#i-help"></use></svg> JAK GRAĆ
+                        <svg class="icon"><use href="#i-help"></use></svg> <span data-i18n="pause.help">HOW TO PLAY</span>
                       </button>
                       <button id="btnSettingsPause" class="btn btn-ghost" type="button">
-                        <svg class="icon"><use href="#i-overclock"></use></svg> <span data-i18n="pause.settings">USTAWIENIA</span>
+                        <svg class="icon"><use href="#i-overclock"></use></svg> <span data-i18n="pause.settings">SETTINGS</span>
                       </button>
                       <button id="btnRestartPause" class="btn btn-ghost" type="button">
-                        <svg class="icon"><use href="#i-restart"></use></svg> <span class="btn-label">OD NOWA</span>
+                        <svg class="icon"><use href="#i-restart"></use></svg> <span class="btn-label">RESTART</span>
                       </button>
                       <button id="btnMenuPause" class="btn btn-ghost" type="button">
                         <svg class="icon"><use href="#i-home"></use></svg> <span class="btn-label">MENU</span>
@@ -501,17 +501,17 @@
                 </div>
 
                 <!-- UPGRADE DRAFT -->
-                <div id="upgradeOverlay" class="overlay overlay-upgrade" role="dialog" aria-label="Wybór augmentu" hidden>
+                <div id="upgradeOverlay" class="overlay overlay-upgrade" role="dialog" aria-label="Augment choice" data-i18n-aria="upgrade.aria" hidden>
                   <div class="upgrade-content">
                     <div class="upgrade-head">
-                      <div class="dialog-kicker" id="upgradeKicker">FALA 1 UKOŃCZONA</div>
-                      <h2 class="upgrade-title" id="upgradeTitle">WYBIERZ AUGMENT</h2>
-                      <p class="upgrade-sub" id="upgradeSub">Dobierz ulepszenie, które ukształtuje Twoją strategię.</p>
-                      <div class="upgrade-bonus" id="upgradeBonus">+650 pkt bonusu</div>
+                      <div class="dialog-kicker" id="upgradeKicker">WAVE 1 CLEARED</div>
+                      <h2 class="upgrade-title" id="upgradeTitle">CHOOSE AN AUGMENT</h2>
+                      <p class="upgrade-sub" id="upgradeSub" data-i18n="upgrade.sub">Pick an upgrade that shapes your strategy.</p>
+                      <div class="upgrade-bonus" id="upgradeBonus">+650 pts bonus</div>
                     </div>
 
                     <div id="pactPanel" class="pact-panel" hidden>
-                      <div class="pact-ribbon"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-flame"></use></svg> <span data-i18n="upgrade.pact">PAKT</span> · LEGENDA ZA KLĄTWĘ</div>
+                      <div class="pact-ribbon"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-flame"></use></svg> <span data-i18n="upgrade.pact">PACT</span> · <span data-i18n="upgrade.pactLegend">LEGEND FOR A CURSE</span></div>
                       <div class="pact-grid">
                         <div class="pact-side pact-blessing">
                           <span class="pact-tag">AUGMENT</span>
@@ -519,20 +519,20 @@
                           <p id="pactAugmentDesc">—</p>
                         </div>
                         <div class="pact-side pact-curse">
-                          <span class="pact-tag">KLĄTWA</span>
+                          <span class="pact-tag" data-i18n="upgrade.curseTag">CURSE</span>
                           <strong id="pactCurseName">—</strong>
                           <p id="pactCurseDesc">—</p>
                         </div>
                       </div>
                       <div class="pact-actions">
-                        <button id="btnPactAccept" class="btn btn-primary btn-sm" type="button"><span data-i18n="upgrade.pactAccept">PRZYJMIJ PAKT</span></button>
-                        <button id="btnPactDecline" class="btn btn-ghost btn-sm" type="button"><span data-i18n="upgrade.pactDecline">ODRZUĆ</span></button>
+                        <button id="btnPactAccept" class="btn btn-primary btn-sm" type="button"><span data-i18n="upgrade.pactAccept">ACCEPT PACT</span></button>
+                        <button id="btnPactDecline" class="btn btn-ghost btn-sm" type="button"><span data-i18n="upgrade.pactDecline">DECLINE</span></button>
                       </div>
                     </div>
 
                     <div class="owned-augments" aria-live="polite">
                       <div class="owned-head">
-                        <span class="owned-title" data-i18n="draft.owned">POSIADANE AUGMENTY</span>
+                        <span class="owned-title" data-i18n="draft.owned">OWNED AUGMENTS</span>
                         <span id="ownedSynergies" class="owned-synergies"></span>
                       </div>
                       <div id="ownedList" class="owned-list"></div>
@@ -542,35 +542,35 @@
 
                     <div id="draftTools" class="draft-tools">
                       <div class="draft-tools-head">
-                        <span class="draft-token-pill" title="Żetony zdobyte w tym biegu"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="draftTokens">0</b> <span data-i18n="shop.tokens">ŻETONY</span></span>
+                        <span class="draft-token-pill" title="Tokens earned in this run" data-i18n-title="hud.tokensTitle"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg> <b id="draftTokens">0</b> <span data-i18n="shop.tokens">TOKENS</span></span>
                         <button id="btnShop" class="btn btn-shop" type="button">
                           <svg class="icon icon-xs"><use href="#i-dice"></use></svg>
-                          <span data-i18n="upgrade.shop">AUTOMAT</span>
+                          <span data-i18n="upgrade.shop">VENDING MACHINE</span>
                         </button>
                       </div>
                       <div class="draft-tool-row">
-                        <button id="btnFreeReroll" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-loop"></use></svg> <span data-i18n="upgrade.freeReroll">DARMOWY PRZERZUT</span></button>
-                        <button id="btnRecycle" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-close"></use></svg> <span data-i18n="upgrade.recycle">RECYKLING</span></button>
-                        <button id="btnDoublePickLife" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-heart"></use></svg> <span data-i18n="upgrade.doublePick">PODWÓJNY WYBÓR</span> <b>−1</b></button>
-                        <button id="btnDoublePickTokens" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-gem"></use></svg> <span data-i18n="upgrade.doublePick">PODWÓJNY WYBÓR</span> <b>−3</b></button>
+                        <button id="btnFreeReroll" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-loop"></use></svg> <span data-i18n="upgrade.freeReroll">FREE REROLL</span></button>
+                        <button id="btnRecycle" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-close"></use></svg> <span data-i18n="upgrade.recycle">RECYCLE</span></button>
+                        <button id="btnDoublePickLife" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-heart"></use></svg> <span data-i18n="upgrade.doublePick">DOUBLE PICK</span> <b>−1</b></button>
+                        <button id="btnDoublePickTokens" class="btn btn-chip" type="button"><svg class="icon icon-xs"><use href="#i-gem"></use></svg> <span data-i18n="upgrade.doublePick">DOUBLE PICK</span> <b>−3</b></button>
                       </div>
                     </div>
 
-                    <div class="upgrade-foot-bar" id="upgradeFootBar">KLIKNIJ KARTĘ LUB UŻYJ <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • KARTY Z SYNERGIĄ SĄ WYRÓŻNIONE</div>
+                    <div class="upgrade-foot-bar" id="upgradeFootBar">CLICK A CARD OR PRESS <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> • SYNERGY CARDS ARE HIGHLIGHTED</div>
                   </div>
                 </div>
 
-                <!-- SHOP (AUTOMAT) -->
-                <div id="shopOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Automat" hidden>
+                <!-- SHOP (VENDING MACHINE) -->
+                <div id="shopOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Vending Machine" data-i18n-aria="shop.aria" hidden>
                   <div class="dialog-card panel-card shop-card">
                     <div class="panel-head">
                       <div>
-                        <div class="dialog-kicker">AUTOMAT MIĘDZY FALAMI</div>
-                        <h2 class="dialog-title" id="shopTitle">AUTOMAT</h2>
+                        <div class="dialog-kicker" data-i18n="shop.kicker">BETWEEN-WAVE VENDING MACHINE</div>
+                        <h2 class="dialog-title" id="shopTitle">VENDING MACHINE</h2>
                       </div>
-                      <div class="token-bank" title="Żetony w biegu">
+                      <div class="token-bank" title="Tokens in this run" data-i18n-title="hud.runTokensTitle">
                         <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg>
-                        <span data-i18n="shop.tokens">ŻETONY</span>
+                        <span data-i18n="shop.tokens">TOKENS</span>
                         <strong id="shopTokens">0</strong>
                       </div>
                     </div>
@@ -579,50 +579,50 @@
                     <div class="dialog-actions shop-actions">
                       <button id="shopLoan" class="btn btn-loan" type="button" hidden>
                         <svg class="icon icon-xs" aria-hidden="true"><use href="#i-gem"></use></svg>
-                        <span data-i18n="shop.loan">WEŹ KREDYT: +2 ŻETONY</span>
+                        <span data-i18n="shop.loan">TAKE LOAN: +2 TOKENS</span>
                       </button>
-                      <button id="shopClose" class="btn btn-primary" type="button">WRÓĆ DO DRAFTU</button>
+                      <button id="shopClose" class="btn btn-primary" type="button">BACK TO DRAFT</button>
                     </div>
                   </div>
                 </div>
 
                 <!-- VICTORY -->
-                <div id="victoryOverlay" class="overlay overlay-dim overlay-victory" role="dialog" aria-label="Zwycięstwo" hidden>
+                <div id="victoryOverlay" class="overlay overlay-dim overlay-victory" role="dialog" aria-label="Victory" data-i18n-aria="victory.aria" hidden>
                   <div class="dialog-card victory-card">
-                    <div class="dialog-kicker" id="victoryKicker">FALA 12 • WŁADCA POPIOŁU POKONANY</div>
+                    <div class="dialog-kicker" id="victoryKicker">WAVE 12 • ASH LORD DEFEATED</div>
                     <div id="victoryBadge" class="record-badge victory-badge">
                       <svg class="icon icon-xs" aria-hidden="true"><use href="#i-crown"></use></svg>
-                      <span data-i18n="victory.badge">ZWYCIĘSTWO</span>
+                      <span data-i18n="victory.badge">VICTORY</span>
                     </div>
-                    <h2 class="dialog-title" id="victoryTitle" data-i18n="victory.title">ZWYCIĘSTWO!</h2>
-                    <p class="dialog-text" id="victoryText" data-i18n="victory.text"></p>
+                    <h2 class="dialog-title" id="victoryTitle" data-i18n="victory.title">VICTORY!</h2>
+                    <p class="dialog-text" id="victoryText" data-i18n="victory.text">You defeated the Ash Lord and closed the second world cycle. Keep going endlessly or end the run with the full reward.</p>
                     <div id="victoryUnlock" class="victory-unlock" hidden></div>
                     <div id="victoryGrid" class="result-grid"></div>
                     <div class="dialog-actions victory-actions">
                       <button id="btnVictoryContinue" class="btn btn-primary btn-lg" type="button">
                         <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
-                        <span class="btn-label" data-i18n="victory.continue">KONTYNUUJ BEZ KOŃCA</span>
+                        <span class="btn-label" data-i18n="victory.continue">CONTINUE ENDLESS</span>
                       </button>
                       <button id="btnVictoryEnd" class="btn btn-ghost" type="button">
                         <svg class="icon" aria-hidden="true"><use href="#i-crown"></use></svg>
-                        <span class="btn-label" data-i18n="victory.end">ZAKOŃCZ BIEG</span>
+                        <span class="btn-label" data-i18n="victory.end">END RUN</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
                 <!-- GAME OVER -->
-                <div id="gameoverOverlay" class="overlay overlay-dim overlay-gameover" role="dialog" aria-label="Koniec gry" hidden>
+                <div id="gameoverOverlay" class="overlay overlay-dim overlay-gameover" role="dialog" aria-label="Game over" data-i18n-aria="gameover.aria" hidden>
                   <div class="dialog-card gameover-card">
-                    <div class="dialog-kicker" id="gameoverKicker">KONIEC PRZEBIEGU</div>
+                    <div class="dialog-kicker" id="gameoverKicker">RUN OVER</div>
                     <div id="gameoverBadge" class="record-badge" hidden>
-                      <svg class="icon icon-xs"><use href="#i-trophy"></use></svg> NOWY REKORD
+                      <svg class="icon icon-xs"><use href="#i-trophy"></use></svg> <span>NEW RECORD</span>
                     </div>
-                    <h2 class="dialog-title" id="gameoverTitle">KONIEC GRY</h2>
+                    <h2 class="dialog-title" id="gameoverTitle" data-i18n="gameover.title">GAME OVER</h2>
                     <div class="gameover-score">
-                      <span>WYNIK KOŃCOWY</span>
+                      <span data-i18n="gameover.finalScore">FINAL SCORE</span>
                       <strong id="gameoverScore">0</strong>
-                      <small id="gameoverRecord">REKORD: 0</small>
+                      <small id="gameoverRecord" data-i18n="gameover.record">BEST: 0</small>
                       <small id="gameoverMeta" class="gameover-meta"></small>
                       <small id="gameoverSparks" class="gameover-sparks"></small>
                     </div>
@@ -631,17 +631,17 @@
                     <div class="gameover-augments" id="gameoverAugments"></div>
                     <div class="dialog-actions gameover-actions">
                       <button id="btnPlayAgain" class="btn btn-primary btn-lg" type="button">
-                        <svg class="icon"><use href="#i-restart"></use></svg> <span class="btn-label">ZAGRAJ PONOWNIE</span>
+                        <svg class="icon"><use href="#i-restart"></use></svg> <span class="btn-label">PLAY AGAIN</span>
                       </button>
                       <button id="btnRetrySeed" class="btn btn-ghost" type="button" hidden>
-                        <svg class="icon icon-xs"><use href="#i-loop"></use></svg> <span data-i18n="gameover.retrySeed">POWTÓRZ TEN SEED</span>
+                        <svg class="icon icon-xs"><use href="#i-loop"></use></svg> <span data-i18n="gameover.retrySeed">RETRY THIS SEED</span>
                       </button>
                       <div class="gameover-extra-row">
                         <button id="btnShareCard" class="btn btn-ghost btn-sm" type="button">
-                          <svg class="icon icon-xs"><use href="#i-gem"></use></svg> <span data-i18n="gameover.share">KARTA WYNIKU PNG</span>
+                          <svg class="icon icon-xs"><use href="#i-gem"></use></svg> <span data-i18n="gameover.share">SCORE CARD PNG</span>
                         </button>
                         <button id="btnSaveReplay" class="btn btn-ghost btn-sm" type="button">
-                          <svg class="icon icon-xs"><use href="#i-loop"></use></svg> <span data-i18n="gameover.replaySave">ZAPISZ POWTÓRKĘ</span>
+                          <svg class="icon icon-xs"><use href="#i-loop"></use></svg> <span data-i18n="gameover.replaySave">SAVE REPLAY</span>
                         </button>
                       </div>
                       <button id="btnMenuGameover" class="btn btn-ghost" type="button">
@@ -652,126 +652,126 @@
                 </div>
 
                 <!-- SETTINGS -->
-                <div id="settingsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Ustawienia" hidden>
+                <div id="settingsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Settings" data-i18n-aria="settings.aria" hidden>
                   <div class="dialog-card panel-card settings-card">
                     <div class="panel-head">
                       <div>
-                        <div class="dialog-kicker">KONFIGURACJA</div>
-                        <h2 class="dialog-title" id="settingsTitle">USTAWIENIA</h2>
+                        <div class="dialog-kicker" data-i18n="settings.kicker">CONFIGURATION</div>
+                        <h2 class="dialog-title" id="settingsTitle">SETTINGS</h2>
                       </div>
-                      <button id="btnCloseSettings" class="icon-btn" type="button" aria-label="Zamknij ustawienia">
+                      <button id="btnCloseSettings" class="icon-btn" type="button" aria-label="Close settings" data-i18n-aria="settings.closeAria">
                         <svg class="icon"><use href="#i-close"></use></svg>
                       </button>
                     </div>
                     <div class="settings-grid">
                       <div class="settings-block">
-                        <h3 class="settings-head">DŹWIĘK</h3>
+                        <h3 class="settings-head" data-i18n="settings.soundHead">SOUND</h3>
                         <label class="setting-row">
-                          <span data-i18n="settings.music">MUZYKA</span>
+                          <span data-i18n="settings.music">MUSIC</span>
                           <input id="setMusicVol" type="range" min="0" max="1" step="0.05" />
                           <output id="setMusicVolVal">85%</output>
                         </label>
                         <label class="setting-row">
-                          <span data-i18n="settings.sfx">EFEKTY DŹWIĘKOWE</span>
+                          <span data-i18n="settings.sfx">SOUND EFFECTS</span>
                           <input id="setSfxVol" type="range" min="0" max="1" step="0.05" />
                           <output id="setSfxVolVal">90%</output>
                         </label>
                         <label class="setting-check">
                           <input id="setMusicOn" type="checkbox" />
-                          <span data-i18n="settings.musicOn">Muzyka włączona</span>
+                          <span data-i18n="settings.musicOn">Music enabled</span>
                         </label>
-                        <p class="settings-hint">Wyłącz muzykę, aby zostawić tylko SFX-y (przycisk głośnika <kbd>M</kbd> wycisza całość).</p>
+                        <p class="settings-hint" data-i18n-html="settings.soundHintHtml">Turn music off to keep only SFX (the speaker button <kbd>M</kbd> mutes everything).</p>
                       </div>
                       <div class="settings-block">
-                        <h3 class="settings-head">OBRAZ I DOSTĘPNOŚĆ</h3>
+                        <h3 class="settings-head" data-i18n="settings.videoHead">VIDEO &amp; ACCESSIBILITY</h3>
                         <label class="setting-check">
                           <input id="setReduceFx" type="checkbox" />
-                          <span data-i18n="settings.reduceFx">Ogranicz efekty (reduce motion / flashes)</span>
+                          <span data-i18n="settings.reduceFx">Reduce effects (reduce motion / flashes)</span>
                         </label>
                         <label class="setting-check">
                           <input id="setHighContrast" type="checkbox" />
-                          <span data-i18n="settings.highContrast">Wysoki kontrast</span>
+                          <span data-i18n="settings.highContrast">High contrast</span>
                         </label>
                         <label class="setting-check">
                           <input id="setBigHud" type="checkbox" />
-                          <span data-i18n="settings.bigHud">Większa czcionka HUD</span>
+                          <span data-i18n="settings.bigHud">Larger HUD font</span>
                         </label>
                         <label class="setting-check">
                           <input id="setVibration" type="checkbox" />
-                          <span data-i18n="settings.vibration">Wibracje na telefonie</span>
+                          <span data-i18n="settings.vibration">Vibration on mobile</span>
                         </label>
                         <label class="setting-check">
                           <input id="setTouchSwap" type="checkbox" />
-                          <span data-i18n="settings.touchSwap">Zamień strony sterowania dotykowego (D-pad po prawej)</span>
+                          <span data-i18n="settings.touchSwap">Swap touch controls sides (D-pad on the right)</span>
                         </label>
                         <label class="setting-row">
-                          <span data-i18n="settings.colorblind">Tryb dla daltonistów</span>
-                          <select id="setColorblind" class="menu-select" aria-label="Tryb dla daltonistów">
-                            <option value="off" data-i18n="settings.cbOff">Wyłączony</option>
+                          <span data-i18n="settings.colorblind">Colorblind mode</span>
+                          <select id="setColorblind" class="menu-select" aria-label="Colorblind mode" data-i18n-aria="settings.colorblind">
+                            <option value="off" data-i18n="settings.cbOff">Off</option>
                             <option value="deuteranopia">Deuteranopia</option>
                             <option value="protanopia">Protanopia</option>
                             <option value="tritanopia">Tritanopia</option>
                           </select>
                         </label>
                         <label class="setting-row">
-                          <span data-i18n="settings.uiScale">Skala interfejsu</span>
-                          <select id="setUiScale" class="menu-select" aria-label="Skala interfejsu">
+                          <span data-i18n="settings.uiScale">UI scale</span>
+                          <select id="setUiScale" class="menu-select" aria-label="UI scale" data-i18n-aria="settings.uiScale">
                             <option value="90">90%</option>
                             <option value="100">100%</option>
                             <option value="115">115%</option>
                           </select>
                         </label>
                         <label class="setting-row">
-                          <span data-i18n="settings.language">Język</span>
-                          <select id="setLang" class="menu-select" aria-label="Język">
+                          <span data-i18n="settings.language">Language</span>
+                          <select id="setLang" class="menu-select" aria-label="Language" data-i18n-aria="settings.language">
                             <option value="pl">Polski</option>
                             <option value="en">English</option>
                           </select>
                         </label>
                       </div>
                       <div class="settings-block settings-block-wide">
-                        <h3 class="settings-head" data-i18n="settings.keys">REMAP KLAWISZY</h3>
+                        <h3 class="settings-head" data-i18n="settings.keys">KEY REMAP</h3>
                         <div id="keyRemap" class="key-remap"></div>
-                        <p class="settings-hint" id="keyRemapHint">Kliknij przycisk akcji, a potem naciśnij nowy klawisz. <kbd>Esc</kbd> anuluje. Akcje nie mogą mieć zdublowanych klawiszy.</p>
+                        <p class="settings-hint" id="keyRemapHint">Click an action button, then press a new key. <kbd>Esc</kbd> cancels. Actions cannot share a key.</p>
                       </div>
                       <div class="settings-block settings-block-wide">
-                        <h3 class="settings-head">ZAPIS</h3>
+                        <h3 class="settings-head" data-i18n="settings.saveHead">SAVE</h3>
                         <div class="settings-actions">
                           <button id="btnExportSave" class="btn btn-ghost btn-sm" type="button">
                             <svg class="icon icon-xs"><use href="#i-loop"></use></svg>
-                            <span data-i18n="settings.export">EKSPORTUJ ZAPIS (JSON)</span>
+                            <span data-i18n="settings.export">EXPORT SAVE (JSON)</span>
                           </button>
                           <button id="btnImportSave" class="btn btn-ghost btn-sm" type="button">
                             <svg class="icon icon-xs"><use href="#i-restart"></use></svg>
-                            <span data-i18n="settings.import">IMPORTUJ ZAPIS</span>
+                            <span data-i18n="settings.import">IMPORT SAVE</span>
                           </button>
                           <button id="btnResetSave" class="btn btn-ghost btn-sm btn-danger" type="button">
                             <svg class="icon icon-xs"><use href="#i-close"></use></svg>
-                            <span data-i18n="settings.reset">RESETUJ ZAPIS</span>
+                            <span data-i18n="settings.reset">RESET SAVE</span>
                           </button>
                           <input id="importFile" type="file" accept="application/json,.json" hidden />
                         </div>
-                        <p id="settingsNote" class="settings-hint">Zapis obejmuje rekordy, osiągnięcia, ustawienia, kapsuły i historię biegów.</p>
+                        <p id="settingsNote" class="settings-hint">The save covers records, achievements, settings, capsules and run history.</p>
                       </div>
                     </div>
                     <p class="settings-version">NEON CHOMP <span id="settingsVersion">v1.7.1</span></p>
                     <div class="dialog-actions">
-                      <button id="btnCloseSettingsBottom" class="btn btn-primary" type="button" data-i18n="settings.close">ZAMKNIJ</button>
+                      <button id="btnCloseSettingsBottom" class="btn btn-primary" type="button" data-i18n="settings.close">CLOSE</button>
                     </div>
                   </div>
                 </div>
 
                 <!-- ACHIEVEMENTS -->
-                <div id="achievementsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Osiągnięcia" hidden>
+                <div id="achievementsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Achievements" data-i18n-aria="achievements.aria" hidden>
                   <div class="dialog-card panel-card wide-card">
                     <div class="panel-head">
                       <div>
-                        <div class="dialog-kicker">TROFEA</div>
-                        <h2 class="dialog-title" id="achievementsTitle">OSIĄGNIĘCIA</h2>
+                        <div class="dialog-kicker" data-i18n="achievements.kicker">TROPHIES</div>
+                        <h2 class="dialog-title" id="achievementsTitle">ACHIEVEMENTS</h2>
                       </div>
-                      <span class="token-bank"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-trophy"></use></svg> <strong id="achievementsProgress">0 / 20</strong></span>
-                      <span class="token-bank token-bank-sparks"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg> <strong id="achievementsSparks">0 ISKIER</strong></span>
-                      <button id="btnCloseAchievements" class="icon-btn" type="button" aria-label="Zamknij osiągnięcia">
+                      <span class="token-bank"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-trophy"></use></svg> <strong id="achievementsProgress">0 / 24</strong></span>
+                      <span class="token-bank token-bank-sparks"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg> <strong id="achievementsSparks">0 SPARKS</strong></span>
+                      <button id="btnCloseAchievements" class="icon-btn" type="button" aria-label="Close achievements" data-i18n-aria="achievements.closeAria">
                         <svg class="icon"><use href="#i-close"></use></svg>
                       </button>
                     </div>
@@ -781,43 +781,43 @@
                 </div>
 
                 <!-- STATS / HISTORY -->
-                <div id="statsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Statystyki i historia" hidden>
+                <div id="statsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Statistics and history" data-i18n-aria="stats.aria" hidden>
                   <div class="dialog-card panel-card wide-card">
                     <div class="panel-head">
                       <div>
-                        <div class="dialog-kicker">DZIENNIK BIEGÓW</div>
-                        <h2 class="dialog-title" id="statsTitle">STATYSTYKI I HISTORIA</h2>
+                        <div class="dialog-kicker" data-i18n="stats.kicker">RUN JOURNAL</div>
+                        <h2 class="dialog-title" id="statsTitle">STATISTICS &amp; HISTORY</h2>
                       </div>
-                      <button id="btnCloseStats" class="icon-btn" type="button" aria-label="Zamknij statystyki">
+                      <button id="btnCloseStats" class="icon-btn" type="button" aria-label="Close statistics" data-i18n-aria="stats.closeAria">
                         <svg class="icon"><use href="#i-close"></use></svg>
                       </button>
                     </div>
                     <div id="statsSummary" class="stats-summary"></div>
                     <div class="stats-columns">
                       <div class="stats-col">
-                        <h3 class="settings-head">OSTATNIE BIEGI</h3>
+                        <h3 class="settings-head" data-i18n="stats.recentRuns">RECENT RUNS</h3>
                         <div id="statsHistory" class="stats-list"></div>
                       </div>
                       <div class="stats-col">
                         <h3 class="settings-head">ARCADE — TOP 10</h3>
                         <div id="statsClassic" class="stats-list"></div>
-                        <h3 class="settings-head">DZIENNY BIEG</h3>
+                        <h3 class="settings-head" data-i18n="stats.dailyRun">DAILY RUN</h3>
                         <div id="statsDaily" class="stats-list"></div>
-                        <h3 class="settings-head" data-i18n="stats.weekly">WYZWANIA TYGODNIA</h3>
+                        <h3 class="settings-head" data-i18n="stats.weekly">WEEKLY CHALLENGES</h3>
                         <div id="statsWeekly" class="stats-list"></div>
                       </div>
                     </div>
                     <div class="stats-codex-block">
-                      <h3 class="settings-head" data-i18n="stats.codex">KODEKS ODKRYĆ</h3>
+                      <h3 class="settings-head" data-i18n="stats.codex">DISCOVERY CODEX</h3>
                       <div id="statsCodex" class="stats-codex"></div>
                     </div>
                     <div class="stats-columns stats-usage">
                       <div class="stats-col">
-                        <h3 class="settings-head">TRYBY GRY</h3>
+                        <h3 class="settings-head" data-i18n="stats.modes">GAME MODES</h3>
                         <div id="statsModes" class="stats-list"></div>
                       </div>
                       <div class="stats-col">
-                        <h3 class="settings-head">KAPSUŁY STARTOWE</h3>
+                        <h3 class="settings-head" data-i18n="stats.capsules">STARTER CAPSULES</h3>
                         <div id="statsChars" class="stats-list"></div>
                       </div>
                     </div>
@@ -825,76 +825,76 @@
                 </div>
 
                 <!-- TUTORIAL -->
-                <div id="tutorialOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Samouczek" hidden>
+                <div id="tutorialOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Tutorial" data-i18n-aria="tutorial.aria" hidden>
                   <div class="dialog-card panel-card tutorial-card">
-                    <div class="dialog-kicker">INTERAKTYWNY SAMOUCZEK</div>
+                    <div class="dialog-kicker" data-i18n="tutorial.kicker">INTERACTIVE TUTORIAL</div>
                     <div id="tutorialStep" class="tutorial-step">1 / 6</div>
                     <h2 class="dialog-title" id="tutorialTitle">—</h2>
                     <p id="tutorialText" class="dialog-text">—</p>
                     <div id="tutorialDots" class="tutorial-dots" aria-hidden="true"></div>
                     <div class="dialog-actions">
-                      <button id="btnTutorialNext" class="btn btn-primary" type="button">DALEJ</button>
-                      <button id="btnTutorialSkip" class="btn btn-ghost" type="button">POMIŃ</button>
+                      <button id="btnTutorialNext" class="btn btn-primary" type="button">NEXT</button>
+                      <button id="btnTutorialSkip" class="btn btn-ghost" type="button">SKIP</button>
                     </div>
                   </div>
                 </div>
 
                 <!-- CONFIRM -->
-                <div id="confirmOverlay" class="overlay overlay-dim overlay-panel" role="alertdialog" aria-label="Potwierdzenie" hidden>
+                <div id="confirmOverlay" class="overlay overlay-dim overlay-panel" role="alertdialog" aria-label="Confirmation" data-i18n-aria="confirm.aria" hidden>
                   <div class="dialog-card panel-card confirm-card">
-                    <div class="dialog-kicker">POTWIERDZENIE</div>
+                    <div class="dialog-kicker" data-i18n="confirm.kicker">CONFIRMATION</div>
                     <h2 class="dialog-title" id="confirmTitle">—</h2>
                     <p class="dialog-text" id="confirmText">—</p>
                     <div class="dialog-actions">
-                      <button id="btnConfirmYes" class="btn btn-primary" type="button">TAK</button>
-                      <button id="btnConfirmCancel" class="btn btn-ghost" type="button">ANULUJ</button>
+                      <button id="btnConfirmYes" class="btn btn-primary" type="button">YES</button>
+                      <button id="btnConfirmCancel" class="btn btn-ghost" type="button">CANCEL</button>
                     </div>
                   </div>
                 </div>
 
                 <!-- INTER-WAVE EVENT -->
-                <div id="eventOverlay" class="overlay overlay-dim overlay-event" role="dialog" aria-label="Wydarzenie między falami" hidden>
+                <div id="eventOverlay" class="overlay overlay-dim overlay-event" role="dialog" aria-label="Inter-wave event" data-i18n-aria="event.aria" hidden>
                   <div class="dialog-card event-card">
                     <div class="event-head">
                       <span class="event-icon" aria-hidden="true"><svg class="icon"><use id="eventIconUse" href="#i-flame"></use></svg></span>
                       <div>
-                        <div class="dialog-kicker" id="eventKicker">FALA 3 • WYDARZENIE MIĘDZY FALAMI</div>
+                        <div class="dialog-kicker" id="eventKicker">WAVE 3 • INTER-WAVE EVENT</div>
                         <h2 class="dialog-title" id="eventTitle">—</h2>
                       </div>
                     </div>
                     <p class="dialog-text event-desc" id="eventDesc">—</p>
                     <div id="eventChoices" class="event-choices"></div>
-                    <p class="event-foot">WYBIERZ OPCJĘ KLAWISZEM <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> • PO WYDARZENIU CZEKA DRAFT AUGMENTÓW</p>
+                    <p class="event-foot" data-i18n-html="event.footHtml">CHOOSE AN OPTION WITH KEY <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> • AN AUGMENT DRAFT FOLLOWS THE EVENT</p>
                   </div>
                 </div>
 
                 <!-- NEON WARDROBE (COSMETICS) -->
-                <div id="cosmeticsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Szata Neonów" hidden>
+                <div id="cosmeticsOverlay" class="overlay overlay-dim overlay-panel" role="dialog" aria-label="Neon Wardrobe" data-i18n-aria="cosmetics.aria" hidden>
                   <div class="dialog-card panel-card wide-card cosmetics-card">
                     <div class="panel-head">
                       <div>
-                        <div class="dialog-kicker">ISKRY • KOLEKCJA • STYL</div>
-                        <h2 class="dialog-title" id="cosmeticsTitle">SZATA NEONÓW</h2>
+                        <div class="dialog-kicker" data-i18n="cosmetics.kicker">SPARKS • COLLECTION • STYLE</div>
+                        <h2 class="dialog-title" id="cosmeticsTitle">NEON WARDROBE</h2>
                       </div>
-                      <span class="token-bank token-bank-sparks"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg> <strong id="cosmeticsSparks">0 ISKIER</strong></span>
+                      <span class="token-bank token-bank-sparks"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-spark"></use></svg> <strong id="cosmeticsSparks">0 SPARKS</strong></span>
                     </div>
-                    <p class="cosmetics-hint">Iskry zdobywasz za ukończone biegi (liczą się wynik, fala, bossy i Ascension) oraz za osiągnięcia. Kupuj palety, ramki planszy i motywy gabinetu, a potem zakładaj je jednym kliknięciem.</p>
+                    <p class="cosmetics-hint" data-i18n="cosmetics.hint">Earn Sparks for finished runs (score, wave, bosses and Ascension count) and for achievements. Buy palettes, board frames and cabinet themes, then equip them with one click.</p>
                     <div id="cosmeticsGrid" class="cosmetics-grid"></div>
                     <div class="dialog-actions">
-                      <button id="btnCloseCosmetics" class="btn btn-primary" type="button" data-i18n="cosmetics.close">WRÓĆ DO MENU</button>
+                      <button id="btnCloseCosmetics" class="btn btn-primary" type="button" data-i18n="cosmetics.close">BACK TO MENU</button>
                     </div>
                   </div>
                 </div>
 
                 <!-- HELP -->
-                <div id="helpOverlay" class="overlay overlay-dim overlay-help" role="dialog" aria-label="Jak grać" hidden>
+                <div id="helpOverlay" class="overlay overlay-dim overlay-help" role="dialog" aria-label="How to play" data-i18n-aria="help.aria" hidden>
                   <div class="dialog-card help-card">
-                    <button id="btnCloseHelp" class="icon-btn help-close" type="button" aria-label="Zamknij pomoc">
+                    <button id="btnCloseHelp" class="icon-btn help-close" type="button" aria-label="Close help" data-i18n-aria="help.closeAria">
                       <svg class="icon"><use href="#i-close"></use></svg>
                     </button>
-                    <div class="dialog-kicker">INSTRUKCJA OBSŁUGI</div>
-                    <h2 class="dialog-title">JAK GRAĆ</h2>
-                    <div class="help-grid">
+                    <div class="dialog-kicker" data-i18n="help.kicker">INSTRUCTION MANUAL</div>
+                    <h2 class="dialog-title" data-i18n="help.title">HOW TO PLAY</h2>
+                    <div class="help-grid" data-i18n-html="help.gridHtml">
                       <div class="help-block">
                         <h3><span>01</span> Cel i rozwój</h3>
                         <p>Zjedz wszystkie kropki na planszy. Każda fala daje bonus i wybór jednego z <strong>140 augmentów</strong> (zwykle 3 karty, z augmentem <strong>Szeroki Wybór</strong> 4). Po zebraniu całej puli pojawiają się karty <strong>Przeciążenia</strong> — można je brać bez końca. Maksymalne stacki i synergie odblokowują <strong>29 ewolucji</strong>. Fala 12 to finał biegu: po pokonaniu Władcy Popiołu możesz kontynuować bez końca albo zakończyć bieg, a zwycięstwo odblokowuje kolejny poziom <strong>Ascension (0–10)</strong>. Bieg możesz zapisać w pauzie i wznowić z menu.</p>
@@ -920,7 +920,7 @@
                         <p>Od 2. fali działa jedno z <strong>16 Zakłóceń</strong> (premia plus cena) — m.in. <strong>Lustrzany Labirynt</strong> (tylko wizualne odbicie planszy, sterowanie zostaje normalne!), <strong>Mgła</strong>, <strong>Śliskie korytarze</strong> i <strong>Godziny Szczytu</strong>. Od 2. fali dostajesz <strong>kontrakt fali</strong> na żetony i punkty. Żetony wydajesz w <strong>Automacie</strong> między falami (przerzut, wyrzucenie karty, życie, stack, kryształ). Po bossie możesz zawrzeć <strong>Pakt</strong>: legendarny augment za trwałą klątwę. Co trzecią falę (3, 6, 9…) między falami czeka <strong>wydarzenie</strong>: ołtarz, zakład o życie/żetony albo kapliczka — wybierasz jedną z 3 opcji (darmową, za żetony albo za ryzyko), a potem normalnie dobierasz kartę augmentu. Darmowy przerzut, recykling i podwójny wybór (za życie lub 3 żetony) pomagają ułożyć draft.</p>
                       </div>
                     </div>
-                    <div class="help-extra">
+                    <div class="help-extra" data-i18n-html="help.extraHtml">
                       <span><b>Tryby:</b> Roguelite, Dzienny Bieg (jeden seed UTC na dzień), Klasyczny Arcade (top 10), Boss Rush i Ascension 0–10 (kolejne poziomy odblokowujesz zwycięstwem na poprzednim; wyższe dają więcej Iskier)</span>
                       <span><b>Pancerz</b> wymaga kilku ugryzień — atakuj w Szału lub z augmentami obrażeń</span>
                       <span><b>Tarcze</b> kumulują się do 5 i chronią przed jednym zderzeniem każda</span>
@@ -935,38 +935,38 @@
                 <!-- REPLAY BAR -->
                 <div id="replayOverlay" class="replay-bar" role="status" aria-live="polite" hidden>
                   <span class="replay-dot" aria-hidden="true"></span>
-                  <strong id="replayTitle">POWTÓRKA</strong>
+                  <strong id="replayTitle" data-i18n="replay.title">REPLAY</strong>
                   <span id="replayInfo" class="replay-info">—</span>
-                  <button id="btnReplaySpeed" class="btn btn-chip" type="button" title="Zmień prędkość odtwarzania"><span data-i18n="replay.speed">PRĘDKOŚĆ</span> <b id="replaySpeedLabel">1×</b></button>
-                  <button id="btnReplayExit" class="btn btn-chip" type="button"><span data-i18n="replay.exit">WYJDŹ Z POWTÓRKI</span></button>
+                  <button id="btnReplaySpeed" class="btn btn-chip" type="button" title="Change playback speed" data-i18n-title="replay.speedTitle"><span data-i18n="replay.speed">SPEED</span> <b id="replaySpeedLabel">1×</b></button>
+                  <button id="btnReplayExit" class="btn btn-chip" type="button"><span data-i18n="replay.exit">EXIT REPLAY</span></button>
                 </div>
                 <div id="uiWaveTip" class="wave-tip" role="status" aria-live="polite" hidden></div>
               </div>
             </div>
             <div class="cabinet-deck" aria-hidden="true">
-              <span class="deck-plate">1 GRACZ</span>
+              <span class="deck-plate" data-i18n="deck.players">1 PLAYER</span>
               <span class="deck-stick"><i></i></span>
               <span class="deck-buttons"><i></i><i></i><i></i></span>
-              <span class="deck-plate deck-plate-right" data-i18n="deck.coin">WSTAW MONETĘ</span>
+              <span class="deck-plate deck-plate-right" data-i18n="deck.coin">INSERT COIN</span>
             </div>
           </div>
 
           <!-- Touch controls (mobile / tablet) ------------------------------ -->
-          <div class="touch-controls" aria-label="Sterowanie dotykowe">
+          <div class="touch-controls" aria-label="Touch controls" data-i18n-aria="touch.aria">
             <div class="dpad">
-              <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="Góra"><svg class="icon"><use href="#i-up"></use></svg></button>
-              <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="Lewo"><svg class="icon"><use href="#i-left"></use></svg></button>
+              <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="Up" data-i18n-aria="touch.up"><svg class="icon"><use href="#i-up"></use></svg></button>
+              <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="Left" data-i18n-aria="touch.left"><svg class="icon"><use href="#i-left"></use></svg></button>
               <div class="dpad-center" aria-hidden="true"></div>
-              <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="Prawo"><svg class="icon"><use href="#i-right"></use></svg></button>
-              <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="Dół"><svg class="icon"><use href="#i-down"></use></svg></button>
+              <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="Right" data-i18n-aria="touch.right"><svg class="icon"><use href="#i-right"></use></svg></button>
+              <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="Down" data-i18n-aria="touch.down"><svg class="icon"><use href="#i-down"></use></svg></button>
             </div>
             <div class="touch-actions">
               <div id="touchAbilities" class="touch-abilities"></div>
               <button id="btnTouchFrenzy" class="btn btn-frenzy" type="button" disabled>
                 <svg class="icon"><use href="#i-frenzy"></use></svg>
-                <span>SZAŁ <b id="touchFrenzyPct">0%</b></span>
+                <span><span data-i18n="touch.frenzy">FRENZY</span> <b id="touchFrenzyPct">0%</b></span>
               </button>
-              <button id="btnTouchPause" class="btn btn-ghost touch-pause" type="button" aria-label="Pauza">
+              <button id="btnTouchPause" class="btn btn-ghost touch-pause" type="button" aria-label="Pause" data-i18n-aria="top.pause">
                 <svg class="icon"><use href="#i-pause"></use></svg>
               </button>
             </div>
@@ -974,22 +974,22 @@
         </section>
 
         <!-- Right HUD ------------------------------------------------------- -->
-        <aside class="panel panel-right" aria-label="Fala, kryształ i augmenty">
+        <aside class="panel panel-right" aria-label="Wave, crystal and augments" data-i18n-aria="hud.rightAria">
           <section class="hud-card wave-card">
             <div class="card-head">
-              <h2 class="card-title">FALA</h2>
-              <span class="mini-tag" id="uiCycle">CYKL 1</span>
+              <h2 class="card-title" data-i18n="hud.wave">WAVE</h2>
+              <span class="mini-tag" id="uiCycle">CYCLE 1</span>
             </div>
             <div class="wave-hero">
               <strong id="uiWave" class="wave-number">01</strong>
               <div class="wave-meta">
                 <span id="uiBiome" class="biome-name">NEON HARBOR</span>
-                <span id="uiBiomeTag" class="biome-tag">Głębina, w której tańczy światło</span>
+                <span id="uiBiomeTag" class="biome-tag">The deep where light dances</span>
               </div>
             </div>
             <div class="meter-block">
               <div class="meter-head">
-                <span>POSTĘP PLANSZY</span>
+                <span data-i18n="hud.boardProgress">BOARD PROGRESS</span>
                 <span id="uiDots">0 / 244</span>
               </div>
               <div class="meter meter-wave">
@@ -997,11 +997,11 @@
               </div>
             </div>
             <div class="wave-subline">
-              <span id="uiMazeInfo">28×31 • 4 duchy</span>
-              <span id="uiSeed" class="seed-chip" title="Seed biegu">SEED: —</span>
+              <span id="uiMazeInfo">28×31 • 4 ghosts</span>
+              <span id="uiSeed" class="seed-chip" title="Run seed" data-i18n-title="hud.seedTitle">SEED: —</span>
             </div>
             <div id="uiMutator" class="mutator-row" hidden>
-              <span class="mutator-tag">ZAKŁÓCENIE</span>
+              <span class="mutator-tag" data-i18n="hud.mutatorTag">MUTATOR</span>
               <strong id="uiMutatorName">—</strong>
               <span id="uiMutatorDesc">—</span>
             </div>
@@ -1009,8 +1009,8 @@
 
           <section class="hud-card contract-card" id="contractCard" hidden>
             <div class="card-head">
-              <h2 class="card-title" data-i18n="contract.label">KONTRAKT</h2>
-              <span class="mini-tag" id="uiContractReward">+2 ŻETONY</span>
+              <h2 class="card-title" data-i18n="contract.label">CONTRACT</h2>
+              <span class="mini-tag" id="uiContractReward">+2 TOKENS</span>
             </div>
             <div class="contract-row">
               <span class="contract-ico" id="uiContractIcon" aria-hidden="true">
@@ -1020,7 +1020,7 @@
                 <strong id="uiContractName">—</strong>
                 <span id="uiContractDesc">—</span>
               </div>
-              <strong id="uiContractProgress" class="contract-progress">W TOKU</strong>
+              <strong id="uiContractProgress" class="contract-progress">IN PROGRESS</strong>
             </div>
             <div class="meter meter-contract">
               <div class="meter-fill" id="uiContractFill"></div>
@@ -1029,7 +1029,7 @@
 
           <section class="hud-card curses-card" id="cursesCard" hidden>
             <div class="card-head">
-              <h2 class="card-title">KLĄTWY</h2>
+              <h2 class="card-title" data-i18n="hud.curses">CURSES</h2>
               <span class="mini-tag" id="uiCurseCount">0</span>
             </div>
             <div id="uiCurses" class="curses-list"></div>
@@ -1037,37 +1037,37 @@
 
           <section class="hud-card fruit-card" id="uiFruitCard">
             <div class="card-head">
-              <h2 class="card-title">KRYSZTAŁ</h2>
-              <span class="mini-tag" id="uiFruitStatus">UKRYTY</span>
+              <h2 class="card-title" data-i18n="hud.crystal">CRYSTAL</h2>
+              <span class="mini-tag" id="uiFruitStatus">HIDDEN</span>
             </div>
             <div class="fruit-row">
               <div class="fruit-gem" id="uiFruitGem" aria-hidden="true"><i></i></div>
               <div class="fruit-meta">
-                <strong id="uiFruitName">Cyjanowy Kryształ</strong>
-                <span id="uiFruitValue">+100 pkt</span>
+                <strong id="uiFruitName">Cyan Crystal</strong>
+                <span id="uiFruitValue">+100 pts</span>
               </div>
             </div>
             <div class="meter meter-fruit">
               <div class="meter-fill" id="uiFruitFill"></div>
             </div>
-            <p class="fruit-effect" id="uiFruitEffect">Efekt: +20 Pulsu Szału i chwilowe przyspieszenie.</p>
-            <p class="card-hint" id="uiFruitHint">Pojawi się po zjedzeniu 30% planszy.</p>
+            <p class="fruit-effect" id="uiFruitEffect">Surge: +20 Frenzy Pulse and 1.5 s speed boost.</p>
+            <p class="card-hint" id="uiFruitHint">Appears after eating 30% of the board.</p>
           </section>
 
           <section class="hud-card augments-card">
             <div class="card-head">
-              <h2 class="card-title">AUGMENTY</h2>
+              <h2 class="card-title" data-i18n="hud.augmentsTitle">AUGMENTS</h2>
               <span class="mini-tag" id="uiAugCount">0</span>
             </div>
             <div class="synergy-head">
-              <span>SYNERGIE</span>
-              <span id="uiSynCount">0 / 56</span>
+              <span data-i18n="hud.synergies">SYNERGIES</span>
+              <span id="uiSynCount">0 / 78</span>
             </div>
             <div id="uiSynergies" class="synergy-list">
-              <p class="empty-note">Łącz augmenty, aby aktywować synergie.</p>
+              <p class="empty-note" data-i18n="hud.synergiesEmpty">Combine augments to activate synergies.</p>
             </div>
             <div id="uiAugments" class="augment-list">
-              <p class="empty-note">Ukończ falę, aby wybrać pierwszy augment.</p>
+              <p class="empty-note" data-i18n="hud.augmentsEmpty">Clear a wave to pick your first augment.</p>
             </div>
           </section>
         </aside>
@@ -1076,7 +1076,7 @@
 
     <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <noscript>
-      <div class="noscript">NEON CHOMP potrzebuje JavaScriptu, aby ożywić labirynt. Włącz go i odśwież stronę.</div>
+      <div class="noscript" data-i18n="noscript.text">NEON CHOMP needs JavaScript to bring the maze to life. Enable it and refresh the page.</div>
     </noscript>
     <script type="module" src="src/main.js"></script>
   </body>

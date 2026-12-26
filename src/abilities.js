@@ -35,13 +35,17 @@ export const ABILITY_DEFS = Object.freeze({
     color: '#3ff2ff',
     keyLabel: 'Q',
     category: 'mobility',
-    desc: 'Krótki zryw z nietykalnością. Przebija się przez korytarze.',
-    descEn: 'Short invulnerable burst that zips through corridors.',
+    desc: 'Fazowy zryw: 2 ładunki, taranuje duchy (ogłuszenie 1,5 s). Ładuje się po 11 kropkach.',
+    descEn: 'Phase dash: 2 charges, rams ghosts (1.5s stun). Recharges every 11 dots.',
     chargePerSec: 6.2,
     chargeRate: 6.2,
-    duration: 0.38,
-    invuln: 0.45,
-    speedMult: 1.6,
+    duration: 0.24,
+    invuln: 0.38,
+    speedMult: 2.5,
+    charges: 2,
+    rechargeDots: 11,
+    ramStun: 1.5,
+    ramPoints: 150,
   },
   blink: {
     id: 'blink',
@@ -332,6 +336,14 @@ export function getAbilityParams(id, stats = {}, level = 1) {
     out.duration = (def.duration + (stats.dashDurationBonus || 0)) * (1 + (lv - 1) * 0.2);
     out.invuln = (def.invuln + (stats.dashDurationBonus || 0) * 0.5) * (1 + (lv - 1) * 0.15);
     out.speedMult = def.speedMult + (stats.dashSpeedBonus || 0) + (lv - 1) * 0.15;
+    const rate = Math.max(
+      0.25,
+      (Number(stats.abilityRateMult) || 1) * (Number(stats.abilityChargeMult) || 1),
+    );
+    out.maxCharges = def.charges || 2;
+    out.rechargeDots = Math.max(4, Math.round((def.rechargeDots || 11) / rate));
+    out.ramStun = def.ramStun || 1.5;
+    out.ramPoints = def.ramPoints || 150;
   } else if (id === 'bomb') {
     out.radius = (def.radius + (stats.bombRadiusBonus || 0)) * (1 + (lv - 1) * 0.2) * Math.sqrt(statPower);
     out.armorDamage = 1 + Math.floor(stats.bombArmorBonus || 0) + (lv >= 3 ? 1 : 0);

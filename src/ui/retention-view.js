@@ -3,9 +3,10 @@
 // Zero DOM access so it can be unit-tested in Node.
 import { COSMETICS, normalizeCosmetics } from '../cosmetics.js';
 import { ACHIEVEMENTS, BOUNTY_BY_ID, getAchievementProgress, isAchievementUnlocked } from '../meta.js';
+import { localizedEntry } from '../i18n.js';
 
 /** Build renderable view models for the 3 active rotating run bounties. */
-export function bountyCardViews(save) {
+export function bountyCardViews(save, lang = 'pl') {
   const list = save && Array.isArray(save.bounties) ? save.bounties : [];
   const out = [];
   for (const slot of list) {
@@ -13,8 +14,8 @@ export function bountyCardViews(save) {
     if (!def) continue;
     out.push({
       id: def.id,
-      name: def.name,
-      desc: def.desc,
+      name: localizedEntry(lang, 'bounties', def, 'name'),
+      desc: localizedEntry(lang, 'bounties', def, 'desc'),
       icon: def.icon,
       reward: def.reward,
       target: def.target,
@@ -73,7 +74,7 @@ export function nextGoalCosmetic(save) {
  * Returns up to `limit` locked achievements that have measurable progress,
  * sorted by highest completion ratio first.
  */
-export function closestAchievements(save, limit = 2) {
+export function closestAchievements(save, limit = 2, lang = 'pl') {
   if (!save || typeof save !== 'object') return [];
   const cap = Math.max(1, Math.min(6, Math.floor(Number(limit) || 2)));
   const out = [];
@@ -83,8 +84,8 @@ export function closestAchievements(save, limit = 2) {
     if (!prog) continue;
     out.push({
       id: def.id,
-      name: def.name,
-      desc: def.desc,
+      name: localizedEntry(lang, 'achievements', def, 'name'),
+      desc: localizedEntry(lang, 'achievements', def, 'desc'),
       icon: def.icon,
       color: def.color,
       sparks: def.sparks || 0,
@@ -165,19 +166,20 @@ export function buildPostRunGoals({
 
   const cosmetic = nextGoalCosmetic(save);
   if (cosmetic) {
+    const cosmeticName = localizedEntry(lang, 'cosmetics', cosmetic.item, 'name');
     goals.push({
       kind: 'cosmetic',
       icon: 'i-spark',
       label: en ? 'WARDROBE' : 'SZATA',
       text: cosmetic.affordable
-        ? (en ? `Can buy: ${cosmetic.item.name}` : `Do kupienia: ${cosmetic.item.name}`)
-        : (en ? `${cosmetic.missing} ✦ to ${cosmetic.item.name}` : `${cosmetic.missing} ✦ do: ${cosmetic.item.name}`),
+        ? (en ? `Can buy: ${cosmeticName}` : `Do kupienia: ${cosmeticName}`)
+        : (en ? `${cosmetic.missing} ✦ to ${cosmeticName}` : `${cosmetic.missing} ✦ do: ${cosmeticName}`),
       ratio: cosmetic.ratio,
       highlight: cosmetic.affordable,
     });
   }
 
-  const nextAch = closestAchievements(save, 1)[0];
+  const nextAch = closestAchievements(save, 1, lang)[0];
   if (nextAch) {
     goals.push({
       kind: 'achievement',

@@ -472,6 +472,7 @@ test('contracts: deterministic wave objectives with boss override and rewards', 
   chain.status = 'done';
   assert.equal(isContractComplete(chain), true);
   assert.equal(contractProgressLabel(chain), 'WYKONANY');
+  assert.equal(contractProgressLabel(chain, 'en'), 'COMPLETED');
 });
 
 // ---------------------------------------------------------------------------
@@ -672,7 +673,6 @@ test('i18n: PL and EN tables share every key and selectors point at real strings
   for (const key of Object.values(UI_TEXT_SELECTORS)) assert.ok(key in STRINGS.pl, `selector key ${key}`);
   assert.equal(normalizeLang('en'), 'en');
   assert.equal(normalizeLang('fr'), 'pl');
-  assert.equal(translate('en', 'menu.start'), 'START GAME');
   assert.equal(translate('en', 'menu.start'), 'START GAME');
   assert.equal(translate('pl', 'menu.start'), 'ROZPOCZNIJ GRĘ');
   assert.equal(translate('xx', 'menu.start'), 'ROZPOCZNIJ GRĘ');

@@ -365,15 +365,16 @@ export class Game {
     if (this.mode !== 'classic') {
       if (this.character === 'engineer') {
         const pick = ABILITY_IDS[Math.floor(this.rng() * ABILITY_IDS.length) % ABILITY_IDS.length];
-        this.equippedAbilities.push({ id: pick, level: 1, charge: ABILITY_START_CHARGE, activeTimer: 0 });
+        this.equippedAbilities.push(this.makePowerSlot(pick, 1, ABILITY_START_CHARGE));
       } else if (this.mode === 'bossrush') {
         const pick = ABILITY_IDS[Math.floor(this.rng() * ABILITY_IDS.length) % ABILITY_IDS.length];
-        this.equippedAbilities.push({ id: pick, level: 1, charge: ABILITY_MAX_CHARGE, activeTimer: 0 });
+        this.equippedAbilities.push(this.makePowerSlot(pick, 1, ABILITY_MAX_CHARGE));
       }
     }
     this.syncAbilitiesMap();
     this.dashTimer = 0;
-    this.dashSpeed = 1.6;
+    this.dashSpeed = 2.5;
+    this.dashSeq = 0;
     this.freezeTimer = 0;
     this.freezeFactor = 0.42;
     this.slideLock = 0;
@@ -663,6 +664,8 @@ export class Game {
       index,
       dashTimer: 2.2 + index * 0.35,
       dashing: 0,
+      stunTimer: 0,
+      lastRamDash: -1,
       wraithTimer: 2.8 + index * 0.3,
       // v1.1 behaviours
       phase: 1,
@@ -714,6 +717,7 @@ export class Game {
     this.walls = [];
     this.pendingGhosts = [];
     this.dashTimer = 0;
+    this.dashSeq = 0;
     this.freezeTimer = 0;
     this.freezeFactor = 0.42;
     this.slideLock = 0;
@@ -721,7 +725,7 @@ export class Game {
     this.portalCooldown = 0;
     this.beltPushed = false;
     this.guardBlocks = [];
-    this.dashSpeed = 1.6;
+    this.dashSpeed = 2.5;
     this.fakeShadows = [];
     this.powerZones = [];
     this.activeBeam = null;
@@ -935,15 +939,15 @@ export class Game {
         const slot = this.equippedAbilities[existingIdx];
         if (slot.level >= MAX_ABILITY_LEVEL) return null;
         slot.level = Math.min(MAX_ABILITY_LEVEL, slot.level + 1);
-        slot.charge = ABILITY_MAX_CHARGE;
+        if (powerId === 'dash') {
+          slot.charges = this.getDashMaxCharges();
+          slot.charge = ABILITY_MAX_CHARGE;
+        } else {
+          slot.charge = ABILITY_MAX_CHARGE;
+        }
         this.emit('powerUpgraded', { id: powerId, level: slot.level, slot: existingIdx });
       } else if (this.equippedAbilities.length < MAX_ABILITY_SLOTS) {
-        this.equippedAbilities.push({
-          id: powerId,
-          level: 1,
-          charge: ABILITY_MAX_CHARGE,
-          activeTimer: 0,
-        });
+        this.equippedAbilities.push(this.makePowerSlot(powerId, 1, ABILITY_MAX_CHARGE));
         this.emit('powerEquipped', {
           id: powerId,
           level: 1,
@@ -954,12 +958,7 @@ export class Game {
         const replacedId = this.equippedAbilities[slotIdx]
           ? this.equippedAbilities[slotIdx].id
           : null;
-        this.equippedAbilities[slotIdx] = {
-          id: powerId,
-          level: 1,
-          charge: ABILITY_MAX_CHARGE,
-          activeTimer: 0,
-        };
+        this.equippedAbilities[slotIdx] = this.makePowerSlot(powerId, 1, ABILITY_MAX_CHARGE);
         this.emit('powerEquipped', { id: powerId, level: 1, slot: slotIdx, replacedId });
       }
       this.syncAbilitiesMap();
@@ -1628,12 +1627,16 @@ export class Game {
       guardBlocks: plainClone(this.guardBlocks || []),
       abilities: this.abilities ? { ...this.abilities } : null,
       equippedAbilities: Array.isArray(this.equippedAbilities)
-        ? this.equippedAbilities.map((s) => ({
-            id: s.id,
-            level: s.level,
-            charge: s.charge,
-            activeTimer: s.activeTimer || 0,
-          }))
+        ? this.equippedAbilities.map((s) => {
+            const slot = {
+              id: s.id,
+              level: s.level,
+              charge: s.charge,
+              activeTimer: s.activeTimer || 0,
+            };
+            if (s.charges !== undefined) slot.charges = s.charges;
+            return slot;
+          })
         : [],
       pacHistory: Array.isArray(this.pacHistory) ? this.pacHistory.map((p) => ({ x: p.x, y: p.y })) : [],
       powerZones: Array.isArray(this.powerZones) ? plainClone(this.powerZones) : [],
@@ -1648,6 +1651,7 @@ export class Game {
       sprintMagnet: this.sprintMagnet || 0,
       dashTimer: this.dashTimer,
       dashSpeed: this.dashSpeed,
+      dashSeq: this.dashSeq || 0,
       freezeTimer: this.freezeTimer,
       freezeFactor: this.freezeFactor,
       slideLock: this.slideLock,
@@ -1924,12 +1928,29 @@ export class Game {
             if (this.equippedAbilities.length >= MAX_ABILITY_SLOTS) break;
             if (!raw || typeof raw !== 'object' || !isAbilityId(raw.id)) continue;
             if (this.equippedAbilities.some((s) => s.id === raw.id)) continue;
-            this.equippedAbilities.push({
+            const charge = Math.max(0, Math.min(ABILITY_MAX_CHARGE, numOr(raw.charge, 0)));
+            const slot = {
               id: raw.id,
               level: Math.max(1, Math.min(MAX_ABILITY_LEVEL, Math.floor(numOr(raw.level, 1)))),
-              charge: Math.max(0, Math.min(ABILITY_MAX_CHARGE, numOr(raw.charge, 0))),
+              charge,
               activeTimer: Math.max(0, numOr(raw.activeTimer, 0)),
-            });
+            };
+            if (raw.id === 'dash') {
+              const maxCharges = this.getDashMaxCharges();
+              if (raw.charges !== undefined && Number.isFinite(Number(raw.charges))) {
+                slot.charges = Math.max(0, Math.min(maxCharges, Math.floor(Number(raw.charges))));
+                slot.charge =
+                  slot.charges >= maxCharges
+                    ? ABILITY_MAX_CHARGE
+                    : Math.min(ABILITY_MAX_CHARGE - 0.001, charge);
+              } else {
+                // Migrate old single-charge saves: a full bar becomes a full 2-charge stock,
+                // a partial bar becomes recharge progress toward the first charge.
+                slot.charges = charge >= ABILITY_MAX_CHARGE ? maxCharges : 0;
+                slot.charge = slot.charges >= maxCharges ? ABILITY_MAX_CHARGE : charge;
+              }
+            }
+            this.equippedAbilities.push(slot);
           }
         }
       }
@@ -2003,7 +2024,8 @@ export class Game {
             }
           : null;
       this.dashTimer = Math.max(0, numOr(snapshot.dashTimer, 0));
-      this.dashSpeed = Math.max(0.5, numOr(snapshot.dashSpeed, 1.6));
+      this.dashSpeed = Math.max(0.5, numOr(snapshot.dashSpeed, 2.5));
+      this.dashSeq = Math.max(0, Math.floor(numOr(snapshot.dashSeq, 0)));
       this.freezeTimer = Math.max(0, numOr(snapshot.freezeTimer, 0));
       this.freezeFactor = Math.max(0.05, Math.min(1, numOr(snapshot.freezeFactor, 0.42)));
       this.slideLock = Math.max(0, numOr(snapshot.slideLock, 0));
@@ -2064,6 +2086,8 @@ export class Game {
           : [];
         ghost.x = numOr(g.x, this.maze.houseExit.x);
         ghost.y = numOr(g.y, this.maze.houseExit.y);
+        ghost.stunTimer = Math.max(0, Math.min(6, numOr(g.stunTimer, 0)));
+        ghost.lastRamDash = Number.isFinite(Number(g.lastRamDash)) ? Number(g.lastRamDash) : -1;
         ghost.guardBlock = g.guardBlock && typeof g.guardBlock === 'object' ? { ...g.guardBlock } : null;
         return ghost;
       };
@@ -2316,10 +2340,47 @@ export class Game {
   // -------------------------------------------------------------------------
   // Active abilities: 14 draftable powers in 2 equippable slots
   // -------------------------------------------------------------------------
+  getDashMaxCharges() {
+    const def = abilityDef('dash');
+    return Math.max(1, Math.floor((def && def.charges) || 2));
+  }
+
+  getDashSlot() {
+    return (this.equippedAbilities || []).find((slot) => slot && slot.id === 'dash') || null;
+  }
+
+  makePowerSlot(id, level = 1, charge = ABILITY_MAX_CHARGE) {
+    const slot = { id, level, charge, activeTimer: 0 };
+    if (id === 'dash') {
+      // Dash uses a stock of charges (reference: Phase Dash), recharged by eating dots.
+      slot.charges = this.getDashMaxCharges();
+      slot.charge = ABILITY_MAX_CHARGE;
+    }
+    return slot;
+  }
+
+  canStartDash() {
+    const pac = this.pac;
+    if (!pac || !this.maze) return false;
+    const cx = Math.round(pac.x);
+    const cy = Math.round(pac.y);
+    const atCenter = Math.abs(pac.x - cx) < EPS && Math.abs(pac.y - cy) < EPS;
+    if (!atCenter) return true;
+    if (this.canPacEnter(cx, cy, pac.dir)) return true;
+    return !!(pac.nextDir && this.canPacEnter(cx, cy, pac.nextDir));
+  }
+
   syncAbilitiesMap() {
     const map = {};
     for (const slot of this.equippedAbilities || []) {
-      map[slot.id] = slot.charge;
+      if (slot.id === 'dash' && slot.charges !== undefined) {
+        const ready = Math.floor(slot.charges) > 0;
+        map[slot.id] = ready
+          ? ABILITY_MAX_CHARGE
+          : Math.min(ABILITY_MAX_CHARGE - 1, Math.max(0, numOr(slot.charge, 0)));
+      } else {
+        map[slot.id] = slot.charge;
+      }
     }
     this.abilities = map;
     return map;
@@ -2332,6 +2393,8 @@ export class Game {
     for (let i = 0; i < this.equippedAbilities.length; i++) {
       const slot = this.equippedAbilities[i];
       if (slot.activeTimer > 0) slot.activeTimer = Math.max(0, slot.activeTimer - dt);
+      // Dash charges refill from eaten dots (handleDotRecharge), not from time.
+      if (slot.id === 'dash' && slot.charges !== undefined) continue;
       const before = slot.charge || 0;
       if (before >= ABILITY_MAX_CHARGE) continue;
       const params = getAbilityParams(slot.id, this.stats, slot.level);
@@ -2346,20 +2409,99 @@ export class Game {
     this.syncAbilitiesMap();
   }
 
+  /**
+   * Add charge % to one slot. Regular slots fill a 100% bar; Dash converts
+   * progress into extra stock charges (max 2 by default).
+   */
+  addSlotCharge(slot, slotIndex, amount, source = 'effect') {
+    if (!slot || !(amount > 0)) return false;
+    const max = ABILITY_MAX_CHARGE;
+    const def = abilityDef(slot.id);
+    if (slot.id === 'dash' && slot.charges !== undefined) {
+      const maxCharges = this.getDashMaxCharges();
+      slot.charges = Math.max(0, Math.min(maxCharges, Math.floor(numOr(slot.charges, 0))));
+      if (slot.charges >= maxCharges) {
+        slot.charge = max;
+        return false;
+      }
+      let next = Math.max(0, Math.min(max, numOr(slot.charge, 0))) + amount;
+      let gained = 0;
+      while (next >= max - 1e-9 && slot.charges < maxCharges) {
+        slot.charges++;
+        gained++;
+        next -= max;
+      }
+      slot.charge = slot.charges >= maxCharges ? max : Math.max(0, Math.min(max - 1e-6, next));
+      if (gained > 0) {
+        this.emit('abilityCharged', {
+          id: slot.id,
+          name: def ? def.name : slot.id,
+          slot: slotIndex,
+          source,
+          charges: slot.charges,
+          maxCharges,
+        });
+        return true;
+      }
+      return false;
+    }
+    const before = slot.charge || 0;
+    if (before >= max) return false;
+    const next = Math.min(max, before + amount);
+    slot.charge = next;
+    if (before < max && next >= max) {
+      this.emit('abilityCharged', {
+        id: slot.id,
+        name: def ? def.name : slot.id,
+        slot: slotIndex,
+        source,
+      });
+      return true;
+    }
+    return false;
+  }
+
   addAbilityCharge(amount, source = 'effect') {
     if (this.mode === 'classic' || !Array.isArray(this.equippedAbilities) || amount <= 0) return;
     for (let i = 0; i < this.equippedAbilities.length; i++) {
-      const slot = this.equippedAbilities[i];
-      const before = slot.charge || 0;
-      if (before >= ABILITY_MAX_CHARGE) continue;
-      const next = Math.min(ABILITY_MAX_CHARGE, before + amount);
-      slot.charge = next;
-      if (before < ABILITY_MAX_CHARGE && next >= ABILITY_MAX_CHARGE) {
-        const def = abilityDef(slot.id);
-        this.emit('abilityCharged', { id: slot.id, name: def ? def.name : slot.id, slot: i, source });
-      }
+      this.addSlotCharge(this.equippedAbilities[i], i, amount, source);
     }
     this.syncAbilitiesMap();
+  }
+
+  /** Reference-style dash stock: each eaten pellet advances recharge by 1/N dots. */
+  handleDashDotRecharge() {
+    if (this.mode === 'classic' || !Array.isArray(this.equippedAbilities)) return;
+    const slotIdx = this.equippedAbilities.findIndex((s) => s && s.id === 'dash');
+    if (slotIdx < 0) return;
+    const slot = this.equippedAbilities[slotIdx];
+    if (slot.charges === undefined) return;
+    const maxCharges = this.getDashMaxCharges();
+    slot.charges = Math.max(0, Math.min(maxCharges, Math.floor(numOr(slot.charges, 0))));
+    if (slot.charges >= maxCharges) {
+      slot.charge = ABILITY_MAX_CHARGE;
+      return;
+    }
+    const params = getAbilityParams('dash', this.stats, slot.level);
+    const dotsNeeded = Math.max(1, Math.floor((params && params.rechargeDots) || 11));
+    let next = Math.max(0, Math.min(ABILITY_MAX_CHARGE, numOr(slot.charge, 0))) + ABILITY_MAX_CHARGE / dotsNeeded;
+    const beforeCharges = slot.charges;
+    while (next >= ABILITY_MAX_CHARGE - 1e-9 && slot.charges < maxCharges) {
+      slot.charges++;
+      next -= ABILITY_MAX_CHARGE;
+    }
+    slot.charge = slot.charges >= maxCharges ? ABILITY_MAX_CHARGE : Math.max(0, Math.min(ABILITY_MAX_CHARGE - 1e-6, next));
+    if (slot.charges > beforeCharges) {
+      this.syncAbilitiesMap();
+      this.emit('dashRecharged', {
+        id: 'dash',
+        slot: slotIdx,
+        charges: slot.charges,
+        maxCharges,
+        x: this.pac.x,
+        y: this.pac.y,
+      });
+    }
   }
 
   useAbilitySlot(slotIndex) {
@@ -2378,11 +2520,31 @@ export class Game {
     const slotIdx = this.equippedAbilities.findIndex((s) => s.id === id);
     if (slotIdx < 0) return false;
     const slot = this.equippedAbilities[slotIdx];
-    if ((slot.charge || 0) < ABILITY_MAX_CHARGE) return false;
+    if (id === 'dash') {
+      // Phase Dash: no chaining while a dash is already running.
+      if (this.dashTimer > 0) return false;
+      if (slot.charges !== undefined) {
+        if (Math.floor(numOr(slot.charges, 0)) <= 0) return false;
+        if (!this.canStartDash()) return false;
+      } else if ((slot.charge || 0) < ABILITY_MAX_CHARGE) {
+        return false;
+      }
+    } else if ((slot.charge || 0) < ABILITY_MAX_CHARGE) {
+      return false;
+    }
 
     const def = abilityDef(id);
     const params = getAbilityParams(id, this.stats, slot.level);
-    slot.charge = 0;
+    if (id === 'dash' && slot.charges !== undefined) {
+      const maxCharges = this.getDashMaxCharges();
+      slot.charges = Math.max(0, Math.floor(numOr(slot.charges, 1)) - 1);
+      if (slot.charges < maxCharges && (slot.charge || 0) >= ABILITY_MAX_CHARGE - 1e-9) {
+        slot.charge = 0;
+      }
+      if (slot.charges >= maxCharges) slot.charge = ABILITY_MAX_CHARGE;
+    } else {
+      slot.charge = 0;
+    }
     slot.activeTimer = params.duration || 0;
     this.syncAbilitiesMap();
     this.runStats.abilitiesUsed++;
@@ -2392,6 +2554,7 @@ export class Game {
       this.dashTimer = Math.max(this.dashTimer, params.duration);
       this.dashSpeed = params.speedMult;
       this.invulnTimer = Math.max(this.invulnTimer, params.invuln);
+      this.dashSeq = (this.dashSeq || 0) + 1;
       this.dashUsedThisWave = true;
       if ((this.stats.dashMagnet || 0) > 0) {
         this.magnetTimer = Math.max(this.magnetTimer, this.stats.dashMagnet);
@@ -2406,6 +2569,12 @@ export class Game {
       }
       payload.duration = params.duration;
       payload.invuln = params.invuln;
+      payload.speedMult = params.speedMult;
+      payload.stun = params.ramStun;
+      if (slot.charges !== undefined) {
+        payload.charges = slot.charges;
+        payload.maxCharges = this.getDashMaxCharges();
+      }
     } else if (id === 'blink') {
       const dir = this.pac.dir && (this.pac.dir.x || this.pac.dir.y) ? this.pac.dir : { x: 1, y: 0 };
       let tx = Math.round(this.pac.x);
@@ -2562,14 +2731,7 @@ export class Game {
       this.addFrenzy(params.frenzyGain);
       for (let i = 0; i < this.equippedAbilities.length; i++) {
         if (i === slotIdx) continue;
-        const other = this.equippedAbilities[i];
-        const before = other.charge || 0;
-        if (before >= ABILITY_MAX_CHARGE) continue;
-        other.charge = Math.min(ABILITY_MAX_CHARGE, before + params.otherCharge);
-        if (other.charge >= ABILITY_MAX_CHARGE) {
-          const otherDef = abilityDef(other.id);
-          this.emit('abilityCharged', { id: other.id, name: otherDef ? otherDef.name : other.id, slot: i, source: 'surge' });
-        }
+        this.addSlotCharge(this.equippedAbilities[i], i, params.otherCharge, 'surge');
       }
       this.syncAbilitiesMap();
       payload.frenzy = params.frenzyGain;
@@ -2586,14 +2748,7 @@ export class Game {
     if ((this.stats.abilityEchoCharge || 0) > 0) {
       for (let i = 0; i < this.equippedAbilities.length; i++) {
         if (i === slotIdx) continue;
-        const other = this.equippedAbilities[i];
-        const before = other.charge || 0;
-        if (before >= ABILITY_MAX_CHARGE) continue;
-        other.charge = Math.min(ABILITY_MAX_CHARGE, before + this.stats.abilityEchoCharge);
-        if (other.charge >= ABILITY_MAX_CHARGE) {
-          const otherDef = abilityDef(other.id);
-          this.emit('abilityCharged', { id: other.id, name: otherDef ? otherDef.name : other.id, slot: i, source: 'echo' });
-        }
+        this.addSlotCharge(this.equippedAbilities[i], i, this.stats.abilityEchoCharge, 'echo');
       }
       this.syncAbilitiesMap();
     }
@@ -3299,6 +3454,13 @@ export class Game {
 
     if (this.lives > 0) {
       this.resetActorPositions();
+      const dashSlot = this.getDashSlot();
+      if (dashSlot && dashSlot.charges !== undefined) {
+        // Reference respawn: half the dash stock (rounded down, minimum 1), empty recharge progress.
+        dashSlot.charges = Math.max(1, Math.floor(this.getDashMaxCharges() / 2));
+        dashSlot.charge = 0;
+        this.syncAbilitiesMap();
+      }
       const respawnInvuln = Math.max(0, this.stats.respawnInvulnBonus || 0);
       if (respawnInvuln > 0) this.invulnTimer = Math.max(this.invulnTimer, respawnInvuln);
       this.state = 'ready';
@@ -3611,6 +3773,7 @@ export class Game {
     this.dotsEatenLevel++;
     this.dotsLife++;
     this.runStats.dots++;
+    this.handleDashDotRecharge();
     const mut = this.mutator ? this.mutator.mods : {};
 
     if (pellet.type === 'dot') {
@@ -4102,6 +4265,11 @@ export class Game {
       return;
     }
 
+    if ((ghost.stunTimer || 0) > 0) {
+      ghost.stunTimer = Math.max(0, ghost.stunTimer - dt);
+      return;
+    }
+
     if ((ghost.hitCooldown || 0) > 0) {
       ghost.hitCooldown = Math.max(0, ghost.hitCooldown - dt);
     }
@@ -4532,6 +4700,7 @@ export class Game {
   getGhostSpeed(ghost) {
     const stats = this.stats;
     const mut = this.mutator ? this.mutator.mods : {};
+    if ((ghost.stunTimer || 0) > 0) return 0;
     if (ghost.state === 'eaten') {
       let eatenSpeed = EATEN_GHOST_SPEED;
       if (this.slowTimer > 0) eatenSpeed *= Math.max(0.4, 1 - this.slowFactor * 0.6);
@@ -4763,8 +4932,25 @@ export class Game {
   // -------------------------------------------------------------------------
   // Collisions, armour, eating ghosts, shield, death
   // -------------------------------------------------------------------------
+  stunGhost(ghost, seconds) {
+    if (!ghost || !(seconds > 0)) return false;
+    if (ghost.state !== 'normal' || ghost.disguised) return false;
+    ghost.stunTimer = Math.max(ghost.stunTimer || 0, seconds);
+    ghost.dashing = 0;
+    ghost.charging = 0;
+    ghost.telegraphTimer = 0;
+    ghost.telegraphPending = false;
+    ghost.waypoints = [];
+    return true;
+  }
+
   resolveCollisions() {
-    if (this.invulnTimer > 0) return;
+    const dashing = this.dashTimer > 0;
+    if (this.invulnTimer > 0 && !dashing) return;
+    const dashSlot = dashing ? this.getDashSlot() : null;
+    const dashParams = dashing
+      ? getAbilityParams('dash', this.stats, dashSlot ? dashSlot.level || 1 : 1)
+      : null;
     for (const ghost of this.ghosts) {
       if (
         ghost.state === 'house' ||
@@ -4774,11 +4960,13 @@ export class Game {
       ) {
         continue;
       }
+      if ((ghost.stunTimer || 0) > 0) continue;
       const dx = ghost.x - this.pac.x;
       const dy = ghost.y - this.pac.y;
       const distSq = dx * dx + dy * dy;
       if (distSq > COLLISION_DIST * COLLISION_DIST) {
         if (
+          !dashing &&
           !this.isGhostEdible(ghost) &&
           distSq <= 0.95 * 0.95 &&
           (this.nearMissCooldown || 0) <= 0
@@ -4788,6 +4976,26 @@ export class Game {
           this.addScore(25, { raw: true });
           this.addFrenzy(4);
           this.emit('nearMiss', { x: this.pac.x, y: this.pac.y, bonus: 25, frenzy: 4 });
+        }
+        continue;
+      }
+
+      if (dashing) {
+        // Phase Dash ram: each ghost can be stunned once per dash.
+        if (ghost.lastRamDash !== this.dashSeq) {
+          const stun = (dashParams && dashParams.ramStun) || 1.5;
+          if (this.stunGhost(ghost, stun)) {
+            ghost.lastRamDash = this.dashSeq;
+            const points = this.addScore((dashParams && dashParams.ramPoints) || 150);
+            this.emit('dashRam', {
+              id: ghost.id,
+              x: ghost.x,
+              y: ghost.y,
+              points,
+              stun,
+              boss: !!ghost.boss,
+            });
+          }
         }
         continue;
       }

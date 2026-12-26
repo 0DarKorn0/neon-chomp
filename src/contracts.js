@@ -168,11 +168,12 @@ export function instantiate(def, level = 1, baseSeconds = 60) {
   return contract;
 }
 
-/** Human readable progress label for the HUD. */
-export function contractProgressLabel(contract) {
+/** Human readable progress label for the HUD (English default, localise in UI). */
+export function contractProgressLabel(contract, lang = 'pl') {
   if (!contract) return '';
-  if (contract.status === 'done') return 'WYKONANY';
-  if (contract.status === 'failed') return 'NIEUDANY';
+  const pl = lang !== 'en';
+  if (contract.status === 'done') return pl ? 'WYKONANY' : 'COMPLETED';
+  if (contract.status === 'failed') return pl ? 'NIEUDANY' : 'FAILED';
   if (
     contract.id === 'ghostChain' ||
     contract.id === 'abilityMaster' ||
@@ -184,7 +185,8 @@ export function contractProgressLabel(contract) {
     const left = Math.max(0, contract.timeLimit - contract.elapsed);
     return `${Math.ceil(left)} s`;
   }
-  return contract.progress > 0 ? 'GOTOWE' : 'W TOKU';
+  if (contract.progress > 0) return pl ? 'GOTOWE' : 'READY';
+  return pl ? 'W TOKU' : 'IN PROGRESS';
 }
 
 /** True when the objective has been satisfied. */
